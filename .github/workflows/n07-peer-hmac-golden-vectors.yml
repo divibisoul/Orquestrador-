@@ -1,0 +1,25 @@
+name: N07 peer HMAC golden vectors
+
+on:
+  pull_request:
+    paths:
+      - 'mesh/http.go'
+      - 'mesh/http_hmac_conformance_test.go'
+      - 'protocol/mesh.go'
+      - '.github/workflows/n07-peer-hmac-golden-vectors.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  peer-hmac-golden-vectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+      - name: Run N07 Go HMAC golden vectors
+        run: go test ./mesh -run 'TestCanonicalN01BytesMatchesAllPeerGoGoldenVectors|TestLegacyMeshEnvelopeMatchesN01GoGoldenVector|TestLegacyN07ResponsesMatchPeerGoGoldenVectors' -count=1 -v
