@@ -124,6 +124,19 @@ func (p *SARAProxy) Audit(ctx context.Context, input, correlationID string) (map
 	return out, err
 }
 
+func (p *SARAProxy) AgentAudit(ctx context.Context, report map[string]any, correlationID string) (map[string]any, error) {
+	if report == nil {
+		return nil, errors.New("agent audit report is required")
+	}
+	correlationID = strings.TrimSpace(correlationID)
+	if correlationID == "" {
+		return nil, errors.New("agent audit correlation ID is required")
+	}
+	var out map[string]any
+	err := p.request(ctx, http.MethodPost, "/v1/agent/audit", map[string]any{"report": report}, correlationID, &out)
+	return out, err
+}
+
 func (p *SARAProxy) Regenerate(ctx context.Context, input, correlationID string) (map[string]any, error) {
 	var out map[string]any
 	err := p.request(ctx, http.MethodPost, "/v1/regenerate", map[string]any{"input": input}, correlationID, &out)
@@ -191,6 +204,56 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			}
 			out, err := proxy.Audit(ctx, input, message.CorrelationID)
 			return saraResult(message, out, err)
+		}},
+		{"sara.agent.audit@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			raw := strings.TrimSpace(message.Metadata["sara_agent_report_json"])
+			if raw == "" {
+				return protocol.Result{}, errors.New("metadata.sara_agent_report_json is required")
+			}
+			var report map[string]any
+			if err := json.Unmarshal([]byte(raw), &report); err != nil {
+				return protocol.Result{}, errors.New("metadata.sara_agent_report_json must be a JSON object")
+			}
+			out, err := proxy.AgentAudit(ctx, report, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"soul.specialists.audit@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			raw := strings.TrimSpace(message.Metadata["sara_agent_report_json"])
+			if raw == "" {
+				return protocol.Result{}, errors.New("metadata.sara_agent_report_json is required")
+			}
+			var report map[string]any
+			if err := json.Unmarshal([]byte(raw), &report); err != nil {
+				return protocol.Result{}, errors.New("metadata.sara_agent_report_json must be a JSON object")
+			}
+			auditResult, err := proxy.AgentAudit(ctx, report, message.CorrelationID)
+			if err != nil {
+				return saraResult(message, map[string]any{"audit": auditResult}, err)
+			}
+			auditJSON, err := json.Marshal(auditResult)
+			if err != nil {
+				return protocol.Result{}, err
+			}
+			applyMessage := protocol.NewMessage(protocol.N07, protocol.N07, "command", "soul.specialists.audit.apply@1.0.0", nil)
+			applyMessage.CorrelationID = message.CorrelationID
+			applyMessage.Metadata = map[string]string{"sara_result_json": string(auditJSON)}
+			supervisorResult, err := e.Submit(ctx, applyMessage)
+			if err != nil {
+				return saraResult(message, map[string]any{
+					"audit": auditResult,
+					"supervisor_error": err.Error(),
+				}, err)
+			}
+			var supervisorStatus map[string]any
+			if err := json.Unmarshal([]byte(supervisorResult.Metadata["specialist_status_json"]), &supervisorStatus); err != nil {
+				return protocol.Result{}, fmt.Errorf("decode N07 supervisor status: %w", err)
+			}
+			return saraResult(message, map[string]any{
+				"operation": "soul.specialists.audit",
+				"correlation_id": message.CorrelationID,
+				"audit": auditResult,
+				"supervisor": supervisorStatus,
+			}, nil)
 		}},
 		{"sara.regenerate@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			input := strings.TrimSpace(message.Metadata["sara_input"])

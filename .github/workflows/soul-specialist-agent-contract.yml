@@ -1,0 +1,45 @@
+name: SOUL Specialist Agent Contract
+
+on:
+  pull_request:
+    paths:
+      - "contracts/soul-mesh/specialist-agent-profile.schema.json"
+      - "integrations/specialist-agent-profiles.json"
+      - "integrations/research-tooling-candidates.json"
+      - "docs/SOUL_TOOLING_RESEARCH_2026-12-20.md"
+      - "integrations/specialist-agent-prompts/**"
+      - "scripts/validate-specialist-agent-profiles.mjs"
+      - "scripts/validate-research-tooling-candidates.mjs"
+      - "orchestrator/**"
+      - "backend/**"
+      - "observability/**"
+      - "cmd/nexus/main.go"
+      - "Dockerfile"
+      - "docs/SARA_INTEGRATION.md"
+      - ".github/workflows/soul-specialist-agent-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  specialist-agent-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate profile catalog invariants
+        run: node scripts/validate-specialist-agent-profiles.mjs
+      - name: Validate external tooling research catalog
+        run: node scripts/validate-research-tooling-candidates.mjs
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: true
+      - name: Compile and test N07 orchestration and audit bridge packages
+        run: go test ./orchestrator ./backend -count=1
+      - name: Test observability trace recorder
+        run: go test ./observability -count=1

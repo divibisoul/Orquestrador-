@@ -14,6 +14,8 @@ RUN addgroup -S n07 && adduser -S -G n07 n07 \
 WORKDIR /app
 COPY --from=builder /out/n07 /app/n07
 COPY --from=builder /out/guppy /usr/local/bin/guppy
+COPY --from=builder /src/integrations/specialist-agent-profiles.json /app/integrations/specialist-agent-profiles.json
+COPY --from=builder /src/integrations/specialist-agent-prompts/ /app/integrations/specialist-agent-prompts/
 RUN mkdir -p /var/lib/n07/storacha && chown -R n07:n07 /var/lib/n07
 USER n07
 ENV N07_HTTP_ADDR=:8080 \
