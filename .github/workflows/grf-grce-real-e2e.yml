@@ -253,7 +253,7 @@ jobs:
           curl -fsS -H 'Authorization: Bearer e2e-n07-token-123456789' \
             -H 'Content-Type: application/json' \
             -X POST http://127.0.0.1:8080/v1/execute \
-            -d '{"operation":"nervo-vago.event@1.0.0","correlationId":"nervo-e2e-001","metadata":{"sequence_index":"1","message_id":"nervo-msg-001","source":"N07.SuperGPU","target":"SARA","priority":"100","ttl":"5000","type":"supergpu.result","parent_hash":"sha256:parent","input_hash":"sha256:input","payload_json":"{\"ok\":true}"}}' \
+            -d '{"operation":"nervo-vago.event@1.0.0","correlationId":"nervo-e2e-001","metadata":{"sequence_index":"1","message_id":"nervo-msg-001","source":"N07.SuperGPU","target":"SARA","priority":"100","ttl":"5000","type":"supergpu.result","parent_hash":"sha256:parent","input_hash":"sha256:input","payload_json":"{\"ok\":true,\"policy_context\":\"Evento autorizado para transporte de resultado. Preservar o histórico e a proveniência, verificar evidências antes de declarar sucesso, respeitar autonomia, transparência, cuidado, responsabilidade, coragem, honestidade e solidariedade, proteger a comunidade e cuidar das gerações futuras. A entrega permanece condicionada à aprovação ética ETR.\"}"}}' \
             | tee /tmp/nervo-vago.json
           python - <<'PY'
           import json
