@@ -49,6 +49,33 @@ registradas. Não existe fallback falso.
 Quando configurado e indisponível, o N07 retorna a falha real do transporte e
 mantém trace/correlation para diagnóstico.
 
+## Auditoria comportamental e supervisão do N07
+
+Além da operação direta `sara.agent.audit@1.0.0`, o N07 expõe a operação
+composta `soul.specialists.audit@1.0.0`. Ela recebe
+`metadata.sara_agent_report_json`, envia o relatório estruturado ao endpoint
+SARA `POST /v1/agent/audit` usando o Bearer existente e o mesmo
+`correlationId`, e encaminha o resultado de auditoria ao supervisor local
+de especialistas do N07.
+
+O supervisor valida a identidade do perfil, o núcleo proprietário, o estado
+de auditoria, o hash SHA-256 e a correlação. Um resultado `QUARANTINED`
+bloqueia novas tarefas planejadas para aquele especialista. A quarentena é
+sticky: um relatório posterior `HEALTHY` ou `DEGRADED` não reativa o agente.
+Uma recuperação futura exige fluxo separado, auditável e com aprovação humana.
+
+**Limite atual:** o estado do supervisor é `PROCESS_LOCAL_ONLY`. Reiniciar o
+processo N07 perde o estado atual de quarentena nesta versão; por isso, ainda
+não deve ser usado como controle persistente de produção. A persistência e a
+restauração fail-closed devem ser implementadas e testadas antes de promover
+essa função para ONLINE.
+
+O planejador `soul.specialists.plan@1.0.0` organiza dependências em ondas
+paralelizáveis, mas retorna `executionEligible=false` e `NOT_EXECUTED`.
+Os dez perfis continuam `DESIGNED/PROJECTED`, com allowlist de ferramentas
+vazia. O planejamento não cria nem inicia workers e não deve ser descrito
+como execução real.
+
 ## Auditoria comportamental de agentes
 
 O N07 registra `sara.agent.audit@1.0.0` apenas quando o proxy SARA está
