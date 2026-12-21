@@ -12,6 +12,7 @@ on:
       - "scripts/validate-research-tooling-candidates.mjs"
       - "orchestrator/**"
       - "backend/**"
+      - "observability/**"
       - "cmd/nexus/main.go"
       - "Dockerfile"
       - "docs/SARA_INTEGRATION.md"
@@ -40,3 +41,5 @@ jobs:
           cache: true
       - name: Compile and test N07 orchestration and audit bridge packages
         run: go test ./orchestrator ./backend -count=1
+      - name: Test observability trace recorder
+        run: go test ./observability -count=1
