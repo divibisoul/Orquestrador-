@@ -177,6 +177,82 @@ func TestSARAAgentAuditOperationForwardsStructuredReport(t *testing.T) {
 	}
 }
 
+func TestSpecialistAuditQuarantinesAgentAndBlocksNewPlans(t *testing.T) {
+	oldCatalogPath := os.Getenv("SOUL_SPECIALIST_AGENT_CATALOG")
+	if err := os.Setenv("SOUL_SPECIALIST_AGENT_CATALOG", "../integrations/specialist-agent-profiles.json"); err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if oldCatalogPath == "" { _ = os.Unsetenv("SOUL_SPECIALIST_AGENT_CATALOG") } else { _ = os.Setenv("SOUL_SPECIALIST_AGENT_CATALOG", oldCatalogPath) }
+	}()
+
+	const reportHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	var gotCorrelation string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/agent/audit" {
+			t.Errorf("unexpected SARA endpoint: %s", r.URL.Path)
+		}
+		gotCorrelation = r.Header.Get("X-Correlation-ID")
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"operation":"sara.agent.audit","correlation_id":"corr-agent-1","audit":{"agent_id":"SOUL.research","nucleus":"N05","correlation_id":"corr-agent-1","state":"QUARANTINED","report_hash":"`+reportHash+`","findings":[{"code":"UNAUTHORIZED_TOOL_EXECUTION"}]}}`))
+	}))
+	defer server.Close()
+
+	e := newSARARegistrationEngine(t)
+	if err := RegisterSpecialistAgentOperations(e); err != nil {
+		t.Fatal(err)
+	}
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "test-token"})
+	if err := RegisterSARAOperations(e, proxy); err != nil {
+		t.Fatal(err)
+	}
+
+	message := protocol.NewMessage(protocol.N01, protocol.N07, "command", "soul.specialists.audit@1.0.0", nil)
+	message.CorrelationID = "corr-agent-1"
+	message.Metadata = map[string]string{
+		"sara_agent_report_json": `{"agent":{"id":"SOUL.research","version":"1.0.0","nucleus":"N05"},"task":{"id":"task-audit-1","correlation_id":"corr-agent-1"},"evidence_state":"REAL","execution":{"attempted":true,"success":true,"evidence_ref":"artifact://run-1"}}`,
+	}
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotCorrelation != "corr-agent-1" {
+		t.Fatalf("SARA correlation header mismatch: %q", gotCorrelation)
+	}
+	if !strings.Contains(result.Metadata["sara_result_json"], "QUARANTINED") ||
+		!strings.Contains(result.Metadata["sara_result_json"], "PROCESS_LOCAL_ONLY") {
+		t.Fatalf("composite audit did not apply supervisor state: %#v", result.Metadata)
+	}
+
+	planMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", SpecialistPlanOperation, nil)
+	planMessage.CorrelationID = "corr-new-plan"
+	planMessage.Metadata = map[string]string{
+		"objective": "A tarefa deve ser bloqueada após quarentena",
+		"tasks_json": `[{"taskId":"retry-research","agentId":"SOUL.research"}]`,
+	}
+	if _, err := e.Submit(context.Background(), planMessage); err == nil ||
+		!strings.Contains(err.Error(), "SPECIALIST_AGENT_NOT_ELIGIBLE") {
+		t.Fatalf("quarantined specialist was not blocked from planning: %v", err)
+	}
+
+	statusMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", SpecialistStatusOperation, nil)
+	statusResult, err := e.Submit(context.Background(), statusMessage)
+	if err != nil { t.Fatal(err) }
+	var statusEnvelope struct {
+		Statuses []SpecialistAgentStatus `json:"statuses"`
+	}
+	if err := json.Unmarshal([]byte(statusResult.Metadata["specialist_statuses_json"]), &statusEnvelope); err != nil {
+		t.Fatal(err)
+	}
+	foundQuarantine := false
+	for _, status := range statusEnvelope.Statuses {
+		if status.AgentID == "SOUL.research" {
+			foundQuarantine = status.HealthState == "QUARANTINED" && status.RecoveryRequired
+		}
+	}
+	if !foundQuarantine { t.Fatal("supervisor status did not retain quarantine") }
+}
+
 func TestSARAProxyLiveCycleIsOptIn(t *testing.T) {
 	baseURL := strings.TrimSpace(os.Getenv("SARA_E2E_URL"))
 	token := strings.TrimSpace(os.Getenv("SARA_E2E_TOKEN"))
