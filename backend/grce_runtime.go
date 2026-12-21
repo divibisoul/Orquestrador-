@@ -425,6 +425,29 @@ func (r *GRCEExecutorRuntime) validateITR(ctx context.Context, state grf.State, 
 	return len(transformedRaw) >= len(originalRaw) && len(transformedRaw) > 0, nil
 }
 
+func grceRGOCandidateText(state grf.State) (string, error) {
+	artifacts, ok := state.Payload["artifacts"].([]grf.Artifact)
+	if !ok || len(artifacts) == 0 {
+		return "", errors.New("GRCE_RGO_CANDIDATE_ARTIFACTS_REQUIRED")
+	}
+	for index := len(artifacts) - 1; index >= 0; index-- {
+		artifact := artifacts[index]
+		if artifact.Stage != "ARA" {
+			continue
+		}
+		regeneration, ok := artifact.Payload["regeneration"].(map[string]any)
+		if !ok {
+			return "", errors.New("GRCE_RGO_REGENERATION_RESULT_MISSING")
+		}
+		candidate, ok := regeneration["transformed"].(string)
+		if !ok || strings.TrimSpace(candidate) == "" {
+			return "", errors.New("GRCE_RGO_CANDIDATE_TEXT_MISSING")
+		}
+		return candidate, nil
+	}
+	return "", errors.New("GRCE_RGO_ARA_ARTIFACT_REQUIRED")
+}
+
 func grceRGOContent(state grf.State) (string, error) {
 	review := map[string]any{
 		"candidate_id":              state.ID,
@@ -460,6 +483,14 @@ func buildGRCERGOFinding(state grf.State, c grf.Context) (map[string]any, error)
 	if strings.TrimSpace(content) == "" {
 		return nil, errors.New("GRCE_RGO_CONTENT_REQUIRED")
 	}
+	candidateText, err := grceRGOCandidateText(state)
+	if err != nil {
+		return nil, err
+	}
+	candidateHash, err := grf.HashJSON(candidateText)
+	if err != nil {
+		return nil, fmt.Errorf("GRCE_RGO_CANDIDATE_HASH_FAILED:%w", err)
+	}
 	evidenceID := "grce-state:" + inputHash[:16]
 	return map[string]any{
 		"schema_version": "1.0.0",
@@ -483,7 +514,7 @@ func buildGRCERGOFinding(state grf.State, c grf.Context) (map[string]any, error)
 		},
 		"failure": map[string]any{
 			"type":        "GRCE_CANDIDATE_VALIDATION",
-			"description": content,
+			"description": candidateText,
 			"nature":      "provenance-preserving candidate validation",
 			"cause":       "The transformed candidate requires independent RGO/Trinity validation.",
 			"impact":      "The candidate must remain PRESERVED unless all GRCE gates pass.",
@@ -512,6 +543,8 @@ func buildGRCERGOFinding(state grf.State, c grf.Context) (map[string]any, error)
 			"sequence_index":          c.SequenceIndex,
 			"candidate_epistemic_state": string(state.EpistemicState),
 			"evidence_source":         "GRCE_STATE_HASH",
+			"candidate_text_hash":     candidateHash,
+			"source_and_transformations": content,
 		},
 	}, nil
 }
