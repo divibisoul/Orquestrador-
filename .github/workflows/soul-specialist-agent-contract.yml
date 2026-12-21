@@ -23,3 +23,9 @@ jobs:
           node-version: "20"
       - name: Validate profile catalog invariants
         run: node scripts/validate-specialist-agent-profiles.mjs
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: true
+      - name: Compile and test specialist planner
+        run: go test ./orchestrator -run '^TestSpecialist' -count=1
