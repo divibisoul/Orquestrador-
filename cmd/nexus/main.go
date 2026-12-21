@@ -175,7 +175,7 @@ func main() {
 	if err := orchestrator.RegisterSuperpowersAgentOperations(e); err != nil {
 		log.Fatal(err)
 	}
-	if err := orchestrator.RegisterSpecialistAgentOperations(e); err != nil {
+	if err := orchestrator.RegisterSpecialistAgentOperations(e, peerClient); err != nil {
 		log.Fatal(err)
 	}
 	if err := orchestrator.RegisterIntegrationEngineeringOperations(e); err != nil {
