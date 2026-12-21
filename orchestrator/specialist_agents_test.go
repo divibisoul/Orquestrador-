@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/divibisoul/Orquestrador-/neural"
@@ -50,6 +51,14 @@ func TestSpecialistCatalogExposesTenDesignedProfiles(t *testing.T) {
 	}
 	if err := json.Unmarshal([]byte(result.Metadata["catalog_json"]), &envelope); err != nil { t.Fatal(err) }
 	if len(envelope.Catalog.Profiles) != 10 { t.Fatalf("expected ten profiles, got %d", len(envelope.Catalog.Profiles)) }
+	if envelope.Catalog.PromptBaseRef != "integrations/specialist-agent-prompts/BASELINE.md" {
+		t.Fatalf("unexpected baseline prompt reference: %s", envelope.Catalog.PromptBaseRef)
+	}
+	for _, profile := range envelope.Catalog.Profiles {
+		if profile.SystemPromptRef == "" || len(profile.Functions) < 2 {
+			t.Fatalf("profile is missing its prompt or specialist functions: %#v", profile)
+		}
+	}
 	if envelope.RuntimeState != "DESIGNED_ONLY" || envelope.ExecutionClaim { t.Fatalf("unexpected runtime claims: %#v", envelope) }
 }
 
@@ -86,6 +95,11 @@ func TestSpecialistPlanCreatesDependencyWavesWithoutExecutingAgents(t *testing.T
 	}
 	if plan.ParallelGroups[1][0] != "synthesis" || plan.ParallelGroups[2][0] != "audit" {
 		t.Fatalf("dependencies were not respected: %#v", plan.ParallelGroups)
+	}
+	for _, step := range plan.OrderedTasks {
+		if step.SystemPromptRef == "" || !strings.HasPrefix(step.SystemPromptRef, "integrations/specialist-agent-prompts/") {
+			t.Fatalf("planned specialist did not resolve a prompt reference: %#v", step)
+		}
 	}
 }
 
