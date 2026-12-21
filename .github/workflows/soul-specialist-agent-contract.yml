@@ -32,5 +32,5 @@ jobs:
         with:
           go-version: "1.25.x"
           cache: true
-      - name: Compile and test specialist planner and SARA audit bridge
-        run: go test ./orchestrator ./backend -run 'TestSpecialist|TestSARAProxyAgentAudit|TestSARAAgentAudit' -count=1
+      - name: Compile and test N07 orchestration and audit bridge packages
+        run: go test ./orchestrator ./backend -count=1
