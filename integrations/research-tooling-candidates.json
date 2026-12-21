@@ -1,0 +1,266 @@
+{
+  "schemaVersion": "soul-research-tooling/1.0.0",
+  "auditedAt": "2026-12-20",
+  "statusSemantics": {
+    "RESEARCHED_NOT_INTEGRATED": "Upstream and intended fit reviewed; no SOUL runtime activation is implied.",
+    "PROTOTYPE_REQUIRED": "A bounded proof-of-concept and benchmark are required before adapter work.",
+    "CONDITIONAL": "Use only if an existing native capability fails a measurable acceptance test.",
+    "REJECTED_FOR_NOW": "Overlaps an existing owner or adds disproportionate complexity."
+  },
+  "invariants": [
+    "N01-N07 remain the seven nuclei; SARA remains transversal.",
+    "N07 remains the only federation control plane and public ingress.",
+    "Nucleus-native owners retain authority; upstream projects are optional implementations/adapters.",
+    "No second Mesh, second provider gateway, or competing memory authority.",
+    "CI, local tests, repository metadata, and configuration do not prove live runtime activation.",
+    "No new dependency is added to production until an owner, benchmark, security review, license review, rollback, and E2E acceptance exist."
+  ],
+  "candidates": [
+    {
+      "id": "opentelemetry-go",
+      "repository": "open-telemetry/opentelemetry-go",
+      "url": "https://github.com/open-telemetry/opentelemetry-go",
+      "license": "Apache-2.0",
+      "category": "observability",
+      "placement": [
+        "N07",
+        "N01",
+        "N02",
+        "N03",
+        "N04",
+        "N05",
+        "N06",
+        "SARA"
+      ],
+      "status": "PROTOTYPE_REQUIRED",
+      "priority": "P0",
+      "capability": "Real distributed traces and metrics via the Go API/SDK, preserving correlationId and trace/span context.",
+      "why": "N07 currently has a local in-memory recorder and the repo already runs an OpenTelemetry Collector, but the forensic audit explicitly says the custom recorder is not an OTel exporter. This is a direct, non-duplicative implementation gap.",
+      "integrationBoundary": "Instrument existing observability package; export OTLP to the existing collector. Keep business correlationId as a business attribute and W3C trace context as transport trace context.",
+      "acceptance": [
+        "Trace spans emitted by real N07 request and provider calls.",
+        "CorrelationId, messageId, capability, operation, provider revision and evidence state propagated without high-cardinality metric labels.",
+        "No secret or raw prompt leakage.",
+        "Collector outage degrades telemetry only, not business execution.",
+        "Tests cover context propagation, sampling, shutdown and exporter failure."
+      ]
+    },
+    {
+      "id": "promptfoo",
+      "repository": "promptfoo/promptfoo",
+      "url": "https://github.com/promptfoo/promptfoo",
+      "license": "MIT",
+      "category": "agent-evaluation-and-red-team",
+      "placement": [
+        "N07",
+        "SARA",
+        "all-specialist-prompts"
+      ],
+      "status": "PROTOTYPE_REQUIRED",
+      "priority": "P0",
+      "capability": "Repeatable prompt/model/agent evaluations, adversarial testing, CI gates and vulnerability reports.",
+      "why": "The ten specialist prompts need regression and adversarial tests before model binding. SARA's auditor must itself be challenged; Promptfoo can test prompt injection, refusal, data leakage and model/provider drift as a separate test harness.",
+      "integrationBoundary": "Dev/test-only CI harness first; no runtime permission and no production dependency. Convert approved failures into regression fixtures.",
+      "acceptance": [
+        "Baseline datasets versioned and privacy-scrubbed.",
+        "Prompt-injection and tool-authority tests cover each specialist role.",
+        "Thresholds measured on a fixed model/version; no LLM judge as sole oracle.",
+        "CI fails on critical regressions and stores reproducible artifacts."
+      ]
+    },
+    {
+      "id": "garak",
+      "repository": "NVIDIA/garak",
+      "url": "https://github.com/NVIDIA/garak",
+      "license": "Apache-2.0",
+      "category": "llm-security-scanning",
+      "placement": [
+        "SARA",
+        "N07",
+        "N02"
+      ],
+      "status": "PROTOTYPE_REQUIRED",
+      "priority": "P1",
+      "capability": "LLM vulnerability scanning with probes and detectors for prompt injection, leakage, jailbreaks, hallucination and other failure classes.",
+      "why": "Complements unit tests and SARA's report auditor by actively probing model-backed endpoints. It does not replace deterministic authorization or the trusted runtime attestation collector.",
+      "integrationBoundary": "Isolated security-test runner against staging/test models only; never run arbitrary probes against production agents without explicit scope and budget.",
+      "acceptance": [
+        "Run against the exact agent endpoint and model configuration.",
+        "Record probe versions, model revision, scope, budget and findings.",
+        "Critical findings block promotion; false positives are reviewed.",
+        "No credentials or personal data in reports."
+      ]
+    },
+    {
+      "id": "phoenix",
+      "repository": "Arize-ai/phoenix",
+      "url": "https://github.com/Arize-ai/phoenix",
+      "license": "NOASSERTION",
+      "category": "llm-observability-evaluation",
+      "placement": [
+        "N07",
+        "SARA"
+      ],
+      "status": "CONDITIONAL",
+      "priority": "P1",
+      "capability": "Open-source UI for traces, evaluators, human annotations, datasets and experiments over agent runs.",
+      "why": "Could provide a usable evaluation workbench on top of the existing OTel direction, but overlaps some Grafana/Prometheus and possible Langfuse functionality. GitHub API does not expose a single SPDX license for the monorepo; package-level license review is mandatory.",
+      "integrationBoundary": "Optional self-hosted read/analysis plane consuming OTel traces; never authoritative for SARA decisions or runtime lifecycle.",
+      "acceptance": [
+        "Compare with Langfuse in a short bake-off using identical traces and eval sets.",
+        "Confirm package/license terms and deployment footprint.",
+        "Redaction, access control and retention tested.",
+        "No duplicate trace authority; SARA remains audit source of truth."
+      ]
+    },
+    {
+      "id": "langfuse",
+      "repository": "langfuse/langfuse",
+      "url": "https://github.com/langfuse/langfuse",
+      "license": "NOASSERTION",
+      "category": "llm-observability-prompt-management",
+      "placement": [
+        "N07",
+        "SARA"
+      ],
+      "status": "CONDITIONAL",
+      "priority": "P1",
+      "capability": "LLM/agent tracing, evaluations, prompt/skill versioning and usage/cost analytics.",
+      "why": "A credible alternative to Phoenix, with prompt management and gateway features. Do not deploy both platforms at the outset; repository metadata reports NOASSERTION and exact package/edition licensing must be reviewed.",
+      "integrationBoundary": "Optional observer and prompt registry; SOUL's versioned prompt packs and SARA provenance remain canonical.",
+      "acceptance": [
+        "Head-to-head bake-off with Phoenix.",
+        "Verify exact component licenses, self-host terms, data residency and retention.",
+        "Trace ingestion must not expose secrets or raw sensitive content.",
+        "No second model gateway or source of truth for prompts."
+      ]
+    },
+    {
+      "id": "temporal-go",
+      "repository": "temporalio/sdk-go",
+      "url": "https://github.com/temporalio/sdk-go",
+      "license": "MIT",
+      "category": "durable-workflow-execution",
+      "placement": [
+        "N07"
+      ],
+      "status": "PROTOTYPE_REQUIRED",
+      "priority": "P1",
+      "capability": "Durable Go workflows, activities, retries, timers, signals, child workflows and recovery after worker/process failure.",
+      "why": "The specialist supervisor currently reports PROCESS_LOCAL_ONLY, so quarantine and workflow progress can be lost on restart. Temporal could solve durable orchestration, but introduces a service and operational footprint.",
+      "integrationBoundary": "N07-only workflow backend behind existing orchestration contracts; SARA remains authoritative for audit and provenance. Compare first with a simpler SARA/Postgres-backed supervisor state.",
+      "acceptance": [
+        "Restart worker mid-task and prove deterministic recovery.",
+        "Quarantine remains sticky after process restart.",
+        "Idempotency, cancellation, bounded retries, deadlines and compensation tested.",
+        "No duplicate public ingress or authority transfer.",
+        "Measured operational cost justifies a new service."
+      ]
+    },
+    {
+      "id": "graphiti",
+      "repository": "getzep/graphiti",
+      "url": "https://github.com/getzep/graphiti",
+      "license": "Apache-2.0",
+      "category": "temporal-knowledge-graph",
+      "placement": [
+        "SARA",
+        "N05"
+      ],
+      "status": "CONDITIONAL",
+      "priority": "P2",
+      "capability": "Temporal knowledge graph with incremental updates, source provenance and historical queries for evolving facts.",
+      "why": "Potentially valuable for relationships across agent, task, decision, source and time. It must not become a second memory authority; SARA owns memory/provenance and N05 owns retrieval.",
+      "integrationBoundary": "Only as a SARA-owned experimental index/adapter after current TemporalVectorDB and provenance contracts are inspected; never write canonical memory directly from an unaudited agent.",
+      "acceptance": [
+        "Benchmark temporal query accuracy against current SARA memory.",
+        "Preserve source IDs, timestamps, validity windows and contradictory facts.",
+        "Test deletion/retention, tenant isolation and provenance.",
+        "No duplicated canonical memory writes."
+      ]
+    },
+    {
+      "id": "qdrant",
+      "repository": "qdrant/qdrant",
+      "url": "https://github.com/qdrant/qdrant",
+      "license": "Apache-2.0",
+      "category": "vector-and-hybrid-retrieval",
+      "placement": [
+        "SARA",
+        "N05"
+      ],
+      "status": "CONDITIONAL",
+      "priority": "P2",
+      "capability": "Dense, sparse and multivector retrieval, hybrid fusion, filtering, quantization and distributed vector search.",
+      "why": "Could improve retrieval if current SARA/N05 search benchmarks show recall/latency limits. It overlaps existing TemporalVectorDB and Postgres/pgvector possibilities, so adoption must be benchmark-led.",
+      "integrationBoundary": "N05 retrieval adapter or SARA-owned storage backend only; do not create an independent memory authority.",
+      "acceptance": [
+        "Compare against current backend and pgvector on a representative dataset.",
+        "Measure recall@k, nDCG, latency p50/p95, RAM, write/update behavior and cost.",
+        "Validate tenant filters, access control, backups and deletion semantics.",
+        "Only adopt if measurable gain exceeds operational cost."
+      ]
+    },
+    {
+      "id": "mcp-go-sdk",
+      "repository": "modelcontextprotocol/go-sdk",
+      "url": "https://github.com/modelcontextprotocol/go-sdk",
+      "license": "NOASSERTION",
+      "category": "tool-interoperability",
+      "placement": [
+        "N07",
+        "N04"
+      ],
+      "status": "PROTOTYPE_REQUIRED",
+      "priority": "P1",
+      "capability": "Official Go SDK for MCP clients and servers, enabling typed discovery and invocation of external tools/resources/prompts.",
+      "why": "Could standardize access to external tools without inventing a parallel protocol. It must sit behind the existing Mesh gateway and capability allowlists.",
+      "integrationBoundary": "N07 MCP client/server adapter; per-agent allowlists, authenticated transport, timeouts, output limits and audit traces remain mandatory. Review license metadata before dependency approval.",
+      "acceptance": [
+        "Contract tests for initialize, tool discovery, invocation, errors and cancellation.",
+        "Authorization and OAuth scope tests; no ambient credentials.",
+        "Prompt injection from tool results treated as untrusted data.",
+        "Correlation, trace context and SARA audit linkage verified."
+      ]
+    },
+    {
+      "id": "google-adk-go",
+      "repository": "google/adk-go",
+      "url": "https://github.com/google/adk-go",
+      "license": "Apache-2.0",
+      "category": "go-agent-framework",
+      "placement": [
+        "N07",
+        "N02"
+      ],
+      "status": "REJECTED_FOR_NOW",
+      "priority": "P3",
+      "capability": "Go-native agent development, tool use, evaluation and multi-agent workflows.",
+      "why": "Technically relevant to the Go runtime and Gemini ecosystem, but overlaps the already catalogued Microsoft Agent Framework Go, Pydantic AI, LangGraph and native N07 planner. No specific gap justifies a second framework yet.",
+      "integrationBoundary": "Keep as benchmark candidate only; do not add as runtime dependency.",
+      "acceptance": [
+        "Reconsider only if a defined benchmark exposes a capability missing from native N07 and current upstream adapters."
+      ]
+    },
+    {
+      "id": "litellm",
+      "repository": "BerriAI/litellm",
+      "url": "https://github.com/BerriAI/litellm",
+      "license": "NOASSERTION",
+      "category": "model-gateway",
+      "placement": [
+        "N02"
+      ],
+      "status": "CONDITIONAL",
+      "priority": "P3",
+      "capability": "Provider normalization, routing, fallback, rate limits and cost controls across model APIs.",
+      "why": "Already identified in the September fusion matrix as conditional. N02 has native Gemini/Ollama provider bridges; LiteLLM only earns a place if a measured provider gap remains. It must never become a second public ingress.",
+      "integrationBoundary": "Private N02-sidecar experiment only; license/package review and gateway security review required.",
+      "acceptance": [
+        "Demonstrate missing provider or routing capability in N02.",
+        "Test fallback loops, budget enforcement, secret isolation and provider data handling.",
+        "One canonical public ingress remains N07."
+      ]
+    }
+  ]
+}
