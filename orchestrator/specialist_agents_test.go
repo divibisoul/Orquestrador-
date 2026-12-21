@@ -25,7 +25,7 @@ func newSpecialistTestEngine(t *testing.T) *Engine {
 	return engine
 }
 
-func registerSpecialistTestOperations(t *testing.T, engine *Engine) {
+func registerSpecialistTestOperations(t *testing.T, engine *Engine, peers ...GeminiPeerCaller) {
 	t.Helper()
 	old := os.Getenv("SOUL_SPECIALIST_AGENT_CATALOG")
 	if err := os.Setenv("SOUL_SPECIALIST_AGENT_CATALOG", "../integrations/specialist-agent-profiles.json"); err != nil {
@@ -34,7 +34,7 @@ func registerSpecialistTestOperations(t *testing.T, engine *Engine) {
 	t.Cleanup(func() {
 		if old == "" { _ = os.Unsetenv("SOUL_SPECIALIST_AGENT_CATALOG") } else { _ = os.Setenv("SOUL_SPECIALIST_AGENT_CATALOG", old) }
 	})
-	if err := RegisterSpecialistAgentOperations(engine); err != nil { t.Fatal(err) }
+	if err := RegisterSpecialistAgentOperations(engine, peers...); err != nil { t.Fatal(err) }
 }
 
 func TestSpecialistCatalogExposesTenDesignedProfiles(t *testing.T) {
@@ -133,4 +133,83 @@ func TestSpecialistPlanRejectsDuplicateTasksAndSelfDependency(t *testing.T) {
 		{TaskID: "a", AgentID: "SOUL.research", DependsOn: []string{"a"}},
 	}, "objective", "corr-2", "trace-2", 2)
 	if err == nil { t.Fatal("self dependency must be rejected") }
+}
+
+type specialistModelPeerFake struct {
+	Target string
+	Capability string
+	Payload map[string]any
+	CorrelationID string
+	Calls int
+}
+
+func (f *specialistModelPeerFake) CallWithCorrelation(_ context.Context, target, capability string, payload map[string]any, correlationID string) (map[string]any, error) {
+	f.Target = target
+	f.Capability = capability
+	f.Payload = payload
+	f.CorrelationID = correlationID
+	f.Calls++
+	return map[string]any{"payload": map[string]any{"text": "Análise especializada executada pelo modelo."}}, nil
+}
+
+func TestSpecialistExecutionUsesN02WithPromptAndNoTools(t *testing.T) {
+	engine := newSpecialistTestEngine(t)
+	oldEnabled := os.Getenv("SOUL_SPECIALIST_EXECUTION_ENABLED")
+	if err := os.Setenv("SOUL_SPECIALIST_EXECUTION_ENABLED", "true"); err != nil { t.Fatal(err) }
+	t.Cleanup(func() {
+		if oldEnabled == "" { _ = os.Unsetenv("SOUL_SPECIALIST_EXECUTION_ENABLED") } else { _ = os.Setenv("SOUL_SPECIALIST_EXECUTION_ENABLED", oldEnabled) }
+	})
+	peer := &specialistModelPeerFake{}
+	registerSpecialistTestOperations(t, engine, peer)
+	message := protocol.NewMessage("N01", "N07", "command", SpecialistExecuteOperation, nil)
+	message.Metadata = map[string]string{
+		"agent_id": "SOUL.research",
+		"task": "Avalie criticamente a hipótese e apresente evidências.",
+		"context": "Contexto de teste sem dados pessoais.",
+	}
+	result, err := engine.Submit(context.Background(), message)
+	if err != nil { t.Fatal(err) }
+	if peer.Calls != 1 || peer.Target != "N02" || peer.Capability != "soul.specialist.generate" {
+		t.Fatalf("specialist did not use canonical N02 generation: %#v", peer)
+	}
+	if peer.CorrelationID != message.CorrelationID { t.Fatal("model call correlation was not preserved") }
+	if peer.Payload["specialistAgentId"] != "SOUL.research" { t.Fatalf("wrong specialist id: %#v", peer.Payload) }
+	appendix, _ := peer.Payload["additionalSystemInstruction"].(string)
+	if !strings.Contains(appendix, "## Regras de evidência") || !strings.Contains(appendix, "## Método obrigatório") {
+		t.Fatal("baseline and specialist prompts were not composed")
+	}
+	if _, exists := peer.Payload["tools"]; exists { t.Fatal("native tools must not be passed to N02") }
+	var execution struct {
+		AgentID string `json:"agentId"`
+		ExecutionState string `json:"executionState"`
+		EvidenceState string `json:"evidenceState"`
+		NativeToolsEnabled bool `json:"nativeToolsEnabled"`
+		NativeToolCalls int `json:"nativeToolCalls"`
+		OutputText string `json:"outputText"`
+	}
+	if err := json.Unmarshal([]byte(result.Metadata["execution_json"]), &execution); err != nil { t.Fatal(err) }
+	if execution.AgentID != "SOUL.research" || execution.ExecutionState != "EXECUTED" || execution.EvidenceState != "UNMEASURABLE" {
+		t.Fatalf("unexpected execution evidence state: %#v", execution)
+	}
+	if execution.NativeToolsEnabled || execution.NativeToolCalls != 0 || execution.OutputText == "" {
+		t.Fatalf("unsafe or empty specialist result: %#v", execution)
+	}
+}
+
+func TestSpecialistExecutionFailsClosedWhenDisabled(t *testing.T) {
+	engine := newSpecialistTestEngine(t)
+	oldEnabled := os.Getenv("SOUL_SPECIALIST_EXECUTION_ENABLED")
+	_ = os.Unsetenv("SOUL_SPECIALIST_EXECUTION_ENABLED")
+	t.Cleanup(func() {
+		if oldEnabled == "" { _ = os.Unsetenv("SOUL_SPECIALIST_EXECUTION_ENABLED") } else { _ = os.Setenv("SOUL_SPECIALIST_EXECUTION_ENABLED", oldEnabled) }
+	})
+	peer := &specialistModelPeerFake{}
+	registerSpecialistTestOperations(t, engine, peer)
+	message := protocol.NewMessage("N01", "N07", "command", SpecialistExecuteOperation, nil)
+	message.Metadata = map[string]string{"agent_id": "SOUL.research", "task": "test"}
+	_, err := engine.Submit(context.Background(), message)
+	if err == nil || err.Error() != "SPECIALIST_EXECUTION_DISABLED" {
+		t.Fatalf("expected fail-closed execution gate, got %v", err)
+	}
+	if peer.Calls != 0 { t.Fatal("disabled specialist execution must not call the model") }
 }
