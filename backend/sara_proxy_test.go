@@ -224,6 +224,17 @@ func TestSpecialistAuditQuarantinesAgentAndBlocksNewPlans(t *testing.T) {
 		t.Fatalf("composite audit did not apply supervisor state: %#v", result.Metadata)
 	}
 
+	// A later HEALTHY audit must not clear quarantine without the explicit
+	// human-approved recovery workflow.
+	healthyMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", orchestrator.SpecialistApplyAuditOperation, nil)
+	healthyMessage.CorrelationID = "corr-agent-recheck"
+	healthyMessage.Metadata = map[string]string{
+		"sara_result_json": `{"correlation_id":"corr-agent-recheck","audit":{"agent_id":"SOUL.research","nucleus":"N05","correlation_id":"corr-agent-recheck","state":"HEALTHY","report_hash":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","findings":[]}}`,
+	}
+	if _, err := e.Submit(context.Background(), healthyMessage); err != nil {
+		t.Fatalf("subsequent healthy report should be accepted as evidence but not clear quarantine: %v", err)
+	}
+
 	planMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", orchestrator.SpecialistPlanOperation, nil)
 	planMessage.CorrelationID = "corr-new-plan"
 	planMessage.Metadata = map[string]string{
