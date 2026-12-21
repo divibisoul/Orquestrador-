@@ -6,6 +6,11 @@ on:
       - "contracts/soul-mesh/specialist-agent-profile.schema.json"
       - "integrations/specialist-agent-profiles.json"
       - "scripts/validate-specialist-agent-profiles.mjs"
+      - "orchestrator/**"
+      - "backend/**"
+      - "cmd/nexus/main.go"
+      - "Dockerfile"
+      - "docs/SARA_INTEGRATION.md"
       - ".github/workflows/soul-specialist-agent-contract.yml"
   workflow_dispatch:
 
