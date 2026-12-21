@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"os"
@@ -169,8 +170,7 @@ func (s *SpecialistAgentSupervisor) ApplyAudit(rawResult, expectedCorrelationID 
 	if len(reportHash) != 64 {
 		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_REPORT_HASH_INVALID")
 	}
-	if _, err := fmt.Sscanf(reportHash, "%064x", new([32]byte)); err != nil {
-		// Length is checked above; the auditor's SHA-256 is also preserved verbatim.
+	if _, err := hex.DecodeString(reportHash); err != nil {
 		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_REPORT_HASH_INVALID")
 	}
 
@@ -181,7 +181,9 @@ func (s *SpecialistAgentSupervisor) ApplyAudit(rawResult, expectedCorrelationID 
 		return SpecialistAgentStatus{}, fmt.Errorf("SPECIALIST_SARA_AUDIT_AGENT_UNKNOWN: %s", agentID)
 	}
 	current := s.states[agentID]
-	if current.HealthState == "QUARANTINED" && state == "HEALTHY" {
+	if current.HealthState == "QUARANTINED" {
+		// Quarantine is sticky. A HEALTHY or DEGRADED report cannot silently
+		// reactivate a worker; a future human-approved recovery operation is required.
 		current.RecoveryRequired = true
 		current.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
 		current.LastCorrelationID = expectedCorrelationID
@@ -436,6 +438,10 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 		plan, err := buildSpecialistPlan(catalog, tasks, objective, correlationID, message.TraceID, maxParallel)
 		if err != nil {
 			return specialistOperationFail(message, err)
+		}
+		for i := range plan.OrderedTasks {
+			status, _ := supervisor.Status(plan.OrderedTasks[i].AgentID)
+			plan.OrderedTasks[i].HealthState = status.HealthState
 		}
 		raw, err := json.Marshal(plan)
 		if err != nil {
