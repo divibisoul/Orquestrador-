@@ -137,10 +137,12 @@ func TestBuildGRCERGOFindingMatchesSARAEnvelopeSchema(t *testing.T) {
 			"original_state": map[string]any{"text": originalText},
 			"artifacts": []grf.Artifact{{
 				ID:    "candidate-artifact-001",
-				Stage: "ITR",
+				Stage: "ARA",
 				State: grf.REAL,
 				Payload: map[string]any{
-					"transformed": transformedText,
+					"regeneration": map[string]any{
+						"transformed": transformedText,
+					},
 				},
 			}},
 		},
@@ -202,19 +204,27 @@ func TestBuildGRCERGOFindingMatchesSARAEnvelopeSchema(t *testing.T) {
 		t.Fatalf("RGO failure record is missing: %#v", finding["failure"])
 	}
 	description, ok := failure["description"].(string)
-	if !ok {
-		t.Fatalf("RGO candidate description must remain a complete serialized string: %T", failure["description"])
+	if !ok || description != transformedText {
+		t.Fatalf("RGO must assess the transformed candidate text, got %T %q", failure["description"], description)
+	}
+	extensions, ok := finding["extensions"].(map[string]any)
+	if !ok || extensions["candidate_text_hash"] == "" {
+		t.Fatalf("candidate text hash is missing from RGO extensions: %#v", finding["extensions"])
+	}
+	sourceAndTransformations, ok := extensions["source_and_transformations"].(string)
+	if !ok || strings.TrimSpace(sourceAndTransformations) == "" {
+		t.Fatalf("full source and transformation evidence was dropped: %#v", extensions["source_and_transformations"])
 	}
 	var reviewed map[string]any
-	if err := json.Unmarshal([]byte(description), &reviewed); err != nil {
-		t.Fatalf("RGO candidate representation is not valid JSON: %v", err)
+	if err := json.Unmarshal([]byte(sourceAndTransformations), &reviewed); err != nil {
+		t.Fatalf("preserved source and transformation evidence is not valid JSON: %v", err)
 	}
 	if reviewed["candidate_id"] != state.ID || reviewed["candidate_epistemic_state"] != string(grf.PRESERVED) {
 		t.Fatalf("candidate identity/epistemic state was lost: %#v", reviewed)
 	}
 	candidatePayload, ok := reviewed["source_and_transformations"].(map[string]any)
 	if !ok {
-		t.Fatalf("original state and transformations were dropped from RGO payload: %#v", reviewed["source_and_transformations"])
+		t.Fatalf("original state and transformations were dropped from RGO evidence: %#v", reviewed["source_and_transformations"])
 	}
 	original, ok := candidatePayload["original_state"].(map[string]any)
 	if !ok || original["text"] != originalText {
