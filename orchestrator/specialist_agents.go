@@ -458,7 +458,10 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 			Source: "N07.specialists", Target: message.Source, Status: "ok",
 			Metadata: map[string]string{"plan_json": string(raw)},
 		}, nil
-	})
+	}); err != nil {
+		return err
+	}
+	return nil
 }
 
 func buildSpecialistPlan(catalog SpecialistCatalog, tasks []SpecialistTask, objective, correlationID, planID string, maxParallel int) (SpecialistPlan, error) {
