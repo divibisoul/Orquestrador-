@@ -169,7 +169,7 @@ func TestSpecialistExecutionUsesN02WithPromptAndNoTools(t *testing.T) {
 	}
 	result, err := engine.Submit(context.Background(), message)
 	if err != nil { t.Fatal(err) }
-	if peer.Calls != 1 || peer.Target != "N02" || peer.Capability != "soul.specialist.generate" {
+	if peer.Calls != 1 || peer.Target != "N02" || peer.Capability != "inference.specialist.generate" {
 		t.Fatalf("specialist did not use canonical N02 generation: %#v", peer)
 	}
 	if peer.CorrelationID != message.CorrelationID { t.Fatal("model call correlation was not preserved") }
