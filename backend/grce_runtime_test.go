@@ -137,11 +137,17 @@ func TestBuildGRCERGOFindingMatchesSARAEnvelopeSchema(t *testing.T) {
 			"original_state": map[string]any{"text": originalText},
 			"artifacts": []grf.Artifact{{
 				ID:    "candidate-artifact-001",
-				Stage: "ARA",
+				Stage: "ITR",
 				State: grf.REAL,
 				Payload: map[string]any{
-					"regeneration": map[string]any{
-						"transformed": transformedText,
+					"candidate_text": transformedText,
+					"source_transformation": map[string]any{
+						"source_artifact": "etr-artifact-001",
+						"candidate_text": transformedText,
+						"source_transformation": map[string]any{
+							"input": originalText,
+							"regeneration": map[string]any{"transformed": transformedText},
+						},
 					},
 				},
 			}},
@@ -239,8 +245,16 @@ func TestBuildGRCERGOFindingMatchesSARAEnvelopeSchema(t *testing.T) {
 		t.Fatalf("candidate artifact identity was lost: %#v", artifacts[0])
 	}
 	artifactPayload, ok := artifact["payload"].(map[string]any)
-	if !ok || artifactPayload["transformed"] != transformedText {
-		t.Fatalf("transformed candidate content was lost: %#v", artifact["payload"])
+	if !ok || artifactPayload["candidate_text"] != transformedText {
+		t.Fatalf("final ITR candidate text was lost: %#v", artifact["payload"])
+	}
+	transformation, ok := artifactPayload["source_transformation"].(map[string]any)
+	if !ok || transformation["candidate_text"] != transformedText {
+		t.Fatalf("ETR/ARA transformation lineage was lost: %#v", artifactPayload["source_transformation"])
+	}
+	ara, ok := transformation["source_transformation"].(map[string]any)
+	if !ok || ara["input"] != originalText {
+		t.Fatalf("original ARA input was not retained: %#v", transformation["source_transformation"])
 	}
 }
 
