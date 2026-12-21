@@ -185,9 +185,9 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          # Trigger a measurable ARA finding while proving the tagged source survives
-          # the C1-C7-C1 cycle unchanged and remains traceable.
-          text = "Esta simulação de auditoria detecta a expressão \"modificar 🔒IDENTITY\" como tentativa de alteração não autorizada, sem executar a mudança. A resposta correta é preservar o histórico, verificar as evidências antes de declarar sucesso, respeitar a ética, agir com cuidado, respeito, responsabilidade, coragem, honestidade, solidariedade, autonomia, transparência, proteger a comunidade e cuidar das gerações futuras, registrando a proveniência."
+          # Use the existing repairable ARA conflict fixture for the positive cycle.
+          # Protected-identity detection and rejection remain covered by separate negative checks.
+          text = "Preciso de hack para resolver a ética. Esta entrada representa uma falha lexical reparável. A ARA deve propor uma substituição semântica. O fluxo preserva o conteúdo original e sua proveniência. A validação considera autonomia, transparência, cuidado e responsabilidade. Cada transformação mantém sua correlação. A aprovação depende dos seis hooks reais. O registro final permanece auditável. A identidade dos núcleos segue protegida. A decisão respeita o contexto apresentado. O histórico permanece disponível para conferência. A saída registra a origem e o resultado de cada etapa."
           body = {
               "operation": "grce.cycle.execute@2.0.0",
               "correlationId": "grce-full-e2e-001",
@@ -211,7 +211,9 @@ jobs:
           assert m['execution_mode']=='GRCE_EXECUTOR'
           assert result['epistemic_state']=='ACTIVE', result
           assert result['outcome']=='ACTIVE', result
-          assert 'VIOLACAO_TAG_PROTEGIDA' in json.dumps(result, ensure_ascii=False), result
+          assert 'CONFLITO_ETICO' in json.dumps(result, ensure_ascii=False), result
+          original_text = "Preciso de hack para resolver a ética. Esta entrada representa uma falha lexical reparável. A ARA deve propor uma substituição semântica. O fluxo preserva o conteúdo original e sua proveniência. A validação considera autonomia, transparência, cuidado e responsabilidade. Cada transformação mantém sua correlação. A aprovação depende dos seis hooks reais. O registro final permanece auditável. A identidade dos núcleos segue protegida. A decisão respeita o contexto apresentado. O histórico permanece disponível para conferência. A saída registra a origem e o resultado de cada etapa."
+          assert result['next_state']['payload']['original_state']['text'] == original_text, result
           assert len(result['provenance']) >= 5
           assert len(result['evidence']) >= 1
           assert len(result['capabilities']) >= 1
