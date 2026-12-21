@@ -364,9 +364,19 @@ func (r *GRCEExecutorRuntime) ethicalTransform(ctx context.Context, artifact grf
 	if !ok || !approved {
 		return grf.Artifact{}, errors.New("GRCE_ETR_TRANSFORM_REJECTED")
 	}
+	regeneration, ok := artifact.Payload["regeneration"].(map[string]any)
+	if !ok {
+		return grf.Artifact{}, errors.New("GRCE_ETR_REGENERATION_RESULT_MISSING")
+	}
+	candidateText, ok := regeneration["transformed"].(string)
+	if !ok || strings.TrimSpace(candidateText) == "" {
+		return grf.Artifact{}, errors.New("GRCE_ETR_CANDIDATE_TEXT_MISSING")
+	}
 	artifacts, err := makeArtifactsSingle("ETR", state, c, map[string]any{
-		"source_artifact": artifact.ID,
-		"ethical":        ethical,
+		"source_artifact":       artifact.ID,
+		"source_transformation": artifact.Payload,
+		"candidate_text":        candidateText,
+		"ethical":               ethical,
 	}, artifact.Provenance.CausalFailureID)
 	if err != nil {
 		return grf.Artifact{}, err
@@ -376,9 +386,11 @@ func (r *GRCEExecutorRuntime) ethicalTransform(ctx context.Context, artifact grf
 
 func (r *GRCEExecutorRuntime) innovate(ctx context.Context, artifact grf.Artifact, state grf.State, c grf.Context) (grf.Artifact, error) {
 	payload := map[string]any{
-		"source_artifact":  artifact.ID,
-		"preserved_failure": artifact.Provenance.CausalFailureID,
-		"proposal":         "extend evidence without deleting historical state",
+		"source_artifact":       artifact.ID,
+		"source_transformation": artifact.Payload,
+		"candidate_text":        artifact.Payload["candidate_text"],
+		"preserved_failure":    artifact.Provenance.CausalFailureID,
+		"proposal":              "extend evidence without deleting historical state",
 	}
 	artifacts, err := makeArtifactsSingle("ITR", state, c, payload, artifact.Provenance.CausalFailureID)
 	if err != nil {
@@ -432,20 +444,22 @@ func grceRGOCandidateText(state grf.State) (string, error) {
 	}
 	for index := len(artifacts) - 1; index >= 0; index-- {
 		artifact := artifacts[index]
-		if artifact.Stage != "ARA" {
-			continue
+		if candidate, ok := artifact.Payload["candidate_text"].(string); ok && strings.TrimSpace(candidate) != "" {
+			return candidate, nil
 		}
-		regeneration, ok := artifact.Payload["regeneration"].(map[string]any)
-		if !ok {
-			return "", errors.New("GRCE_RGO_REGENERATION_RESULT_MISSING")
+		if artifact.Stage == "ARA" {
+			regeneration, ok := artifact.Payload["regeneration"].(map[string]any)
+			if !ok {
+				return "", errors.New("GRCE_RGO_REGENERATION_RESULT_MISSING")
+			}
+			candidate, ok := regeneration["transformed"].(string)
+			if !ok || strings.TrimSpace(candidate) == "" {
+				return "", errors.New("GRCE_RGO_CANDIDATE_TEXT_MISSING")
+			}
+			return candidate, nil
 		}
-		candidate, ok := regeneration["transformed"].(string)
-		if !ok || strings.TrimSpace(candidate) == "" {
-			return "", errors.New("GRCE_RGO_CANDIDATE_TEXT_MISSING")
-		}
-		return candidate, nil
 	}
-	return "", errors.New("GRCE_RGO_ARA_ARTIFACT_REQUIRED")
+	return "", errors.New("GRCE_RGO_CANDIDATE_TEXT_MISSING")
 }
 
 func grceRGOContent(state grf.State) (string, error) {
