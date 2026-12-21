@@ -199,7 +199,7 @@ func TestSpecialistAuditQuarantinesAgentAndBlocksNewPlans(t *testing.T) {
 	defer server.Close()
 
 	e := newSARARegistrationEngine(t)
-	if err := RegisterSpecialistAgentOperations(e); err != nil {
+	if err := orchestrator.RegisterSpecialistAgentOperations(e); err != nil {
 		t.Fatal(err)
 	}
 	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "test-token"})
