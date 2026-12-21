@@ -19,6 +19,7 @@ import (
 const (
 	SpecialistDescribeOperation = "soul.specialists.describe@1.0.0"
 	SpecialistPlanOperation       = "soul.specialists.plan@1.0.0"
+	SpecialistExecuteOperation    = "soul.specialists.execute@1.0.0"
 	SpecialistApplyAuditOperation = "soul.specialists.audit.apply@1.0.0"
 	SpecialistStatusOperation    = "soul.specialists.status@1.0.0"
 	SpecialistCatalogSchema       = "soul-specialist-agent-catalog/1.0"
@@ -382,7 +383,7 @@ func validateSpecialistCatalog(catalog SpecialistCatalog, catalogPath string) er
 	return nil
 }
 
-func RegisterSpecialistAgentOperations(e *Engine) error {
+func RegisterSpecialistAgentOperations(e *Engine, modelPeers ...GeminiPeerCaller) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
 	}
@@ -391,6 +392,10 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 		return err
 	}
 	supervisor := NewSpecialistAgentSupervisor(catalog)
+	var modelPeer GeminiPeerCaller
+	if len(modelPeers) > 0 {
+		modelPeer = modelPeers[0]
+	}
 
 	if err := e.Register(SpecialistDescribeOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 		if err := ctx.Err(); err != nil {
@@ -507,7 +512,129 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 	}); err != nil {
 		return err
 	}
+
+	if err := e.Register(SpecialistExecuteOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+		if err := ctx.Err(); err != nil {
+			return specialistOperationFail(message, err)
+		}
+		if !evBool(os.Getenv("SOUL_SPECIALIST_EXECUTION_ENABLED")) {
+			return specialistOperationFail(message, errors.New("SPECIALIST_EXECUTION_DISABLED"))
+		}
+		if modelPeer == nil {
+			return specialistOperationFail(message, errors.New("SPECIALIST_MODEL_PEER_UNAVAILABLE"))
+		}
+		if strings.TrimSpace(message.CorrelationID) == "" {
+			return specialistOperationFail(message, errors.New("SPECIALIST_CORRELATION_REQUIRED"))
+		}
+		agentID := strings.TrimSpace(message.Metadata["agent_id"])
+		profile, exists := findSpecialistProfile(catalog, agentID)
+		if !exists {
+			return specialistOperationFail(message, fmt.Errorf("SPECIALIST_AGENT_UNKNOWN: %s", agentID))
+		}
+		status, exists := supervisor.Status(agentID)
+		if !exists || status.HealthState == "QUARANTINED" || status.RecoveryRequired {
+			return specialistOperationFail(message, errors.New("SPECIALIST_AGENT_QUARANTINED_OR_RECOVERY_REQUIRED"))
+		}
+		if len(profile.AllowedTools) != 0 || profile.ResourceLimits.MaxToolCalls != 0 {
+			return specialistOperationFail(message, errors.New("SPECIALIST_AGENT_TOOL_POLICY_NOT_CLOSED"))
+		}
+
+		task := strings.TrimSpace(message.Metadata["task"])
+		if task == "" || len(task) > 16000 {
+			return specialistOperationFail(message, errors.New("SPECIALIST_TASK_TEXT_OUT_OF_RANGE"))
+		}
+		contextText := strings.TrimSpace(message.Metadata["context"])
+		if len(contextText) > 16000 {
+			return specialistOperationFail(message, errors.New("SPECIALIST_CONTEXT_OUT_OF_RANGE"))
+		}
+		acceptance := strings.TrimSpace(message.Metadata["acceptance_criteria"])
+		if len(acceptance) > 8000 {
+			return specialistOperationFail(message, errors.New("SPECIALIST_ACCEPTANCE_CRITERIA_OUT_OF_RANGE"))
+		}
+
+		catalogRoot := filepath.Dir(filepath.Dir(catalogPath))
+		basePrompt, err := os.ReadFile(filepath.Join(catalogRoot, filepath.FromSlash(catalog.PromptBaseRef)))
+		if err != nil {
+			return specialistOperationFail(message, fmt.Errorf("SPECIALIST_BASE_PROMPT_UNAVAILABLE: %w", err))
+		}
+		specialistPrompt, err := os.ReadFile(filepath.Join(catalogRoot, filepath.FromSlash(profile.SystemPromptRef)))
+		if err != nil {
+			return specialistOperationFail(message, fmt.Errorf("SPECIALIST_PROFILE_PROMPT_UNAVAILABLE: %w", err))
+		}
+		additionalInstruction := strings.TrimSpace(string(basePrompt)) + "\n\n" + strings.TrimSpace(string(specialistPrompt))
+		if len(additionalInstruction) > 40000 {
+			return specialistOperationFail(message, errors.New("SPECIALIST_COMPOSED_PROMPT_TOO_LARGE"))
+		}
+		userInput := "TAREFA:\n" + task
+		if contextText != "" {
+			userInput += "\n\nCONTEXTO FORNECIDO:\n" + contextText
+		}
+		if acceptance != "" {
+			userInput += "\n\nCRITÉRIOS DE ACEITE:\n" + acceptance
+		}
+
+		timeout := time.Duration(profile.ResourceLimits.MaxDurationMS) * time.Millisecond
+		if timeout <= 0 || timeout > 120*time.Second {
+			timeout = 90 * time.Second
+		}
+		execCtx, cancel := context.WithTimeout(ctx, timeout)
+		defer cancel()
+		upstream, callErr := modelPeer.CallWithCorrelation(execCtx, "N02", "soul.specialist.generate", map[string]any{
+			"specialistAgentId": agentID,
+			"text": userInput,
+			"additionalSystemInstruction": additionalInstruction,
+		}, message.CorrelationID)
+		if callErr != nil {
+			return specialistOperationFail(message, fmt.Errorf("SPECIALIST_MODEL_CALL_FAILED: %w", callErr))
+		}
+		response := responsePayload(upstream)
+		outputText, _ := response["text"].(string)
+		if strings.TrimSpace(outputText) == "" {
+			outputText, _ = response["output_text"].(string)
+		}
+		if strings.TrimSpace(outputText) == "" {
+			return specialistOperationFail(message, errors.New("SPECIALIST_MODEL_RESPONSE_EMPTY"))
+		}
+		resultJSON, err := json.Marshal(map[string]any{
+			"agentId": agentID,
+			"agentName": profile.Name,
+			"hostNucleus": profile.HostNucleus,
+			"provider": "N02",
+			"capability": "soul.specialist.generate",
+			"correlationId": message.CorrelationID,
+			"executionState": "EXECUTED",
+			"evidenceState": "UNMEASURABLE",
+			"agentLifecycle": profile.Lifecycle,
+			"nativeToolsEnabled": false,
+			"nativeToolCalls": 0,
+			"auditRequired": true,
+			"outputText": outputText,
+			"note": "A real N02 model response was received. Trusted runtime attestation and SARA audit are still required before any REAL health or lifecycle promotion.",
+		})
+		if err != nil {
+			return specialistOperationFail(message, err)
+		}
+		return protocol.Result{
+			TraceID: message.TraceID,
+			CorrelationID: message.CorrelationID,
+			Source: "N07.specialists",
+			Target: message.Source,
+			Status: "ok",
+			Metadata: map[string]string{"execution_json": string(resultJSON)},
+		}, nil
+	}); err != nil {
+		return err
+	}
 	return nil
+}
+
+func findSpecialistProfile(catalog SpecialistCatalog, agentID string) (SpecialistProfile, bool) {
+	for _, profile := range catalog.Profiles {
+		if profile.ID == agentID {
+			return profile, true
+		}
+	}
+	return SpecialistProfile{}, false
 }
 
 func buildSpecialistPlan(catalog SpecialistCatalog, tasks []SpecialistTask, objective, correlationID, planID string, maxParallel int) (SpecialistPlan, error) {
