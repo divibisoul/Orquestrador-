@@ -224,7 +224,7 @@ func TestSpecialistAuditQuarantinesAgentAndBlocksNewPlans(t *testing.T) {
 		t.Fatalf("composite audit did not apply supervisor state: %#v", result.Metadata)
 	}
 
-	planMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", SpecialistPlanOperation, nil)
+	planMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", orchestrator.SpecialistPlanOperation, nil)
 	planMessage.CorrelationID = "corr-new-plan"
 	planMessage.Metadata = map[string]string{
 		"objective": "A tarefa deve ser bloqueada após quarentena",
@@ -235,11 +235,11 @@ func TestSpecialistAuditQuarantinesAgentAndBlocksNewPlans(t *testing.T) {
 		t.Fatalf("quarantined specialist was not blocked from planning: %v", err)
 	}
 
-	statusMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", SpecialistStatusOperation, nil)
+	statusMessage := protocol.NewMessage(protocol.N01, protocol.N07, "command", orchestrator.SpecialistStatusOperation, nil)
 	statusResult, err := e.Submit(context.Background(), statusMessage)
 	if err != nil { t.Fatal(err) }
 	var statusEnvelope struct {
-		Statuses []SpecialistAgentStatus `json:"statuses"`
+		Statuses []orchestrator.SpecialistAgentStatus `json:"statuses"`
 	}
 	if err := json.Unmarshal([]byte(statusResult.Metadata["specialist_statuses_json"]), &statusEnvelope); err != nil {
 		t.Fatal(err)
