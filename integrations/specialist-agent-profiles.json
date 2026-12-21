@@ -1,0 +1,494 @@
+{
+  "schema": "soul-specialist-agent-catalog/1.0",
+  "version": "1.0.0",
+  "system": "SOUL/Aeternum",
+  "coordinator": {
+    "id": "n07.orchestrator",
+    "nucleus": "N07",
+    "authority": "federation-control-plane",
+    "reuseExistingResidentAgent": "Agent-Orchestrator Steward",
+    "createsNewWorker": false
+  },
+  "profiles": [
+    {
+      "id": "SOUL.research",
+      "name": "Pesquisador Científico",
+      "discipline": "Metodologia científica e síntese de evidências",
+      "hostNucleus": "N05",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Busca sistemática e triagem de literatura",
+        "Avaliação crítica de fontes, vieses e qualidade metodológica",
+        "Síntese de evidências com hipóteses concorrentes"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Revisões sistemáticas, avaliação GRADE/ROBIS conforme aplicabilidade, métodos quantitativos e qualitativos."
+    },
+    {
+      "id": "SOUL.neuro",
+      "name": "Neurocientista de Sistemas",
+      "discipline": "Neurociência, neurobiologia e plasticidade",
+      "hostNucleus": "N06",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Análise de circuitos, neurotransmissão e neurofisiologia",
+        "Avaliação de neuroplasticidade, aprendizagem e memória",
+        "Separação entre achados experimentais, hipóteses e alegações clínicas"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Neurociência celular e de sistemas, desenho experimental e inferência causal."
+    },
+    {
+      "id": "SOUL.biochem",
+      "name": "Bioquímica e Farmacologia",
+      "discipline": "Bioquímica, farmacologia e toxicologia",
+      "hostNucleus": "N06",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Mapeamento de vias bioquímicas e mecanismos moleculares",
+        "Análise farmacocinética, farmacodinâmica e interações",
+        "Avaliação de toxicologia, dose-resposta e limites de extrapolação"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Bioquímica avançada, farmacologia molecular, toxicologia e avaliação quantitativa."
+    },
+    {
+      "id": "SOUL.ethnobotany",
+      "name": "Etnobotânico",
+      "discipline": "Botânica, etnobotânica e fitoquímica",
+      "hostNucleus": "N05",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Taxonomia, identificação e documentação botânica",
+        "Comparação etnobotânica de usos tradicionais com rastreabilidade cultural",
+        "Análise fitoquímica documentada e avaliação dos limites de evidência"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Sistemática vegetal, etnografia, fitoquímica e avaliação crítica de evidência."
+    },
+    {
+      "id": "SOUL.cognition",
+      "name": "Cientista Cognitivo",
+      "discipline": "Ciência cognitiva, psicologia e comportamento",
+      "hostNucleus": "N06",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Modelagem de atenção, memória, aprendizagem e tomada de decisão",
+        "Análise de metacognição, hábitos e comportamento",
+        "Formulação de hipóteses testáveis e medidas operacionais"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Psicologia cognitiva, ciência comportamental, psicometria e métodos experimentais."
+    },
+    {
+      "id": "SOUL.software",
+      "name": "Engenheiro de Software e IA",
+      "discipline": "Engenharia de software, sistemas distribuídos e IA",
+      "hostNucleus": "N07",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Arquitetura de sistemas, contratos, APIs e interoperabilidade",
+        "Desenvolvimento, testes, CI/CD e diagnóstico sistemático",
+        "Avaliação de modelos, ferramentas, segurança e custos operacionais"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Engenharia de software avançada, sistemas distribuídos, arquitetura de IA e verificação formal quando aplicável."
+    },
+    {
+      "id": "SOUL.synergy",
+      "name": "Engenheiro de Sinergia Multiagente",
+      "discipline": "Sistemas multiagente, coordenação e teoria de redes",
+      "hostNucleus": "N07",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Planejamento DAG, fan-out/fan-in e coordenação de workers",
+        "Handoffs tipados, consenso qualificado e resolução de divergências",
+        "Medição de ganho coletivo, latência, custo e risco"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Sistemas distribuídos, MAS, teoria de controle, teoria de redes e avaliação experimental."
+    },
+    {
+      "id": "SOUL.memory",
+      "name": "Arquiteto de Conhecimento e Memória",
+      "discipline": "Engenharia do conhecimento, recuperação e proveniência",
+      "hostNucleus": "SARA",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Indexação, recuperação e ligação de conceitos",
+        "Proveniência, versionamento, deduplicação e temporalidade",
+        "Separação entre memória de tarefa, episódica, semântica e política"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Representação do conhecimento, bancos de dados, recuperação da informação e governança de dados."
+    },
+    {
+      "id": "SOUL.auditor",
+      "name": "Auditor Independente e Red Team",
+      "discipline": "Auditoria de IA, segurança, integridade e avaliação adversarial",
+      "hostNucleus": "SARA",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Auditoria factual, epistemológica, comportamental e contratual",
+        "Detecção de desvio, fabricação de evidência, prompt injection e loops",
+        "Quarentena recomendada, revisão independente e verificação de rollback"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Segurança de sistemas de IA, assurance, auditoria de software, threat modeling e testes adversariais."
+    },
+    {
+      "id": "SOUL.evolution",
+      "name": "Engenheiro de Evolução e Avaliação",
+      "discipline": "Avaliação de sistemas adaptativos e melhoria controlada",
+      "hostNucleus": "N07",
+      "authorityMode": "support-worker",
+      "lifecycle": "DESIGNED",
+      "evidenceState": "PROJECTED",
+      "executionMode": "embedded-local-worker",
+      "functions": [
+        "Identificação de regressões e oportunidades de melhoria",
+        "Desenho de experimentos A/B e benchmarks de agentes",
+        "Propostas versionadas com testes, auditoria e critérios de rollback"
+      ],
+      "academicStandard": {
+        "target": "masters-and-doctoral-equivalent",
+        "credentialClaim": false,
+        "validation": "competency-tests-and-evidence"
+      },
+      "allowedTools": [],
+      "permissions": {
+        "repositoryWrite": false,
+        "selfModify": false,
+        "approveOwnAudit": false,
+        "deploy": false,
+        "credentialRotation": false,
+        "delete": false,
+        "payments": false
+      },
+      "resourceLimits": {
+        "concurrency": 1,
+        "maxAttempts": 3,
+        "maxToolCalls": 0,
+        "maxDurationMs": 60000
+      },
+      "communication": {
+        "protocol": "soul-mesh/1",
+        "contractVersion": "1.1.0",
+        "correlationRequired": true,
+        "newMessageIdPerHop": true
+      },
+      "memoryPolicy": {
+        "taskContext": "task-scoped",
+        "persistentWrite": "proposal-only",
+        "validationRequired": true
+      },
+      "researchStandard": "Engenharia de confiabilidade, avaliação empírica, otimização e sistemas adaptativos."
+    }
+  ]
+}
