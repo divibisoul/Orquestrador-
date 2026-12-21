@@ -142,6 +142,7 @@ func (s *SpecialistAgentSupervisor) ApplyAudit(rawResult, expectedCorrelationID 
 		CorrelationID string `json:"correlation_id"`
 		Audit struct {
 			AgentID string `json:"agent_id"`
+			Nucleus string `json:"nucleus"`
 			CorrelationID string `json:"correlation_id"`
 			State string `json:"state"`
 			ReportHash string `json:"report_hash"`
@@ -154,8 +155,7 @@ func (s *SpecialistAgentSupervisor) ApplyAudit(rawResult, expectedCorrelationID 
 		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_RESULT_INVALID_JSON")
 	}
 	expectedCorrelationID = strings.TrimSpace(expectedCorrelationID)
-	if expectedCorrelationID == "" || envelope.CorrelationID != expectedCorrelationID ||
-		envelope.Audit.CorrelationID != expectedCorrelationID {
+	if expectedCorrelationID == "" || envelope.CorrelationID != expectedCorrelationID {
 		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_CORRELATION_MISMATCH")
 	}
 	agentID := strings.TrimSpace(envelope.Audit.AgentID)
@@ -179,6 +179,12 @@ func (s *SpecialistAgentSupervisor) ApplyAudit(rawResult, expectedCorrelationID 
 	profile, exists := s.profiles[agentID]
 	if !exists {
 		return SpecialistAgentStatus{}, fmt.Errorf("SPECIALIST_SARA_AUDIT_AGENT_UNKNOWN: %s", agentID)
+	}
+	if !strings.EqualFold(strings.TrimSpace(envelope.Audit.Nucleus), profile.HostNucleus) {
+		return SpecialistAgentStatus{}, fmt.Errorf("SPECIALIST_SARA_AUDIT_NUCLEUS_MISMATCH: %s", agentID)
+	}
+	if envelope.Audit.CorrelationID != expectedCorrelationID && state != "QUARANTINED" {
+		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_CORRELATION_MISMATCH_WITHOUT_QUARANTINE")
 	}
 	current := s.states[agentID]
 	if current.HealthState == "QUARANTINED" {
