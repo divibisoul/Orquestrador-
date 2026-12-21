@@ -5,8 +5,11 @@ on:
     paths:
       - "contracts/soul-mesh/specialist-agent-profile.schema.json"
       - "integrations/specialist-agent-profiles.json"
+      - "integrations/research-tooling-candidates.json"
+      - "docs/SOUL_TOOLING_RESEARCH_2026-12-20.md"
       - "integrations/specialist-agent-prompts/**"
       - "scripts/validate-specialist-agent-profiles.mjs"
+      - "scripts/validate-research-tooling-candidates.mjs"
       - "orchestrator/**"
       - "backend/**"
       - "cmd/nexus/main.go"
