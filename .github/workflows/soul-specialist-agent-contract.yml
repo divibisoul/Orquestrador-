@@ -5,6 +5,7 @@ on:
     paths:
       - "contracts/soul-mesh/specialist-agent-profile.schema.json"
       - "integrations/specialist-agent-profiles.json"
+      - "integrations/specialist-agent-prompts/**"
       - "scripts/validate-specialist-agent-profiles.mjs"
       - "orchestrator/**"
       - "backend/**"
