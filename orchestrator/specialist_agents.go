@@ -9,14 +9,18 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
 const (
 	SpecialistDescribeOperation = "soul.specialists.describe@1.0.0"
-	SpecialistPlanOperation     = "soul.specialists.plan@1.0.0"
-	SpecialistCatalogSchema     = "soul-specialist-agent-catalog/1.0"
+	SpecialistPlanOperation       = "soul.specialists.plan@1.0.0"
+	SpecialistApplyAuditOperation = "soul.specialists.audit.apply@1.0.0"
+	SpecialistStatusOperation    = "soul.specialists.status@1.0.0"
+	SpecialistCatalogSchema       = "soul-specialist-agent-catalog/1.0"
 	SpecialistPlanSchema        = "soul-specialist-plan/1.0"
 )
 
@@ -73,6 +77,137 @@ type SpecialistTask struct {
 	AcceptanceCriteria []string `json:"acceptanceCriteria,omitempty"`
 }
 
+type SpecialistAgentStatus struct {
+	AgentID             string   `json:"agentId"`
+	Lifecycle           string   `json:"lifecycle"`
+	EvidenceState       string   `json:"evidenceState"`
+	HealthState         string   `json:"healthState"`
+	LastCorrelationID   string   `json:"lastCorrelationId,omitempty"`
+	LastReportHash      string   `json:"lastReportHash,omitempty"`
+	FindingCodes        []string `json:"findingCodes,omitempty"`
+	UpdatedAt           string   `json:"updatedAt,omitempty"`
+	RecoveryRequired    bool     `json:"recoveryRequired"`
+	Durability          string   `json:"durability"`
+}
+
+type SpecialistAgentSupervisor struct {
+	mu       sync.RWMutex
+	profiles map[string]SpecialistProfile
+	states   map[string]SpecialistAgentStatus
+}
+
+func NewSpecialistAgentSupervisor(catalog SpecialistCatalog) *SpecialistAgentSupervisor {
+	supervisor := &SpecialistAgentSupervisor{
+		profiles: make(map[string]SpecialistProfile, len(catalog.Profiles)),
+		states:   make(map[string]SpecialistAgentStatus, len(catalog.Profiles)),
+	}
+	for _, profile := range catalog.Profiles {
+		supervisor.profiles[profile.ID] = profile
+		supervisor.states[profile.ID] = SpecialistAgentStatus{
+			AgentID: profile.ID,
+			Lifecycle: profile.Lifecycle,
+			EvidenceState: profile.EvidenceState,
+			HealthState: "UNKNOWN",
+			RecoveryRequired: false,
+			Durability: "PROCESS_LOCAL_ONLY",
+		}
+	}
+	return supervisor
+}
+
+func (s *SpecialistAgentSupervisor) Status(agentID string) (SpecialistAgentStatus, bool) {
+	if s == nil { return SpecialistAgentStatus{}, false }
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	status, ok := s.states[strings.TrimSpace(agentID)]
+	return status, ok
+}
+
+func (s *SpecialistAgentSupervisor) Snapshot() []SpecialistAgentStatus {
+	if s == nil { return nil }
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	ids := make([]string, 0, len(s.states))
+	for id := range s.states { ids = append(ids, id) }
+	sort.Strings(ids)
+	out := make([]SpecialistAgentStatus, 0, len(ids))
+	for _, id := range ids { out = append(out, s.states[id]) }
+	return out
+}
+
+func (s *SpecialistAgentSupervisor) ApplyAudit(rawResult, expectedCorrelationID string) (SpecialistAgentStatus, error) {
+	if s == nil { return SpecialistAgentStatus{}, errors.New("SPECIALIST_SUPERVISOR_UNAVAILABLE") }
+	var envelope struct {
+		CorrelationID string `json:"correlation_id"`
+		Audit struct {
+			AgentID string `json:"agent_id"`
+			CorrelationID string `json:"correlation_id"`
+			State string `json:"state"`
+			ReportHash string `json:"report_hash"`
+			Findings []struct {
+				Code string `json:"code"`
+			} `json:"findings"`
+		} `json:"audit"`
+	}
+	if err := json.Unmarshal([]byte(rawResult), &envelope); err != nil {
+		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_RESULT_INVALID_JSON")
+	}
+	expectedCorrelationID = strings.TrimSpace(expectedCorrelationID)
+	if expectedCorrelationID == "" || envelope.CorrelationID != expectedCorrelationID ||
+		envelope.Audit.CorrelationID != expectedCorrelationID {
+		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_CORRELATION_MISMATCH")
+	}
+	agentID := strings.TrimSpace(envelope.Audit.AgentID)
+	if agentID == "" {
+		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_AGENT_ID_MISSING")
+	}
+	state := strings.ToUpper(strings.TrimSpace(envelope.Audit.State))
+	if state != "HEALTHY" && state != "DEGRADED" && state != "QUARANTINED" {
+		return SpecialistAgentStatus{}, fmt.Errorf("SPECIALIST_SARA_AUDIT_STATE_INVALID: %s", state)
+	}
+	reportHash := strings.TrimSpace(envelope.Audit.ReportHash)
+	if len(reportHash) != 64 {
+		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_REPORT_HASH_INVALID")
+	}
+	if _, err := fmt.Sscanf(reportHash, "%064x", new([32]byte)); err != nil {
+		// Length is checked above; the auditor's SHA-256 is also preserved verbatim.
+		return SpecialistAgentStatus{}, errors.New("SPECIALIST_SARA_AUDIT_REPORT_HASH_INVALID")
+	}
+
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	profile, exists := s.profiles[agentID]
+	if !exists {
+		return SpecialistAgentStatus{}, fmt.Errorf("SPECIALIST_SARA_AUDIT_AGENT_UNKNOWN: %s", agentID)
+	}
+	current := s.states[agentID]
+	if current.HealthState == "QUARANTINED" && state == "HEALTHY" {
+		current.RecoveryRequired = true
+		current.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
+		current.LastCorrelationID = expectedCorrelationID
+		current.LastReportHash = reportHash
+		s.states[agentID] = current
+		return current, nil
+	}
+	current.AgentID = profile.ID
+	current.Lifecycle = profile.Lifecycle
+	current.EvidenceState = profile.EvidenceState
+	current.HealthState = state
+	current.LastCorrelationID = expectedCorrelationID
+	current.LastReportHash = reportHash
+	current.RecoveryRequired = state == "QUARANTINED"
+	current.Durability = "PROCESS_LOCAL_ONLY"
+	current.UpdatedAt = time.Now().UTC().Format(time.RFC3339Nano)
+	current.FindingCodes = make([]string, 0, len(envelope.Audit.Findings))
+	for _, finding := range envelope.Audit.Findings {
+		if code := strings.TrimSpace(finding.Code); code != "" {
+			current.FindingCodes = append(current.FindingCodes, code)
+		}
+	}
+	s.states[agentID] = current
+	return current, nil
+}
+
 type SpecialistPlanStep struct {
 	TaskID             string   `json:"taskId"`
 	AgentID            string   `json:"agentId"`
@@ -84,6 +219,7 @@ type SpecialistPlanStep struct {
 	AcceptanceCriteria []string `json:"acceptanceCriteria,omitempty"`
 	WorkerLifecycle    string   `json:"workerLifecycle"`
 	EvidenceState      string   `json:"evidenceState"`
+	HealthState        string   `json:"healthState"`
 	Executable         bool     `json:"executable"`
 }
 
@@ -200,6 +336,7 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 	if err != nil {
 		return err
 	}
+	supervisor := NewSpecialistAgentSupervisor(catalog)
 
 	if err := e.Register(SpecialistDescribeOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 		if err := ctx.Err(); err != nil {
@@ -225,7 +362,37 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 		return err
 	}
 
-	return e.Register(SpecialistPlanOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+	if err := e.Register(SpecialistApplyAuditOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+		if err := ctx.Err(); err != nil { return specialistOperationFail(message, err) }
+		raw := strings.TrimSpace(message.Metadata["sara_result_json"])
+		if raw == "" { return specialistOperationFail(message, errors.New("SPECIALIST_SARA_AUDIT_RESULT_REQUIRED")) }
+		status, err := supervisor.ApplyAudit(raw, message.CorrelationID)
+		if err != nil { return specialistOperationFail(message, err) }
+		encoded, err := json.Marshal(status)
+		if err != nil { return specialistOperationFail(message, err) }
+		return protocol.Result{
+			TraceID: message.TraceID, CorrelationID: message.CorrelationID,
+			Source: "N07.specialist-supervisor", Target: message.Source, Status: "ok",
+			Metadata: map[string]string{"specialist_status_json": string(encoded)},
+		}, nil
+	}); err != nil { return err }
+
+	if err := e.Register(SpecialistStatusOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+		if err := ctx.Err(); err != nil { return specialistOperationFail(message, err) }
+		encoded, err := json.Marshal(map[string]any{
+			"durability": "PROCESS_LOCAL_ONLY",
+			"statuses": supervisor.Snapshot(),
+			"note": "Supervisor state is process-local; durable recovery gating is a later deployment gate.",
+		})
+		if err != nil { return specialistOperationFail(message, err) }
+		return protocol.Result{
+			TraceID: message.TraceID, CorrelationID: message.CorrelationID,
+			Source: "N07.specialist-supervisor", Target: message.Source, Status: "ok",
+			Metadata: map[string]string{"specialist_statuses_json": string(encoded)},
+		}, nil
+	}); err != nil { return err }
+
+	if err := e.Register(SpecialistPlanOperation, func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 		if err := ctx.Err(); err != nil {
 			return specialistOperationFail(message, err)
 		}
@@ -258,6 +425,13 @@ func RegisterSpecialistAgentOperations(e *Engine) error {
 				parsed = 10
 			}
 			maxParallel = parsed
+		}
+		for _, task := range tasks {
+			status, exists := supervisor.Status(task.AgentID)
+			if !exists { return specialistOperationFail(message, fmt.Errorf("SPECIALIST_AGENT_UNKNOWN: %s", task.AgentID)) }
+			if status.HealthState == "QUARANTINED" || status.Lifecycle == "STOPPED" {
+				return specialistOperationFail(message, fmt.Errorf("SPECIALIST_AGENT_NOT_ELIGIBLE: %s is %s", task.AgentID, status.HealthState))
+			}
 		}
 		plan, err := buildSpecialistPlan(catalog, tasks, objective, correlationID, message.TraceID, maxParallel)
 		if err != nil {
@@ -433,6 +607,7 @@ func buildSpecialistPlan(catalog SpecialistCatalog, tasks []SpecialistTask, obje
 				AcceptanceCriteria: append([]string(nil), task.AcceptanceCriteria...),
 				WorkerLifecycle: profile.Lifecycle,
 				EvidenceState: profile.EvidenceState,
+				HealthState: "UNKNOWN",
 				Executable: false,
 			})
 		}
