@@ -134,9 +134,24 @@ func TestSARAProxyAgentAuditPreservesCorrelationAndReport(t *testing.T) {
 }
 
 func TestSARAAgentAuditOperationForwardsStructuredReport(t *testing.T) {
+	var gotCorrelation string
+	var gotBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/agent/audit" {
+			t.Errorf("unexpected endpoint: %s", r.URL.Path)
+		}
+		gotCorrelation = r.Header.Get("X-Correlation-ID")
+		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"operation":"sara.agent.audit","correlation_id":"corr-1","audit":{"state":"HEALTHY"}}`))
+	}))
+	defer server.Close()
+
 	e := newSARARegistrationEngine(t)
 	proxy := NewSARAProxy(Config{
-		SARAServiceURL: "https://sara.invalid",
+		SARAServiceURL: server.URL,
 		SARAServiceToken: "test-token",
 	})
 	if err := RegisterSARAOperations(e, proxy); err != nil {
@@ -146,12 +161,19 @@ func TestSARAAgentAuditOperationForwardsStructuredReport(t *testing.T) {
 	message.Metadata = map[string]string{
 		"sara_agent_report_json": `{"agent":{"id":"SOUL.research","version":"1.0.0","nucleus":"N05"},"task":{"id":"t-1","correlation_id":"corr-1"},"evidence_state":"PROJECTED","execution":{"attempted":false,"success":false}}`,
 	}
-	// Registration is tested without dispatching the network operation.
-	if !contains(e.Operations(), "sara.agent.audit@1.0.0") {
-		t.Fatal("SARA agent audit forwarding operation was not registered")
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if message.Metadata["sara_agent_report_json"] == "" {
-		t.Fatal("structured report fixture is missing")
+	if gotCorrelation != message.CorrelationID {
+		t.Fatalf("correlation header mismatch: got %q want %q", gotCorrelation, message.CorrelationID)
+	}
+	report, ok := gotBody["report"].(map[string]any)
+	if !ok || report["agent"] == nil {
+		t.Fatalf("agent report wrapper missing: %#v", gotBody)
+	}
+	if !strings.Contains(result.Metadata["sara_result_json"], "HEALTHY") {
+		t.Fatalf("SARA result was not propagated through N07: %#v", result.Metadata)
 	}
 }
 
