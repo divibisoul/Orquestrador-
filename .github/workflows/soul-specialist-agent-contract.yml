@@ -1,0 +1,25 @@
+name: SOUL Specialist Agent Contract
+
+on:
+  pull_request:
+    paths:
+      - "contracts/soul-mesh/specialist-agent-profile.schema.json"
+      - "integrations/specialist-agent-profiles.json"
+      - "scripts/validate-specialist-agent-profiles.mjs"
+      - ".github/workflows/soul-specialist-agent-contract.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  specialist-agent-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Validate profile catalog invariants
+        run: node scripts/validate-specialist-agent-profiles.mjs
