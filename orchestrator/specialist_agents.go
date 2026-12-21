@@ -579,7 +579,7 @@ func RegisterSpecialistAgentOperations(e *Engine, modelPeers ...GeminiPeerCaller
 		}
 		execCtx, cancel := context.WithTimeout(ctx, timeout)
 		defer cancel()
-		upstream, callErr := modelPeer.CallWithCorrelation(execCtx, "N02", "soul.specialist.generate", map[string]any{
+		upstream, callErr := modelPeer.CallWithCorrelation(execCtx, "N02", "inference.specialist.generate", map[string]any{
 			"specialistAgentId": agentID,
 			"text": userInput,
 			"additionalSystemInstruction": additionalInstruction,
@@ -600,7 +600,7 @@ func RegisterSpecialistAgentOperations(e *Engine, modelPeers ...GeminiPeerCaller
 			"agentName": profile.Name,
 			"hostNucleus": profile.HostNucleus,
 			"provider": "N02",
-			"capability": "soul.specialist.generate",
+			"capability": "inference.specialist.generate",
 			"correlationId": message.CorrelationID,
 			"executionState": "EXECUTED",
 			"evidenceState": "UNMEASURABLE",
