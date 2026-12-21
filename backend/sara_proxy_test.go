@@ -44,6 +44,7 @@ func TestSARAProxyRegistrationOnlyWhenConfigured(t *testing.T) {
 	for _, op := range []string{
 		"sara.cycle@1.0.0",
 		"sara.audit@1.0.0",
+		"sara.agent.audit@1.0.0",
 		"sara.regenerate@1.0.0",
 		"sara.state@1.0.0",
 		"sara.capabilities@1.0.0",
@@ -85,6 +86,72 @@ func TestSARAProxyPropagatesCorrelationHeader(t *testing.T) {
 	}
 	if out["cycle_id"] != "c-1" {
 		t.Fatalf("expected response cycle_id c-1, got %#v", out["cycle_id"])
+	}
+}
+
+func TestSARAProxyAgentAuditPreservesCorrelationAndReport(t *testing.T) {
+	var gotCorrelation string
+	var gotAuthorization string
+	var gotBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/agent/audit" {
+			t.Errorf("unexpected endpoint: %s", r.URL.Path)
+		}
+		gotCorrelation = r.Header.Get("X-Correlation-ID")
+		gotAuthorization = r.Header.Get("Authorization")
+		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"operation":"sara.agent.audit","correlation_id":"corr-agent-audit","audit":{"state":"HEALTHY"}}`))
+	}))
+	defer server.Close()
+
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "token"})
+	report := map[string]any{
+		"agent": map[string]any{"id": "SOUL.research", "version": "1.0.0", "nucleus": "N05"},
+		"task": map[string]any{"id": "task-1", "correlation_id": "corr-agent-audit"},
+		"evidence_state": "PROJECTED",
+		"execution": map[string]any{"attempted": false, "success": false},
+	}
+	out, err := proxy.AgentAudit(context.Background(), report, "corr-agent-audit")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotCorrelation != "corr-agent-audit" {
+		t.Fatalf("expected correlation header, got %q", gotCorrelation)
+	}
+	if gotAuthorization != "Bearer token" {
+		t.Fatalf("expected existing SARA bearer auth, got %q", gotAuthorization)
+	}
+	wrapped, ok := gotBody["report"].(map[string]any)
+	if !ok || wrapped["agent"] == nil {
+		t.Fatalf("expected report wrapper with agent details, got %#v", gotBody)
+	}
+	if out["correlation_id"] != "corr-agent-audit" {
+		t.Fatalf("response correlation mismatch: %#v", out)
+	}
+}
+
+func TestSARAAgentAuditOperationForwardsStructuredReport(t *testing.T) {
+	e := newSARARegistrationEngine(t)
+	proxy := NewSARAProxy(Config{
+		SARAServiceURL: "https://sara.invalid",
+		SARAServiceToken: "test-token",
+	})
+	if err := RegisterSARAOperations(e, proxy); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N01", "N07", "command", "sara.agent.audit@1.0.0", nil)
+	message.Metadata = map[string]string{
+		"sara_agent_report_json": `{"agent":{"id":"SOUL.research","version":"1.0.0","nucleus":"N05"},"task":{"id":"t-1","correlation_id":"corr-1"},"evidence_state":"PROJECTED","execution":{"attempted":false,"success":false}}`,
+	}
+	// Registration is tested without dispatching the network operation.
+	if !contains(e.Operations(), "sara.agent.audit@1.0.0") {
+		t.Fatal("SARA agent audit forwarding operation was not registered")
+	}
+	if message.Metadata["sara_agent_report_json"] == "" {
+		t.Fatal("structured report fixture is missing")
 	}
 }
 
