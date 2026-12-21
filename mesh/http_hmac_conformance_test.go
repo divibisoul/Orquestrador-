@@ -103,6 +103,10 @@ func TestLegacyN07ResponsesMatchPeerGoGoldenVectors(t *testing.T) {
 	vectors := []struct {
 		target, expected string
 	}{
+		{"N01", "fe32fed7613fbb6a2b14257d86e2d393c436c1e60e1397de94ffab45483db46f"},
+		{"N02", "c4c6be1b01f70925c94398eaf57fbe895cef476b9676a4134fa85f3ef1590d23"},
+		{"N03", "f7ef15115ca97c0d41b19079a20a3d9cb0fe1be2d576b5b89e54ac0d0f41684e"},
+		{"N04", "5707129adddb6dc2a873e589158374a032688a765cbc4e105d9f7e8182bc1dbb"},
 		{"N05", "c0412e803c71acbbf9ea307565bb54d27f1abc78e9ffd671c0060be85fbfeb54"},
 		{"N06", "e1d4b6d9996f36622ab42e1db215cdbea4cad91a2e52b83f4e78c28c0fbacc52"},
 	}
