@@ -52,6 +52,7 @@ type SpecialistProfile struct {
 	AllowedTools     []string                   `json:"allowedTools"`
 	ResourceLimits   SpecialistResourceLimits   `json:"resourceLimits"`
 	ResearchStandard string                     `json:"researchStandard"`
+	SystemPromptRef  string                     `json:"systemPromptRef"`
 }
 
 type SpecialistCoordinator struct {
@@ -65,8 +66,9 @@ type SpecialistCoordinator struct {
 type SpecialistCatalog struct {
 	Schema      string                `json:"schema"`
 	Version     string                `json:"version"`
-	System      string                `json:"system"`
-	Coordinator SpecialistCoordinator `json:"coordinator"`
+	System        string                `json:"system"`
+	PromptBaseRef string                `json:"promptBaseRef"`
+	Coordinator   SpecialistCoordinator `json:"coordinator"`
 	Profiles    []SpecialistProfile   `json:"profiles"`
 }
 
@@ -223,6 +225,7 @@ type SpecialistPlanStep struct {
 	HostNucleus        string   `json:"hostNucleus"`
 	DependsOn          []string `json:"dependsOn,omitempty"`
 	Functions          []string `json:"functions"`
+	SystemPromptRef    string   `json:"systemPromptRef"`
 	InputRef           string   `json:"inputRef,omitempty"`
 	AcceptanceCriteria []string `json:"acceptanceCriteria,omitempty"`
 	WorkerLifecycle    string   `json:"workerLifecycle"`
@@ -278,7 +281,7 @@ func loadSpecialistCatalog() (SpecialistCatalog, string, error) {
 		if err := json.Unmarshal(raw, &catalog); err != nil {
 			return SpecialistCatalog{}, clean, fmt.Errorf("SPECIALIST_CATALOG_INVALID_JSON: %w", err)
 		}
-		if err := validateSpecialistCatalog(catalog); err != nil {
+		if err := validateSpecialistCatalog(catalog, clean); err != nil {
 			return SpecialistCatalog{}, clean, err
 		}
 		return catalog, clean, nil
@@ -289,7 +292,7 @@ func loadSpecialistCatalog() (SpecialistCatalog, string, error) {
 	return SpecialistCatalog{}, "", fmt.Errorf("SPECIALIST_CATALOG_NOT_AVAILABLE: %w", lastErr)
 }
 
-func validateSpecialistCatalog(catalog SpecialistCatalog) error {
+func validateSpecialistCatalog(catalog SpecialistCatalog, catalogPath string) error {
 	if catalog.Schema != SpecialistCatalogSchema || catalog.Version != "1.0.0" || catalog.System != "SOUL/Aeternum" {
 		return errors.New("SPECIALIST_CATALOG_IDENTITY_MISMATCH")
 	}
@@ -298,6 +301,27 @@ func validateSpecialistCatalog(catalog SpecialistCatalog) error {
 		catalog.Coordinator.Authority != "federation-control-plane" ||
 		catalog.Coordinator.CreatesNewWorker {
 		return errors.New("SPECIALIST_COORDINATOR_AUTHORITY_MISMATCH")
+	}
+	if catalog.PromptBaseRef != "integrations/specialist-agent-prompts/BASELINE.md" {
+		return errors.New("SPECIALIST_BASE_PROMPT_REFERENCE_INVALID")
+	}
+	catalogRoot := filepath.Dir(filepath.Dir(catalogPath))
+	basePromptPath := filepath.Join(catalogRoot, filepath.FromSlash(catalog.PromptBaseRef))
+	basePrompt, err := os.ReadFile(basePromptPath)
+	if err != nil {
+		return fmt.Errorf("SPECIALIST_BASE_PROMPT_UNAVAILABLE: %w", err)
+	}
+	for _, section := range []string{
+		"## Identidade e honestidade",
+		"## Regras de evidência",
+		"## Pesquisa e método",
+		"## Permissões e segurança",
+		"## Colaboração",
+		"## Contrato mínimo de saída",
+	} {
+		if !strings.Contains(string(basePrompt), section) {
+			return fmt.Errorf("SPECIALIST_BASE_PROMPT_SECTION_MISSING: %s", section)
+		}
 	}
 	if len(catalog.Profiles) != 10 {
 		return fmt.Errorf("SPECIALIST_PROFILE_COUNT_INVALID: expected 10, got %d", len(catalog.Profiles))
@@ -328,6 +352,28 @@ func validateSpecialistCatalog(catalog SpecialistCatalog) error {
 		}
 		if len(profile.Functions) < 2 {
 			return fmt.Errorf("SPECIALIST_PROFILE_FUNCTIONS_INCOMPLETE: %s", profile.ID)
+		}
+		promptRef := strings.TrimSpace(profile.SystemPromptRef)
+		if !strings.HasPrefix(promptRef, "integrations/specialist-agent-prompts/SOUL.") ||
+			!strings.HasSuffix(promptRef, ".md") || strings.Contains(promptRef, "..") {
+			return fmt.Errorf("SPECIALIST_PROFILE_PROMPT_REFERENCE_INVALID: %s", profile.ID)
+		}
+		promptPath := filepath.Join(catalogRoot, filepath.FromSlash(promptRef))
+		promptBytes, err := os.ReadFile(promptPath)
+		if err != nil {
+			return fmt.Errorf("SPECIALIST_PROFILE_PROMPT_UNAVAILABLE: %s: %w", profile.ID, err)
+		}
+		for _, section := range []string{
+			"# " + profile.ID + " —",
+			"## Missão",
+			"## Funções centrais",
+			"## Método obrigatório",
+			"## Rubrica de excelência",
+			"## Limites",
+		} {
+			if !strings.Contains(string(promptBytes), section) {
+				return fmt.Errorf("SPECIALIST_PROFILE_PROMPT_SECTION_MISSING: %s: %s", profile.ID, section)
+			}
 		}
 		if len(profile.AllowedTools) != 0 || profile.ResourceLimits.MaxToolCalls != 0 {
 			return fmt.Errorf("SPECIALIST_PROFILE_TOOLS_MUST_REMAIN_CLOSED: %s", profile.ID)
@@ -618,6 +664,7 @@ func buildSpecialistPlan(catalog SpecialistCatalog, tasks []SpecialistTask, obje
 				HostNucleus: profile.HostNucleus,
 				DependsOn: append([]string(nil), task.DependsOn...),
 				Functions: append([]string(nil), profile.Functions...),
+				SystemPromptRef: profile.SystemPromptRef,
 				InputRef: task.InputRef,
 				AcceptanceCriteria: append([]string(nil), task.AcceptanceCriteria...),
 				WorkerLifecycle: profile.Lifecycle,
