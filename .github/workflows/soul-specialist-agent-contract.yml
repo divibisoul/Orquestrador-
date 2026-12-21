@@ -29,6 +29,8 @@ jobs:
           node-version: "20"
       - name: Validate profile catalog invariants
         run: node scripts/validate-specialist-agent-profiles.mjs
+      - name: Validate external tooling research catalog
+        run: node scripts/validate-research-tooling-candidates.mjs
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25.x"
