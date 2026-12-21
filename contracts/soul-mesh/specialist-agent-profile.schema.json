@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://soul.local/contracts/soul-mesh/specialist-agent-profile.schema.json",
+  "title": "SOUL Specialist Agent Profile v1.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "version",
+    "system",
+    "coordinator",
+    "profiles"
+  ],
+  "properties": {
+    "schema": {
+      "const": "soul-specialist-agent-catalog/1.0"
+    },
+    "version": {
+      "const": "1.0.0"
+    },
+    "system": {
+      "const": "SOUL/Aeternum"
+    },
+    "coordinator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "nucleus",
+        "authority",
+        "reuseExistingResidentAgent",
+        "createsNewWorker"
+      ],
+      "properties": {
+        "id": {
+          "const": "n07.orchestrator"
+        },
+        "nucleus": {
+          "const": "N07"
+        },
+        "authority": {
+          "const": "federation-control-plane"
+        },
+        "reuseExistingResidentAgent": {
+          "const": "Agent-Orchestrator Steward"
+        },
+        "createsNewWorker": {
+          "const": false
+        }
+      }
+    },
+    "profiles": {
+      "type": "array",
+      "minItems": 10,
+      "items": {
+        "$ref": "#/$defs/profile"
+      }
+    }
+  },
+  "$defs": {
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "discipline",
+        "hostNucleus",
+        "authorityMode",
+        "lifecycle",
+        "evidenceState",
+        "executionMode",
+        "functions",
+        "academicStandard",
+        "allowedTools",
+        "permissions",
+        "resourceLimits",
+        "communication",
+        "memoryPolicy",
+        "researchStandard"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^SOUL\\.[a-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2
+        },
+        "discipline": {
+          "type": "string",
+          "minLength": 3
+        },
+        "hostNucleus": {
+          "enum": [
+            "N01",
+            "N02",
+            "N03",
+            "N04",
+            "N05",
+            "N06",
+            "N07",
+            "SARA"
+          ]
+        },
+        "authorityMode": {
+          "const": "support-worker"
+        },
+        "lifecycle": {
+          "enum": [
+            "DESIGNED",
+            "CONSTRUCTED",
+            "BOUND",
+            "AVAILABLE",
+            "DEGRADED",
+            "QUARANTINED",
+            "STOPPED"
+          ]
+        },
+        "evidenceState": {
+          "enum": [
+            "REAL",
+            "PROJECTED",
+            "BLOCKED",
+            "UNMEASURABLE"
+          ]
+        },
+        "executionMode": {
+          "const": "embedded-local-worker"
+        },
+        "functions": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 3
+          }
+        },
+        "academicStandard": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "target",
+            "credentialClaim",
+            "validation"
+          ],
+          "properties": {
+            "target": {
+              "const": "masters-and-doctoral-equivalent"
+            },
+            "credentialClaim": {
+              "const": false
+            },
+            "validation": {
+              "const": "competency-tests-and-evidence"
+            }
+          }
+        },
+        "allowedTools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "permissions": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "repositoryWrite",
+            "selfModify",
+            "approveOwnAudit",
+            "deploy",
+            "credentialRotation",
+            "delete",
+            "payments"
+          ],
+          "properties": {
+            "repositoryWrite": {
+              "const": false
+            },
+            "selfModify": {
+              "const": false
+            },
+            "approveOwnAudit": {
+              "const": false
+            },
+            "deploy": {
+              "const": false
+            },
+            "credentialRotation": {
+              "const": false
+            },
+            "delete": {
+              "const": false
+            },
+            "payments": {
+              "const": false
+            }
+          }
+        },
+        "resourceLimits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "concurrency",
+            "maxAttempts",
+            "maxToolCalls",
+            "maxDurationMs"
+          ],
+          "properties": {
+            "concurrency": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxAttempts": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "maxToolCalls": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxDurationMs": {
+              "type": "integer",
+              "minimum": 1000
+            }
+          }
+        },
+        "communication": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "protocol",
+            "contractVersion",
+            "correlationRequired",
+            "newMessageIdPerHop"
+          ],
+          "properties": {
+            "protocol": {
+              "const": "soul-mesh/1"
+            },
+            "contractVersion": {
+              "const": "1.1.0"
+            },
+            "correlationRequired": {
+              "const": true
+            },
+            "newMessageIdPerHop": {
+              "const": true
+            }
+          }
+        },
+        "memoryPolicy": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "taskContext",
+            "persistentWrite",
+            "validationRequired"
+          ],
+          "properties": {
+            "taskContext": {
+              "const": "task-scoped"
+            },
+            "persistentWrite": {
+              "const": "proposal-only"
+            },
+            "validationRequired": {
+              "const": true
+            }
+          }
+        },
+        "researchStandard": {
+          "type": "string",
+          "minLength": 10
+        }
+      }
+    }
+  }
+}
