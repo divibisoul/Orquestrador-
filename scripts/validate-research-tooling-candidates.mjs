@@ -6,7 +6,7 @@ assert.equal(catalog.schemaVersion, "soul-research-tooling/1.0.0");
 assert.equal(catalog.auditedAt, "2026-12-20");
 assert.ok(Array.isArray(catalog.invariants) && catalog.invariants.length >= 5);
 assert.ok(Array.isArray(catalog.candidates));
-assert.equal(catalog.candidates.length, 10);
+assert.equal(catalog.candidates.length, 11);
 
 const ids = new Set();
 const allowedStatuses = new Set([
