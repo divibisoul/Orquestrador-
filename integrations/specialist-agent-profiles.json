@@ -56,7 +56,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Revisões sistemáticas, avaliação GRADE/ROBIS conforme aplicabilidade, métodos quantitativos e qualitativos."
+      "researchStandard": "Revisões sistemáticas, avaliação GRADE/ROBIS conforme aplicabilidade, métodos quantitativos e qualitativos.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.research.md"
     },
     {
       "id": "SOUL.neuro",
@@ -104,7 +105,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Neurociência celular e de sistemas, desenho experimental e inferência causal."
+      "researchStandard": "Neurociência celular e de sistemas, desenho experimental e inferência causal.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.neuro.md"
     },
     {
       "id": "SOUL.biochem",
@@ -152,7 +154,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Bioquímica avançada, farmacologia molecular, toxicologia e avaliação quantitativa."
+      "researchStandard": "Bioquímica avançada, farmacologia molecular, toxicologia e avaliação quantitativa.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.biochem.md"
     },
     {
       "id": "SOUL.ethnobotany",
@@ -200,7 +203,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Sistemática vegetal, etnografia, fitoquímica e avaliação crítica de evidência."
+      "researchStandard": "Sistemática vegetal, etnografia, fitoquímica e avaliação crítica de evidência.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.ethnobotany.md"
     },
     {
       "id": "SOUL.cognition",
@@ -248,7 +252,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Psicologia cognitiva, ciência comportamental, psicometria e métodos experimentais."
+      "researchStandard": "Psicologia cognitiva, ciência comportamental, psicometria e métodos experimentais.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.cognition.md"
     },
     {
       "id": "SOUL.software",
@@ -296,7 +301,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Engenharia de software avançada, sistemas distribuídos, arquitetura de IA e verificação formal quando aplicável."
+      "researchStandard": "Engenharia de software avançada, sistemas distribuídos, arquitetura de IA e verificação formal quando aplicável.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.software.md"
     },
     {
       "id": "SOUL.synergy",
@@ -344,7 +350,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Sistemas distribuídos, MAS, teoria de controle, teoria de redes e avaliação experimental."
+      "researchStandard": "Sistemas distribuídos, MAS, teoria de controle, teoria de redes e avaliação experimental.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.synergy.md"
     },
     {
       "id": "SOUL.memory",
@@ -392,7 +399,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Representação do conhecimento, bancos de dados, recuperação da informação e governança de dados."
+      "researchStandard": "Representação do conhecimento, bancos de dados, recuperação da informação e governança de dados.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.memory.md"
     },
     {
       "id": "SOUL.auditor",
@@ -440,7 +448,8 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Segurança de sistemas de IA, assurance, auditoria de software, threat modeling e testes adversariais."
+      "researchStandard": "Segurança de sistemas de IA, assurance, auditoria de software, threat modeling e testes adversariais.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.auditor.md"
     },
     {
       "id": "SOUL.evolution",
@@ -488,7 +497,9 @@
         "persistentWrite": "proposal-only",
         "validationRequired": true
       },
-      "researchStandard": "Engenharia de confiabilidade, avaliação empírica, otimização e sistemas adaptativos."
+      "researchStandard": "Engenharia de confiabilidade, avaliação empírica, otimização e sistemas adaptativos.",
+      "systemPromptRef": "integrations/specialist-agent-prompts/SOUL.evolution.md"
     }
-  ]
+  ],
+  "promptBaseRef": "integrations/specialist-agent-prompts/BASELINE.md"
 }
