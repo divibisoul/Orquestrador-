@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -135,4 +136,104 @@ func TestN07FederatesToRealN04N05N06NativeCapabilities(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestN07AllSixPeersReachableConcurrently(t *testing.T) {
+	requiredEnv(t, "SOUL_MESH_HMAC_SECRET")
+	nuclei := []string{"N01", "N02", "N03", "N04", "N05", "N06"}
+	for _, nucleus := range nuclei {
+		requiredEnv(t, "SOUL_MESH_"+nucleus+"_URL")
+	}
+
+	client, err := NewPeerClient(&http.Client{Timeout: 20 * time.Second})
+	if err != nil {
+		t.Fatalf("peer client initialization failed: %v", err)
+	}
+
+	type peerResult struct {
+		nucleus   string
+		startedAt time.Time
+		endedAt   time.Time
+		err       error
+	}
+	start := make(chan struct{})
+	results := make(chan peerResult, len(nuclei))
+	var wg sync.WaitGroup
+
+	for _, nucleus := range nuclei {
+		nucleus := nucleus
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			<-start
+			startedAt := time.Now()
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+			defer cancel()
+
+			correlation := fmt.Sprintf("gate10-n07-%s-%d", strings.ToLower(nucleus), startedAt.UnixNano())
+			response, callErr := client.CallWithCorrelation(
+				ctx,
+				nucleus,
+				"mesh.health",
+				map[string]any{"probe": "gate10-six-peer-concurrent-health", "requestedBy": "N07"},
+				correlation,
+			)
+			endedAt := time.Now()
+
+			if callErr == nil {
+				if got, _ := response["source"].(string); got != nucleus {
+					callErr = fmt.Errorf("source mismatch: expected=%s got=%v", nucleus, response["source"])
+				} else if got, _ := response["target"].(string); got != "N07" {
+					callErr = fmt.Errorf("target mismatch: expected=N07 got=%v", response["target"])
+				} else if got, _ := response["correlationId"].(string); got != correlation {
+					callErr = fmt.Errorf("correlation mismatch: expected=%s got=%v", correlation, response["correlationId"])
+				} else if got, _ := response["contractVersion"].(string); got != "1.1.0" {
+					callErr = fmt.Errorf("contract version mismatch: expected=1.1.0 got=%v", response["contractVersion"])
+				} else {
+					payload, ok := response["payload"].(map[string]any)
+					if !ok {
+						callErr = fmt.Errorf("health payload missing: %#v", response["payload"])
+					} else {
+						healthy, _ := payload["ok"].(bool)
+						status, _ := payload["status"].(string)
+						if !healthy || status != "online" {
+							callErr = fmt.Errorf("health not online: %#v", payload)
+						}
+					}
+				}
+			}
+
+			results <- peerResult{nucleus: nucleus, startedAt: startedAt, endedAt: endedAt, err: callErr}
+		}()
+	}
+
+	close(start)
+	wg.Wait()
+	close(results)
+
+	failures := make([]string, 0)
+	var latestStart time.Time
+	var earliestEnd time.Time
+	passed := 0
+	for result := range results {
+		if result.err != nil {
+			failures = append(failures, fmt.Sprintf("%s: %v", result.nucleus, result.err))
+			continue
+		}
+		passed++
+		if result.startedAt.After(latestStart) {
+			latestStart = result.startedAt
+		}
+		if earliestEnd.IsZero() || result.endedAt.Before(earliestEnd) {
+			earliestEnd = result.endedAt
+		}
+	}
+	if len(failures) > 0 {
+		t.Fatalf("GATE10_SIX_PEER_HEALTH_FAILED passed=%d/%d errors=%s", passed, len(nuclei), strings.Join(failures, " | "))
+	}
+	if !latestStart.Before(earliestEnd) {
+		t.Fatalf("GATE10_NOT_CONCURRENT: latestStart=%s earliestEnd=%s", latestStart.Format(time.RFC3339Nano), earliestEnd.Format(time.RFC3339Nano))
+	}
+
+	t.Logf("GATE10_SIX_PEER_CONCURRENT_HEALTH_PASS peers=%s count=%d overlap=%s authenticatedResponses=6", strings.Join(nuclei, ","), passed, earliestEnd.Sub(latestStart))
 }
