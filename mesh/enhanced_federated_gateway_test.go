@@ -56,12 +56,15 @@ func TestFederatedGatewayBlocksSensitiveCapabilityFallback(t *testing.T) {
 	wire := canonicalRequest("request", "ccro.review.target@1.0.0", "trace-ccro-no-fallback", nil)
 	wire["source"] = "N02"
 	wire["target"] = "N07"
-	signWireForPeer(t, wire, peerSecret)
+	headers := signWireForPeer(t, wire, peerSecret)
 	raw, err := json.Marshal(wire)
 	if err != nil {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/mesh", bytes.NewReader(raw))
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
 	response := httptest.NewRecorder()
 	gateway.ServeHTTP(response, req)
 	if response.Code != http.StatusForbidden {
@@ -79,12 +82,15 @@ func TestEnhancedFederatedGatewayBlocksSensitiveNestedCapability(t *testing.T) {
 			map[string]any{"id": "sensitive-1", "capability": "ccro.review.target@1.0.0", "payload": map[string]any{}},
 		},
 	}
-	signWireForPeer(t, wire, testSecret)
+	headers := signWireForPeer(t, wire, testSecret)
 	raw, err := json.Marshal(wire)
 	if err != nil {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/mesh", bytes.NewReader(raw))
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
 	response := httptest.NewRecorder()
 	gateway.ServeHTTP(response, req)
 	if response.Code != http.StatusForbidden {
