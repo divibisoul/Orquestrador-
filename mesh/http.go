@@ -21,8 +21,10 @@ type HTTPGateway struct {
 	Engine                    *orchestrator.Engine
 	Secret                    string
 	AllowUnauthenticatedLocal bool
-	PeerIdentityVerifier      PeerIdentityVerifier
-	PeerIdentityConfigError   string
+	PeerIdentityVerifier           PeerIdentityVerifier
+	PeerIdentityConfigError        string
+	AuthorityAttestationSecret     string
+	AuthorityAttestationConfigError string
 }
 type canonicalWireEnvelope struct {
 	Protocol        string            `json:"protocol"`
@@ -51,15 +53,20 @@ const headerNonceReplayWindowMs = int64(120000)
 
 func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 	verifier, verifierErr := NewHMACPeerIdentityVerifierFromEnv()
+	attestationSecret := strings.TrimSpace(os.Getenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET"))
 	gateway := &HTTPGateway{
-		Engine:                    engine,
-		Secret:                    strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
-		AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
-		PeerIdentityVerifier:      verifier,
+		Engine:                     engine,
+		Secret:                     strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
+		AllowUnauthenticatedLocal:  strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
+		PeerIdentityVerifier:       verifier,
+		AuthorityAttestationSecret: attestationSecret,
 	}
 	if verifierErr != nil {
 		// Do not expose configuration values or secrets; sensitive capabilities fail closed.
 		gateway.PeerIdentityConfigError = "invalid peer identity configuration"
+	}
+	if len(attestationSecret) < 32 {
+		gateway.AuthorityAttestationConfigError = "authority attestation is not configured"
 	}
 	return gateway
 }
@@ -218,6 +225,9 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 		if g.PeerIdentityVerifier == nil {
 			return AuthenticatedPeer{}, errors.New("peer identity verifier is not configured")
 		}
+		if g.AuthorityAttestationConfigError != "" {
+			return AuthenticatedPeer{}, errors.New("authority attestation is not configured")
+		}
 		return g.PeerIdentityVerifier.Verify(w.Source, w.Target, canonicalCapability(w), envelope)
 	}
 	if g.Secret == "" {
@@ -354,12 +364,31 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	metadata["mesh_source"] = envelope.Source
 	metadata["mesh_target"] = envelope.Target
 	metadata["mesh_kind"] = canonicalKind(wire)
+	metadata["correlation_id"] = envelope.CorrelationID
 	if authenticatedPeer.ID != "" {
+		attestation := protocol.PeerAuthorityAttestation{
+			Source: authenticatedPeer.ID,
+			Target: authenticatedPeer.Target,
+			Capability: authenticatedPeer.Capability,
+			AuthorizationRef: authenticatedPeer.AuthorizationRef,
+			Method: authenticatedPeer.Method,
+			CorrelationID: envelope.CorrelationID,
+			Timestamp: envelope.Timestamp,
+			Nonce: envelope.Nonce,
+		}
+		signature, err := protocol.SignPeerAuthorityAttestation(attestation, g.AuthorityAttestationSecret)
+		if err != nil {
+			g.respond(w, http.StatusServiceUnavailable, envelope, "ERROR", map[string]any{"error": "peer authority attestation unavailable"})
+			return
+		}
 		metadata["authenticated_source"] = authenticatedPeer.ID
 		metadata["authenticated_target"] = authenticatedPeer.Target
 		metadata["authorized_capability"] = authenticatedPeer.Capability
 		metadata["authorization_ref"] = authenticatedPeer.AuthorizationRef
 		metadata["peer_identity_method"] = authenticatedPeer.Method
+		metadata["mesh_timestamp"] = fmt.Sprintf("%d", envelope.Timestamp)
+		metadata["mesh_nonce"] = envelope.Nonce
+		metadata["peer_authority_attestation"] = signature
 	}
 	traceID := envelope.CorrelationID
 	if envelope.Metadata != nil && strings.TrimSpace(envelope.Metadata["trace_id"]) != "" {
