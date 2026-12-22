@@ -95,7 +95,7 @@ func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, env
 	return AuthenticatedPeer{
 		ID: peerID, Target: target, Capability: capability,
 		AuthorizationRef: strings.TrimSpace(credential.AuthorizationRef),
-		Method: "PER_PEER_HMAC_SHA256",
+		Method:           "PER_PEER_HMAC_SHA256",
 	}, nil
 }
 
