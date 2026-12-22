@@ -21,7 +21,6 @@ func (f *fakeSink) RGOIngest(_ context.Context, env Envelope) (map[string]any, e
 	return map[string]any{"finding_id": env.FindingID, "dual": env.Dual.Status}, nil
 }
 
-
 func verifiedAuthorityMetadata(t *testing.T, source, target, capability, correlationID string) map[string]string {
 	t.Helper()
 	secret := "test-n07-authority-attestation-secret-over-32-bytes"
@@ -39,14 +38,14 @@ func verifiedAuthorityMetadata(t *testing.T, source, target, capability, correla
 		t.Fatal(err)
 	}
 	return map[string]string{
-		"authenticated_source": source,
-		"authenticated_target": target,
-		"authorized_capability": capability,
-		"authorization_ref": authorizationRef,
-		"peer_identity_method": "PER_PEER_HMAC_SHA256",
-		"correlation_id": correlationID,
-		"mesh_timestamp": strconv.FormatInt(timestamp, 10),
-		"mesh_nonce": nonce,
+		"authenticated_source":       source,
+		"authenticated_target":       target,
+		"authorized_capability":      capability,
+		"authorization_ref":          authorizationRef,
+		"peer_identity_method":       "PER_PEER_HMAC_SHA256",
+		"correlation_id":             correlationID,
+		"mesh_timestamp":             strconv.FormatInt(timestamp, 10),
+		"mesh_nonce":                 nonce,
 		"peer_authority_attestation": signature,
 	}
 }
