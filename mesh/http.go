@@ -21,6 +21,8 @@ type HTTPGateway struct {
 	Engine                    *orchestrator.Engine
 	Secret                    string
 	AllowUnauthenticatedLocal bool
+	PeerIdentityVerifier      PeerIdentityVerifier
+	PeerIdentityConfigError   string
 }
 type canonicalWireEnvelope struct {
 	Protocol        string            `json:"protocol"`
@@ -48,7 +50,18 @@ var seenHeaderNonces = map[string]int64{}
 const headerNonceReplayWindowMs = int64(120000)
 
 func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
-	return &HTTPGateway{Engine: engine, Secret: strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")), AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true")}
+	verifier, verifierErr := NewHMACPeerIdentityVerifierFromEnv()
+	gateway := &HTTPGateway{
+		Engine: engine,
+		Secret: strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
+		AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
+		PeerIdentityVerifier: verifier,
+	}
+	if verifierErr != nil {
+		// Do not expose configuration values or secrets; sensitive capabilities fail closed.
+		gateway.PeerIdentityConfigError = "invalid peer identity configuration"
+	}
+	return gateway
 }
 func (g *HTTPGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) { g.Handler(w, r) }
 func (g *HTTPGateway) authenticated(envelope protocol.MeshEnvelope) error {
@@ -197,14 +210,23 @@ func verifyN01HeaderHMAC(w canonicalWireEnvelope, r *http.Request, secret string
 	}
 	return nil
 }
-func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request, envelope protocol.MeshEnvelope) error {
+func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error) {
+	if requiresPeerIdentity(canonicalCapability(w)) {
+		if g.PeerIdentityConfigError != "" {
+			return AuthenticatedPeer{}, errors.New("peer identity configuration is invalid")
+		}
+		if g.PeerIdentityVerifier == nil {
+			return AuthenticatedPeer{}, errors.New("peer identity verifier is not configured")
+		}
+		return g.PeerIdentityVerifier.Verify(w, envelope)
+	}
 	if g.Secret == "" {
-		return g.authenticated(envelope)
+		return AuthenticatedPeer{}, g.authenticated(envelope)
 	}
 	if r.Header.Get("x-soul-mesh-hmac") != "" || r.Header.Get("x-soul-mesh-nonce") != "" {
-		return verifyN01HeaderHMAC(w, r, g.Secret)
+		return AuthenticatedPeer{}, verifyN01HeaderHMAC(w, r, g.Secret)
 	}
-	return g.authenticated(envelope)
+	return AuthenticatedPeer{}, g.authenticated(envelope)
 }
 func (g *HTTPGateway) respond(w http.ResponseWriter, status int, in protocol.MeshEnvelope, typ string, payload map[string]any) {
 	kind := "response"
@@ -256,8 +278,13 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		writeMeshJSON(w, http.StatusBadRequest, gatewayError(envelope, err.Error()))
 		return
 	}
-	if err := g.authenticateWire(wire, r, envelope); err != nil {
+	authenticatedPeer, authErr := g.authenticateWire(wire, r, envelope)
+	if authErr != nil {
 		g.respond(w, http.StatusUnauthorized, envelope, "ERROR", map[string]any{"error": "mesh authentication failed"})
+		return
+	}
+	if authenticatedPeer.ID != "" && authenticatedPeer.ID != envelope.Source {
+		g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "peer identity does not match envelope source"})
 		return
 	}
 	if envelope.Target != "N07" && envelope.Target != "BROADCAST" {
@@ -327,6 +354,13 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	metadata["mesh_source"] = envelope.Source
 	metadata["mesh_target"] = envelope.Target
 	metadata["mesh_kind"] = canonicalKind(wire)
+	if authenticatedPeer.ID != "" {
+		metadata["authenticated_source"] = authenticatedPeer.ID
+		metadata["authenticated_target"] = authenticatedPeer.Target
+		metadata["authorized_capability"] = authenticatedPeer.Capability
+		metadata["authorization_ref"] = authenticatedPeer.AuthorizationRef
+		metadata["peer_identity_method"] = authenticatedPeer.Method
+	}
 	traceID := envelope.CorrelationID
 	if envelope.Metadata != nil && strings.TrimSpace(envelope.Metadata["trace_id"]) != "" {
 		traceID = envelope.Metadata["trace_id"]
