@@ -239,6 +239,7 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 		t.Fatal(err)
 	}
 	wire := canonicalRequest("event", "rgo.finding.ingest", "trace-rgo-event", nil)
+	delete(wire, "type")
 	wire["payload"] = map[string]any{
 		"finding_id": "RGO-FINDING-001",
 		"source": map[string]any{"system": "SOUL", "module": "N02", "version": "1.0.0"},
