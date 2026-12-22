@@ -28,11 +28,11 @@ jobs:
       - name: Verify Go formatting
         run: |
           set -euo pipefail
-          files="$(gofmt -l mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go)"
+          files="$(gofmt -l mesh/http.go mesh/http_test.go mesh/peer_identity.go rgo/authority.go rgo/register.go rgo/register_test.go rgo/trinity_operation.go rgo/trinity_operation_test.go)"
           if [ -n "$files" ]; then
             echo "Files requiring gofmt:"
             echo "$files"
-            gofmt -d mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go
+            gofmt -d mesh/http.go mesh/http_test.go mesh/peer_identity.go rgo/authority.go rgo/register.go rgo/register_test.go rgo/trinity_operation.go rgo/trinity_operation_test.go
             exit 1
           fi
       - name: Test RGO, Mesh ingress and orchestration
