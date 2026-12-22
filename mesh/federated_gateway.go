@@ -91,7 +91,7 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.base.Handler(w, r)
 		return
 	}
-	peer, descErr := g.selectPeer(r.Context(), capability)
+	peerID, descErr := g.selectPeer(r.Context(), capability)
 	if descErr != nil {
 		g.base.respond(w, http.StatusServiceUnavailable, envelope, "ERROR", map[string]any{
 			"error":      "no federated peer capability available",
@@ -104,11 +104,11 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if payload == nil {
 		payload = map[string]any{}
 	}
-	result, err := g.peers.CallWithCorrelation(r.Context(), peer, capability, payload, envelope.CorrelationID)
+	result, err := g.peers.CallWithCorrelation(r.Context(), peerID, capability, payload, envelope.CorrelationID)
 	if err != nil {
 		g.base.respond(w, http.StatusBadGateway, envelope, "ERROR", map[string]any{
 			"error":      "delegated capability failed",
-			"peer":       peer,
+			"peer":       peerID,
 			"capability": capability,
 			"details":    err.Error(),
 		})
@@ -116,7 +116,7 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	g.base.respond(w, http.StatusOK, envelope, "TASK_RESULT", map[string]any{
 		"delegated":   true,
-		"peer":        peer,
+		"peer":        peerID,
 		"capability":  capability,
 		"result":      result["payload"],
 		"completedAt": time.Now().UnixMilli(),
