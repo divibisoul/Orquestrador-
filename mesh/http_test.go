@@ -8,16 +8,17 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
+	"strconv"
+	"testing"
+	"time"
+
 	"github.com/divibisoul/Orquestrador-/neural"
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 	"github.com/divibisoul/Orquestrador-/prefrontal"
 	"github.com/divibisoul/Orquestrador-/protocol"
-	"net/http"
-	"net/http/httptest"
-	"strconv"
-	"time"
-	"testing"
-	"time"
+
 )
 
 const testSecret = "0123456789abcdef0123456789abcdef"
@@ -245,14 +246,14 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 			return protocol.Result{}, err
 		}
 		attestation := protocol.PeerAuthorityAttestation{
-			Source: message.Metadata["authenticated_source"],
-			Target: message.Metadata["authenticated_target"],
-			Capability: message.Metadata["authorized_capability"],
+			Source:           message.Metadata["authenticated_source"],
+			Target:           message.Metadata["authenticated_target"],
+			Capability:       message.Metadata["authorized_capability"],
 			AuthorizationRef: message.Metadata["authorization_ref"],
-			Method: message.Metadata["peer_identity_method"],
-			CorrelationID: message.CorrelationID,
-			Timestamp: timestamp,
-			Nonce: message.Metadata["mesh_nonce"],
+			Method:           message.Metadata["peer_identity_method"],
+			CorrelationID:    message.CorrelationID,
+			Timestamp:        timestamp,
+			Nonce:            message.Metadata["mesh_nonce"],
 		}
 		if err := protocol.VerifyPeerAuthorityAttestation(attestation, attestationSecret, message.Metadata["peer_authority_attestation"], time.Now()); err != nil {
 			return protocol.Result{}, err
@@ -329,7 +330,6 @@ func TestHTTPGatewayBlocksRGOWithoutPeerIdentityVerifier(t *testing.T) {
 		t.Fatalf("RGO must fail closed without peer identity verifier: code=%d envelope=%+v", code, got)
 	}
 }
-
 
 func TestHTTPGatewayBlocksRGOWithoutN07AttestationSecret(t *testing.T) {
 	t.Setenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET", "")
