@@ -57,9 +57,27 @@ func TestRegisterTrinityOperationPersistsEveryStageToHortaSink(t *testing.T) {
 	raw, _ := json.Marshal(env)
 	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
 		"rgo_envelope_json": string(raw),
+		"authenticated_source": "N07",
+		"authenticated_target": "N07",
+		"authorized_capability": "rgo.trinity.process@1.0.0",
+		"authorization_ref": "AUTHZ-N07-TRINITY",
 	})
 	if err != nil || result.Status != "ok" || sink.calls != 1 {
 		t.Fatalf("unexpected result: %#v err=%v calls=%d", result, err, sink.calls)
+	}
+}
+
+
+func TestRegisterTrinityOperationRejectsUnverifiedAuthority(t *testing.T) {
+	e := newTestEngine(t)
+	if err := RegisterTrinityOperation(e, fakeTrinitySource{}, &fakeHortaSink{}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
+		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
+	})
+	if err == nil || err.Error() != "RGO_PEER_AUTHORITY_NOT_VERIFIED" {
+		t.Fatalf("expected authority boundary rejection, got %v", err)
 	}
 }
 
@@ -82,6 +100,10 @@ func TestRegisterTrinityOperationBlocksUnvalidatedResult(t *testing.T) {
 	}
 	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
 		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
+		"authenticated_source": "N07",
+		"authenticated_target": "N07",
+		"authorized_capability": "rgo.trinity.process@1.0.0",
+		"authorization_ref": "AUTHZ-N07-TRINITY",
 	})
 	if err == nil || result.Status != "blocked" {
 		t.Fatalf("expected blocked unvalidated result: %#v err=%v", result, err)
