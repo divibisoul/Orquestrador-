@@ -65,12 +65,19 @@ func canonicalRequest(kind, capability, correlation string, values []float64) ma
 	return map[string]any{"protocol": "soul-mesh/1", "contractVersion": "1.1.0", "id": protocol.NewTraceID(), "correlationId": correlation, "source": "N01", "target": "N07", "kind": kind, "capability": capability, "payload": payload, "timestamp": time.Now().UnixMilli(), "nonce": protocol.NewTraceID()}
 }
 func postWire(t *testing.T, h http.Handler, wire map[string]any) (testWire, int) {
+	return postWireWithHeaders(t, h, wire, nil)
+}
+
+func postWireWithHeaders(t *testing.T, h http.Handler, wire map[string]any, headers map[string]string) (testWire, int) {
 	t.Helper()
 	body, err := json.Marshal(wire)
 	if err != nil {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest(http.MethodPost, "/api/soul-mesh", bytes.NewReader(body))
+	for key, value := range headers {
+		req.Header.Set(key, value)
+	}
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	var out testWire
@@ -283,8 +290,8 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 		"source":     map[string]any{"system": "SOUL", "module": "N02", "version": "1.0.0"},
 		"failure":    map[string]any{"title": "Evidence-backed test finding"},
 	}
-	signWireForPeer(t, wire, peerSecret)
-	got, code := postWire(t, h, wire)
+	headers := signWireForPeer(t, wire, peerSecret)
+	got, code := postWireWithHeaders(t, h, wire, headers)
 	if code != http.StatusOK || got.Kind != "response" || got.CorrelationID != "trace-rgo-event" {
 		t.Fatalf("unexpected RGO event response: code=%d envelope=%+v", code, got)
 	}
@@ -297,7 +304,7 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 	}
 }
 
-func signWireForPeer(t *testing.T, wire map[string]any, secret string) {
+func signWireForPeer(t *testing.T, wire map[string]any, secret string) map[string]string {
 	t.Helper()
 	raw, err := json.Marshal(wire)
 	if err != nil {
@@ -307,11 +314,42 @@ func signWireForPeer(t *testing.T, wire map[string]any, secret string) {
 	if err := json.Unmarshal(raw, &canonical); err != nil {
 		t.Fatal(err)
 	}
-	envelope := normalizedMeshEnvelope(canonical)
-	if err := protocol.SignHMAC(&envelope, secret); err != nil {
+	nonce := canonical.Nonce
+	if nonce == "" {
+		t.Fatal("canonical Mesh nonce is required for peer signing")
+	}
+	unsigned, err := canonicalN01Bytes(canonical, nonce)
+	if err != nil {
 		t.Fatal(err)
 	}
-	wire["hmac"] = envelope.HMAC
+	mac := hmac.New(sha256.New, []byte(secret))
+	_, _ = mac.Write(unsigned)
+	return map[string]string{
+		"x-soul-mesh-nonce": nonce,
+		"x-soul-mesh-hmac":  hex.EncodeToString(mac.Sum(nil)),
+	}
+}
+
+func peerProofForWire(t *testing.T, wire map[string]any, secret string) PeerIdentityProof {
+	t.Helper()
+	headers := signWireForPeer(t, wire, secret)
+	raw, err := json.Marshal(wire)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var canonical canonicalWireEnvelope
+	if err := json.Unmarshal(raw, &canonical); err != nil {
+		t.Fatal(err)
+	}
+	unsigned, err := canonicalN01Bytes(canonical, headers["x-soul-mesh-nonce"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return PeerIdentityProof{
+		Source: canonical.Source, Target: canonical.Target, Capability: canonicalCapability(canonical),
+		SignedPayload: unsigned, Signature: headers["x-soul-mesh-hmac"],
+		Nonce: headers["x-soul-mesh-nonce"], Timestamp: canonical.Timestamp,
+	}
 }
 
 func TestHTTPGatewayBlocksRGOWithoutPeerIdentityVerifier(t *testing.T) {
@@ -323,8 +361,8 @@ func TestHTTPGatewayBlocksRGOWithoutPeerIdentityVerifier(t *testing.T) {
 	wire["source"] = "N02"
 	wire["target"] = "N07"
 	wire["payload"] = map[string]any{"finding_id": "RGO-FINDING-002"}
-	signWireForPeer(t, wire, sharedSecret)
-	got, code := postWire(t, h, wire)
+	headers := signWireForPeer(t, wire, sharedSecret)
+	got, code := postWireWithHeaders(t, h, wire, headers)
 	if code != http.StatusUnauthorized || got.Kind != "error" {
 		t.Fatalf("RGO must fail closed without peer identity verifier: code=%d envelope=%+v", code, got)
 	}
@@ -351,8 +389,8 @@ func TestHTTPGatewayBlocksRGOWithoutN07AttestationSecret(t *testing.T) {
 	wire["source"] = "N02"
 	wire["target"] = "N07"
 	wire["payload"] = map[string]any{"finding_id": "RGO-FINDING-003"}
-	signWireForPeer(t, wire, peerSecret)
-	got, code := postWire(t, h, wire)
+	headers := signWireForPeer(t, wire, peerSecret)
+	got, code := postWireWithHeaders(t, h, wire, headers)
 	if code != http.StatusUnauthorized || got.Kind != "error" {
 		t.Fatalf("RGO must fail closed without N07 authority attestation secret: code=%d envelope=%+v", code, got)
 	}
@@ -372,48 +410,32 @@ func TestHMACPeerIdentityVerifierBindsSourceTargetAndCapability(t *testing.T) {
 	delete(wire, "type")
 	wire["source"] = "N02"
 	wire["target"] = "N07"
-	var canonical canonicalWireEnvelope
-	raw, _ := json.Marshal(wire)
-	if err := json.Unmarshal(raw, &canonical); err != nil {
-		t.Fatal(err)
-	}
-	envelope := normalizedMeshEnvelope(canonical)
-	if err := protocol.SignHMAC(&envelope, secretN02); err != nil {
-		t.Fatal(err)
-	}
-	wire["hmac"] = envelope.HMAC
-	raw, _ = json.Marshal(wire)
-	if err := json.Unmarshal(raw, &canonical); err != nil {
-		t.Fatal(err)
-	}
-	verified, err := verifier.Verify(canonical.Source, canonical.Target, canonicalCapability(canonical), normalizedMeshEnvelope(canonical))
+	verified, err := verifier.Verify(peerProofForWire(t, wire, secretN02))
 	if err != nil || verified.ID != "N02" {
 		t.Fatalf("expected N02 identity verification, got %+v err=%v", verified, err)
 	}
 
-	spoofed := canonical
-	spoofed.Source = "N05"
-	if _, err := verifier.Verify(spoofed.Source, spoofed.Target, canonicalCapability(spoofed), normalizedMeshEnvelope(spoofed)); err == nil {
+	spoofed := canonicalRequest("event", "rgo.finding.ingest", "trace-peer-spoof", nil)
+	delete(spoofed, "type")
+	spoofed["source"] = "N05"
+	spoofed["target"] = "N07"
+	if _, err := verifier.Verify(peerProofForWire(t, spoofed, secretN02)); err == nil {
 		t.Fatal("source spoofing must fail because N05 has a different peer key")
 	}
 
-	unauthorized := canonical
-	unauthorized.Capability = "rgo.trinity.process@1.0.0"
-	unauthorizedEnvelope := normalizedMeshEnvelope(unauthorized)
-	if err := protocol.SignHMAC(&unauthorizedEnvelope, secretN02); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := verifier.Verify(unauthorized.Source, unauthorized.Target, canonicalCapability(unauthorized), unauthorizedEnvelope); err == nil {
+	unauthorized := canonicalRequest("event", "rgo.trinity.process@1.0.0", "trace-peer-capability", nil)
+	delete(unauthorized, "type")
+	unauthorized["source"] = "N02"
+	unauthorized["target"] = "N07"
+	if _, err := verifier.Verify(peerProofForWire(t, unauthorized, secretN02)); err == nil {
 		t.Fatal("capability outside peer allowlist must be rejected")
 	}
 
-	wrongTarget := canonical
-	wrongTarget.Target = "N06"
-	wrongTargetEnvelope := normalizedMeshEnvelope(wrongTarget)
-	if err := protocol.SignHMAC(&wrongTargetEnvelope, secretN02); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := verifier.Verify(wrongTarget.Source, wrongTarget.Target, canonicalCapability(wrongTarget), wrongTargetEnvelope); err == nil {
+	wrongTarget := canonicalRequest("event", "rgo.finding.ingest", "trace-peer-target", nil)
+	delete(wrongTarget, "type")
+	wrongTarget["source"] = "N02"
+	wrongTarget["target"] = "N06"
+	if _, err := verifier.Verify(peerProofForWire(t, wrongTarget, secretN02)); err == nil {
 		t.Fatal("target outside peer allowlist must be rejected")
 	}
 }
