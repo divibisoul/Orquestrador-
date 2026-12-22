@@ -8,7 +8,8 @@
     "legacyAliasesPreserved": true,
     "declaredDoesNotImplyExecutable": true,
     "sourceEvidenceRequired": true,
-    "integrationBoundary": "external typed-decision service is owned by N07 adapter; source repository remains independent and is not copied into nuclei"
+    "integrationBoundary": "external typed-decision service is owned by N07 adapter; source repository remains independent and is not copied into nuclei",
+    "rgoOwnership": "SARA owns RGO semantic processing; N07 is the Mesh adapter/router and does not own or duplicate the RGO engine."
   },
   "owners": {
     "N01": [
@@ -110,7 +111,9 @@
       "sara.regenerate",
       "sara.state",
       "sara.capabilities",
-      "sara.trace"
+      "sara.trace",
+      "rgo.ingest@1.0.0",
+      "rgo.trinity.process@1.0.0"
     ]
   },
   "aliases": [
@@ -125,6 +128,12 @@
       "alias": "inference.reason",
       "owner": "N05",
       "reason": "specialized inference capability exposed by N05 runtime"
+    },
+    {
+      "canonical": "rgo.ingest@1.0.0",
+      "alias": "rgo.finding.ingest@1.0.0",
+      "owner": "SARA",
+      "reason": "legacy N02/N05 finding-ingress identifier; N07 adapts the payload and forwards to SARA RGO"
     }
   ],
   "declaredNotExecutable": [
@@ -564,6 +573,18 @@
         "id": "sara.trace",
         "repository": "divibisoul/SARA",
         "path": "src/sara/meta/soul_federation.py",
+        "ref": "main"
+      },
+      {
+        "id": "rgo.ingest@1.0.0",
+        "repository": "divibisoul/SARA",
+        "path": "src/sara/service/http_api.py",
+        "ref": "main"
+      },
+      {
+        "id": "rgo.trinity.process@1.0.0",
+        "repository": "divibisoul/SARA",
+        "path": "src/sara/service/http_api.py",
         "ref": "main"
       }
     ],
