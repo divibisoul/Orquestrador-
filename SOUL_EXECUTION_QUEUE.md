@@ -20,7 +20,7 @@ This queue is finite for v1. A task is complete only with executable code and va
 | 6 | Observability | peer/routing/trace metrics | VERIFIED STRUCTURAL |
 | 7 | Backend storage | Supabase + Web3 Storage regression suite | CI GREEN ON PR #18 BRANCH |
 | 8 | Backend integration | retarget to release main + exact-head CI | IN EXECUTION |
-| 9 | Cross-nucleus contract reconciliation | current N01..N06 response signatures/health | PENDING |
+| 9 | Cross-nucleus contract reconciliation | current N01..N06 response signatures/health | CLOSED — CANDIDATE E2E VERIFIED |
 | 10 | Six-peer E2E | all six peers concurrently reachable | PENDING ENVIRONMENT |
 | 11 | Android integration handoff | stable N07 API contract | VERIFIED STRUCTURAL |
 | 12 | Release smoke/deploy | configured startup + online smoke | PENDING ENVIRONMENT |
@@ -32,4 +32,8 @@ A failed subtask produces a correction and a new validation cycle; it never rese
 - Backend/storage regression branch passed Format, Vet, Test, Race Test and Build in GitHub Actions run #310 / verify job.
 - Backend/storage branch is intentionally separate from main until current-main integration is validated.
 - N07 remains the single orchestration/neural-federation runtime; peers remain independent runtimes.
+- Gate 9 closure is backed by isolated candidate-branch evidence: N01↔N02 bidirectional signed health/HMAC E2E #51184734592; N02→N03 signed health E2E #51182683572; N03↔N04 bidirectional signed health E2E #51184278893; N04↔N05 real-process E2E #51184278874; N05↔N06 bidirectional signed health E2E #51182987705; N06→N07 signed health plus native neural.forward E2E #51182987874.
+- N07 Go HMAC conformance against N01..N06 passed: N01 #51184734562; N02 #51184695014; N03 #51182683458; N04 #51184278836; N05 #51180251597; N06 #51182987803.
+- N07 versioned-local-capability regression tests and actual runtime build passed inside N06 Soul Mesh CI #51182987874. The same run verified N06→N07 authenticated neural.forward.
+- All Gate 9 evidence is from isolated PR candidate branches. No PR was merged, main was not modified, and no staging or deployment is claimed. Gate 10 still requires six peers reachable simultaneously in real staging.
 - Structural completion is distinct from online completion.
