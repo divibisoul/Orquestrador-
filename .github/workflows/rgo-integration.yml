@@ -7,9 +7,6 @@ concurrency:
 on:
   pull_request:
     branches: [main]
-  push:
-    branches:
-      - integration/rgo-ccro-ingress-2026-12-22
   workflow_dispatch:
 
 jobs:
