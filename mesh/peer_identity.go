@@ -28,7 +28,7 @@ type AuthenticatedPeer struct {
 }
 
 type PeerIdentityVerifier interface {
-	Verify(wire canonicalWireEnvelope, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error)
+	Verify(source, target, capability string, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error)
 }
 
 type HMACPeerIdentityVerifier struct {
@@ -65,11 +65,11 @@ func NewHMACPeerIdentityVerifierFromEnv() (*HMACPeerIdentityVerifier, error) {
 	return NewHMACPeerIdentityVerifier(peers)
 }
 
-func (v *HMACPeerIdentityVerifier) Verify(wire canonicalWireEnvelope, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error) {
+func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error) {
 	if v == nil {
 		return AuthenticatedPeer{}, errors.New("peer identity verifier is unavailable")
 	}
-	peerID := strings.TrimSpace(wire.Source)
+	peerID := strings.TrimSpace(source)
 	credential, ok := v.peers[peerID]
 	if !ok {
 		return AuthenticatedPeer{}, errors.New("peer identity is not configured")
@@ -77,11 +77,11 @@ func (v *HMACPeerIdentityVerifier) Verify(wire canonicalWireEnvelope, envelope p
 	if err := protocol.VerifyHMAC(envelope, credential.HMACSecret, time.Now()); err != nil {
 		return AuthenticatedPeer{}, errors.New("peer identity signature is invalid")
 	}
-	target := strings.TrimSpace(wire.Target)
+	target = strings.TrimSpace(target)
 	if !containsFold(credential.AllowedTargets, target) {
 		return AuthenticatedPeer{}, errors.New("peer target is not authorized")
 	}
-	capability := canonicalCapability(wire)
+	capability = strings.TrimSpace(capability)
 	if !containsFold(credential.AllowedCapabilities, capability) {
 		return AuthenticatedPeer{}, errors.New("peer capability is not authorized")
 	}
