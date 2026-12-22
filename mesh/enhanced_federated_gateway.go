@@ -88,9 +88,9 @@ func (g *EnhancedFederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		}
 		if requiresPeerIdentity(capability) {
 			g.base.base.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{
-				"error": "sensitive nested capability requires explicit delegated authority",
+				"error":      "sensitive nested capability requires explicit delegated authority",
 				"capability": capability,
-				"index": i,
+				"index":      i,
 			})
 			return
 		}
