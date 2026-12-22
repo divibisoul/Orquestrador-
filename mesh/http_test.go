@@ -18,7 +18,6 @@ import (
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 	"github.com/divibisoul/Orquestrador-/prefrontal"
 	"github.com/divibisoul/Orquestrador-/protocol"
-
 )
 
 const testSecret = "0123456789abcdef0123456789abcdef"
@@ -337,10 +336,10 @@ func TestHTTPGatewayBlocksRGOWithoutN07AttestationSecret(t *testing.T) {
 	peerSecret := "test-n02-peer-hmac-secret-with-more-than-32-bytes"
 	verifier, err := NewHMACPeerIdentityVerifier(map[string]PeerCredential{
 		"N02": {
-			HMACSecret: peerSecret,
-			AllowedTargets: []string{"N07"},
+			HMACSecret:          peerSecret,
+			AllowedTargets:      []string{"N07"},
 			AllowedCapabilities: []string{"rgo.finding.ingest"},
-			AuthorizationRef: "AUTHZ-N02-RGO",
+			AuthorizationRef:    "AUTHZ-N02-RGO",
 		},
 	})
 	if err != nil {
