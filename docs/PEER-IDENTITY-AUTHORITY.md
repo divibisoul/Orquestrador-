@@ -40,7 +40,14 @@ Regras:
 - Não aceitar `*` em destinos ou capabilities.
 - A referência de autorização deve apontar para uma política aprovada e rastreável.
 - O segredo correspondente também precisa ser configurado no remetente para assinar o envelope.
+- N07 precisa de uma chave própria, aleatória e exclusiva em `N07_MESH_AUTHORITY_ATTESTATION_SECRET` (mínimo 32 caracteres).
 - Segredos reais não entram no repositório, manifesto, logs ou documentação.
+
+## Atestação interna N07
+
+Depois de validar o HMAC exclusivo do peer e a allowlist, o gateway assina uma `PeerAuthorityAttestation` com `N07_MESH_AUTHORITY_ATTESTATION_SECRET`. A atestação vincula origem autenticada, destino, capability, referência de autorização, método, correlation ID, timestamp e nonce. Os handlers RGO verificam essa assinatura antes de processar o envelope.
+
+A chave de atestação é exclusiva do serviço N07 e não deve ser compartilhada com os peers. Sem ela, o gateway não libera `rgo.*` nem `ccro.*`; uma chamada direta ao Engine também não consegue fabricar metadados válidos sem a chave.
 
 ## Falha segura
 
