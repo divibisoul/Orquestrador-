@@ -14,6 +14,8 @@ import (
 	"github.com/divibisoul/Orquestrador-/protocol"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
+	"time"
 	"testing"
 	"time"
 )
@@ -218,6 +220,8 @@ func TestCanonicalTypeAndKindPreserveEvent(t *testing.T) {
 }
 
 func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
+	attestationSecret := "test-n07-authority-attestation-secret-over-32-bytes"
+	t.Setenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET", attestationSecret)
 	h := newTestGateway(t)
 	peerSecret := "test-n02-peer-hmac-secret-with-more-than-32-bytes"
 	verifier, err := NewHMACPeerIdentityVerifier(map[string]PeerCredential{
@@ -235,6 +239,23 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 	err = h.Engine.Register("rgo.finding.ingest@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
 		if message.Metadata["authenticated_source"] != "N02" || message.Metadata["authorization_ref"] != "AUTHZ-N02-RGO" {
 			return protocol.Result{}, errors.New("verified peer authority metadata missing")
+		}
+		timestamp, err := strconv.ParseInt(message.Metadata["mesh_timestamp"], 10, 64)
+		if err != nil {
+			return protocol.Result{}, err
+		}
+		attestation := protocol.PeerAuthorityAttestation{
+			Source: message.Metadata["authenticated_source"],
+			Target: message.Metadata["authenticated_target"],
+			Capability: message.Metadata["authorized_capability"],
+			AuthorizationRef: message.Metadata["authorization_ref"],
+			Method: message.Metadata["peer_identity_method"],
+			CorrelationID: message.CorrelationID,
+			Timestamp: timestamp,
+			Nonce: message.Metadata["mesh_nonce"],
+		}
+		if err := protocol.VerifyPeerAuthorityAttestation(attestation, attestationSecret, message.Metadata["peer_authority_attestation"], time.Now()); err != nil {
+			return protocol.Result{}, err
 		}
 		raw := message.Metadata["rgo_envelope_json"]
 		if raw == "" {
