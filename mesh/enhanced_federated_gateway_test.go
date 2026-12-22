@@ -12,7 +12,6 @@ import (
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 	"github.com/divibisoul/Orquestrador-/prefrontal"
 	"github.com/divibisoul/Orquestrador-/supergpu"
-
 )
 
 func TestEnhancedFederatedGatewayConstruction(t *testing.T) {
@@ -35,7 +34,6 @@ func TestEnhancedFederatedGatewayConstruction(t *testing.T) {
 		t.Fatal(err)
 	}
 }
-
 func TestFederatedGatewayBlocksSensitiveCapabilityFallback(t *testing.T) {
 	base := newTestGateway(t)
 	gateway := NewFederatedHTTPGateway(base.Engine)
