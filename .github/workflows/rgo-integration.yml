@@ -28,7 +28,12 @@ jobs:
       - name: Verify Go formatting
         run: |
           set -euo pipefail
-          test -z "$(gofmt -l mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go)"
+          files="$(gofmt -l mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go)"
+          if [ -n "$files" ]; then
+            printf 'Files requiring gofmt:\\n%s\\n' "$files"
+            gofmt -d mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go
+            exit 1
+          fi
       - name: Test RGO, Mesh ingress and orchestration
         run: go test ./rgo ./mesh ./orchestrator -count=1
       - name: Verify canonical capability ownership and alias evidence
