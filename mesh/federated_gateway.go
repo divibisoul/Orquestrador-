@@ -74,8 +74,15 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.base.Handler(w, r)
 		return
 	}
-	if err := g.base.authenticateWire(wire, r, envelope); err != nil {
+	if _, err := g.base.authenticateWire(wire, r, envelope); err != nil {
 		g.base.Handler(w, r)
+		return
+	}
+	if requiresPeerIdentity(capability) {
+		g.base.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{
+			"error": "sensitive capability cannot use generic federation fallback",
+			"capability": capability,
+		})
 		return
 	}
 	if capability == "mesh.ping" || capability == "mesh.describe" || capability == "core.health" {
