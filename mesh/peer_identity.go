@@ -24,8 +24,9 @@ type AuthenticatedPeer struct {
 	ID               string
 	Target           string
 	Capability       string
-	AuthorizationRef string
-	Method           string
+	AuthorizationRef      string
+	Method                string
+	ResponseSigningSecret string
 }
 
 type PeerIdentityProof struct {
@@ -136,8 +137,9 @@ func (v *HMACPeerIdentityVerifier) Verify(proof PeerIdentityProof) (Authenticate
 	}
 	return AuthenticatedPeer{
 		ID: peerID, Target: target, Capability: capability,
-		AuthorizationRef: strings.TrimSpace(credential.AuthorizationRef),
-		Method: "PER_PEER_HMAC_SHA256",
+		AuthorizationRef:      strings.TrimSpace(credential.AuthorizationRef),
+		Method:                "PER_PEER_HMAC_SHA256",
+		ResponseSigningSecret: credential.HMACSecret,
 	}, nil
 }
 
