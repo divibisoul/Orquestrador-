@@ -3,7 +3,9 @@ package rgo
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"testing"
+	"time"
 
 	"github.com/divibisoul/Orquestrador-/neural"
 	"github.com/divibisoul/Orquestrador-/orchestrator"
@@ -17,6 +19,36 @@ type fakeSink struct{ called bool }
 func (f *fakeSink) RGOIngest(_ context.Context, env Envelope) (map[string]any, error) {
 	f.called = true
 	return map[string]any{"finding_id": env.FindingID, "dual": env.Dual.Status}, nil
+}
+
+
+func verifiedAuthorityMetadata(t *testing.T, source, target, capability, correlationID string) map[string]string {
+	t.Helper()
+	secret := "test-n07-authority-attestation-secret-over-32-bytes"
+	t.Setenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET", secret)
+	timestamp := time.Now().UnixMilli()
+	nonce := "nonce-" + correlationID
+	authorizationRef := "AUTHZ-" + source + "-RGO"
+	attestation := protocol.PeerAuthorityAttestation{
+		Source: source, Target: target, Capability: capability,
+		AuthorizationRef: authorizationRef, Method: "PER_PEER_HMAC_SHA256",
+		CorrelationID: correlationID, Timestamp: timestamp, Nonce: nonce,
+	}
+	signature, err := protocol.SignPeerAuthorityAttestation(attestation, secret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return map[string]string{
+		"authenticated_source": source,
+		"authenticated_target": target,
+		"authorized_capability": capability,
+		"authorization_ref": authorizationRef,
+		"peer_identity_method": "PER_PEER_HMAC_SHA256",
+		"correlation_id": correlationID,
+		"mesh_timestamp": strconv.FormatInt(timestamp, 10),
+		"mesh_nonce": nonce,
+		"peer_authority_attestation": signature,
+	}
 }
 
 func TestRegisterOperationExecutesRealEnginePath(t *testing.T) {
@@ -44,13 +76,9 @@ func TestRegisterOperationExecutesRealEnginePath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := e.Execute(context.Background(), "rgo.ingest@1.0.0", []float64{0}, map[string]string{
-		"rgo_envelope_json":     string(raw),
-		"authenticated_source":  "N02",
-		"authenticated_target":  "N07",
-		"authorized_capability": "rgo.ingest@1.0.0",
-		"authorization_ref":     "AUTHZ-N02-RGO",
-	})
+	metadata := verifiedAuthorityMetadata(t, "N07", "N07", "rgo.ingest@1.0.0", "rgo-ingest-correlation")
+	metadata["rgo_envelope_json"] = string(raw)
+	result, err := e.Execute(context.Background(), "rgo.ingest@1.0.0", []float64{0}, metadata)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,13 +119,9 @@ func TestRegisterOperationSupportsLegacyFindingAlias(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	result, err := e.Execute(context.Background(), "rgo.finding.ingest", []float64{0}, map[string]string{
-		"rgo_envelope_json":     string(raw),
-		"authenticated_source":  "N02",
-		"authenticated_target":  "N07",
-		"authorized_capability": "rgo.finding.ingest",
-		"authorization_ref":     "AUTHZ-N02-RGO",
-	})
+	metadata := verifiedAuthorityMetadata(t, "N07", "N07", "rgo.finding.ingest", "rgo-alias-correlation")
+	metadata["rgo_envelope_json"] = string(raw)
+	result, err := e.Execute(context.Background(), "rgo.finding.ingest", []float64{0}, metadata)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,12 +167,8 @@ func TestRegisterOperationRejectsMissingEnvelope(t *testing.T) {
 	}
 
 	message := protocol.NewMessage("N02", "N07", "command", "rgo.ingest@1.0.0", []float64{0})
-	message.Metadata = map[string]string{
-		"authenticated_source":  "N02",
-		"authenticated_target":  "N07",
-		"authorized_capability": "rgo.ingest@1.0.0",
-		"authorization_ref":     "AUTHZ-N02-RGO",
-	}
+	message.CorrelationID = "rgo-missing-envelope-correlation"
+	message.Metadata = verifiedAuthorityMetadata(t, "N02", "N07", "rgo.ingest@1.0.0", message.CorrelationID)
 	_, err = e.Submit(context.Background(), message)
 	if err == nil || err.Error() != "metadata.rgo_envelope_json is required" {
 		t.Fatalf("expected missing envelope error, got %v", err)
