@@ -42,12 +42,19 @@ func NewHMACPeerIdentityVerifier(peers map[string]PeerCredential) (*HMACPeerIden
 	validated := make(map[string]PeerCredential, len(peers))
 	for peerID, credential := range peers {
 		peerID = strings.TrimSpace(peerID)
+		credential.HMACSecret = strings.TrimSpace(credential.HMACSecret)
+		credential.AuthorizationRef = strings.TrimSpace(credential.AuthorizationRef)
 		if peerID == "" || len(credential.HMACSecret) < 32 ||
-			len(credential.AllowedTargets) == 0 ||
-			len(credential.AllowedCapabilities) == 0 ||
-			strings.TrimSpace(credential.AuthorizationRef) == "" {
+			!validPolicyList(credential.AllowedTargets) ||
+			!validPolicyList(credential.AllowedCapabilities) ||
+			credential.AuthorizationRef == "" {
 			return nil, errors.New("peer credential is incomplete")
 		}
+		if _, exists := validated[peerID]; exists {
+			return nil, errors.New("peer identity is duplicated")
+		}
+		credential.AllowedTargets = normalizePolicyList(credential.AllowedTargets)
+		credential.AllowedCapabilities = normalizePolicyList(credential.AllowedCapabilities)
 		validated[peerID] = credential
 	}
 	return &HMACPeerIdentityVerifier{peers: validated}, nil
@@ -90,6 +97,32 @@ func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, env
 		AuthorizationRef: strings.TrimSpace(credential.AuthorizationRef),
 		Method: "PER_PEER_HMAC_SHA256",
 	}, nil
+}
+
+func validPolicyList(values []string) bool {
+	if len(values) == 0 {
+		return false
+	}
+	seen := map[string]struct{}{}
+	for _, value := range values {
+		value = strings.ToLower(strings.TrimSpace(value))
+		if value == "" || value == "*" {
+			return false
+		}
+		if _, exists := seen[value]; exists {
+			return false
+		}
+		seen[value] = struct{}{}
+	}
+	return true
+}
+
+func normalizePolicyList(values []string) []string {
+	normalized := make([]string, 0, len(values))
+	for _, value := range values {
+		normalized = append(normalized, strings.TrimSpace(value))
+	}
+	return normalized
 }
 
 func containsFold(values []string, target string) bool {
