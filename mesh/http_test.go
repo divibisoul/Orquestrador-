@@ -222,10 +222,10 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 	peerSecret := "test-n02-peer-hmac-secret-with-more-than-32-bytes"
 	verifier, err := NewHMACPeerIdentityVerifier(map[string]PeerCredential{
 		"N02": {
-			HMACSecret: peerSecret,
-			AllowedTargets: []string{"N07"},
+			HMACSecret:          peerSecret,
+			AllowedTargets:      []string{"N07"},
 			AllowedCapabilities: []string{"rgo.finding.ingest"},
-			AuthorizationRef: "AUTHZ-N02-RGO",
+			AuthorizationRef:    "AUTHZ-N02-RGO",
 		},
 	})
 	if err != nil {
@@ -275,7 +275,6 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 		t.Fatalf("RGO event metadata was not preserved: %#v", got.Payload["metadata"])
 	}
 }
-
 
 func signWireForPeer(t *testing.T, wire map[string]any, secret string) {
 	t.Helper()
