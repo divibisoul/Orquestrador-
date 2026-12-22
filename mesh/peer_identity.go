@@ -97,11 +97,11 @@ func (v *HMACPeerIdentityVerifier) Verify(proof PeerIdentityProof) (Authenticate
 		return AuthenticatedPeer{}, errors.New("peer identity proof is incomplete")
 	}
 	var signed struct {
-		Source      string `json:"source"`
-		Target      string `json:"target"`
-		Capability  string `json:"capability"`
-		Timestamp   int64  `json:"timestamp"`
-		Nonce       string `json:"nonce"`
+		Source     string `json:"source"`
+		Target     string `json:"target"`
+		Capability string `json:"capability"`
+		Timestamp  int64  `json:"timestamp"`
+		Nonce      string `json:"nonce"`
 	}
 	if err := json.Unmarshal(proof.SignedPayload, &signed); err != nil ||
 		signed.Source != peerID || signed.Target != target ||
