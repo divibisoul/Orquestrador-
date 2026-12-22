@@ -56,17 +56,16 @@ func TestRegisterTrinityOperationPersistsEveryStageToHortaSink(t *testing.T) {
 	env := map[string]any{"schema_version": "1.0.0"}
 	raw, _ := json.Marshal(env)
 	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
-		"rgo_envelope_json": string(raw),
-		"authenticated_source": "N07",
-		"authenticated_target": "N07",
+		"rgo_envelope_json":     string(raw),
+		"authenticated_source":  "N07",
+		"authenticated_target":  "N07",
 		"authorized_capability": "rgo.trinity.process@1.0.0",
-		"authorization_ref": "AUTHZ-N07-TRINITY",
+		"authorization_ref":     "AUTHZ-N07-TRINITY",
 	})
 	if err != nil || result.Status != "ok" || sink.calls != 1 {
 		t.Fatalf("unexpected result: %#v err=%v calls=%d", result, err, sink.calls)
 	}
 }
-
 
 func TestRegisterTrinityOperationRejectsUnverifiedAuthority(t *testing.T) {
 	e := newTestEngine(t)
@@ -99,11 +98,11 @@ func TestRegisterTrinityOperationBlocksUnvalidatedResult(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
-		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
-		"authenticated_source": "N07",
-		"authenticated_target": "N07",
+		"rgo_envelope_json":     `{"schema_version":"1.0.0"}`,
+		"authenticated_source":  "N07",
+		"authenticated_target":  "N07",
 		"authorized_capability": "rgo.trinity.process@1.0.0",
-		"authorization_ref": "AUTHZ-N07-TRINITY",
+		"authorization_ref":     "AUTHZ-N07-TRINITY",
 	})
 	if err == nil || result.Status != "blocked" {
 		t.Fatalf("expected blocked unvalidated result: %#v err=%v", result, err)
