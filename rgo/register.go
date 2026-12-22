@@ -18,7 +18,7 @@ func RegisterOperation(e *orchestrator.Engine, sink SaraSink) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
 	}
-	return e.Register("rgo.ingest@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+	handler := func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 		raw := strings.TrimSpace(message.Metadata["rgo_envelope_json"])
 		if raw == "" {
 			return protocol.Result{}, errors.New("metadata.rgo_envelope_json is required")
@@ -44,5 +44,10 @@ func RegisterOperation(e *orchestrator.Engine, sink SaraSink) error {
 			Source: "N07.rgo", Target: message.Source, Status: "ok",
 			Metadata: map[string]string{"rgo_result_json": string(rawOut)},
 		}, nil
-	})
+	}
+	if err := e.Register("rgo.ingest@1.0.0", handler); err != nil {
+		return err
+	}
+	// Legacy helper compatibility: N02/N05 still emit rgo.finding.ingest.
+	return e.Register("rgo.finding.ingest@1.0.0", handler)
 }
