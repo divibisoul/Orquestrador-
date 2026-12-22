@@ -80,7 +80,7 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if requiresPeerIdentity(capability) {
 		g.base.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{
-			"error": "sensitive capability cannot use generic federation fallback",
+			"error":      "sensitive capability cannot use generic federation fallback",
 			"capability": capability,
 		})
 		return
