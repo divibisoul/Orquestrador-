@@ -55,7 +55,6 @@ func TestRegisterOperationExecutesRealEnginePath(t *testing.T) {
 	}
 }
 
-
 func TestRegisterOperationSupportsLegacyFindingAlias(t *testing.T) {
 	n, err := neural.New(2, 0.05)
 	if err != nil {
