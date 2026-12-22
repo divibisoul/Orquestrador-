@@ -133,7 +133,12 @@
       "canonical": "rgo.ingest@1.0.0",
       "alias": "rgo.finding.ingest@1.0.0",
       "owner": "SARA",
-      "reason": "legacy N02/N05 finding-ingress identifier; N07 adapts the payload and forwards to SARA RGO"
+      "reason": "legacy N02/N05 finding-ingress identifier; N07 adapts the payload and forwards to SARA RGO",
+      "adapterEvidence": {
+        "repository": "divibisoul/Orquestrador-",
+        "path": "rgo/register.go",
+        "ref": "3f809253090c15f45e80395737efcdd5d3cf1f15"
+      }
     }
   ],
   "declaredNotExecutable": [
