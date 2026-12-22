@@ -12,6 +12,23 @@ for (const [owner, capabilities] of Object.entries(manifest.owners)) {
   }
 }
 
+const aliasNames = new Set();
+for (const item of manifest.aliases ?? []) {
+  if (!ownerByCapability.has(item.canonical)) {
+    failures.push({ id: item.alias, reason: 'ALIAS_CANONICAL_OWNER_MISSING', canonical: item.canonical });
+  } else if (ownerByCapability.get(item.canonical) !== item.owner) {
+    failures.push({ id: item.alias, reason: 'ALIAS_OWNER_MISMATCH', expected: ownerByCapability.get(item.canonical), actual: item.owner });
+  }
+  if (aliasNames.has(item.alias)) {
+    failures.push({ id: item.alias, reason: 'DUPLICATE_ALIAS' });
+  }
+  aliasNames.add(item.alias);
+  const declaredAliasOwner = ownerByCapability.get(item.alias);
+  if (declaredAliasOwner && declaredAliasOwner !== item.owner) {
+    failures.push({ id: item.alias, reason: 'ALIAS_HAS_CONFLICTING_CANONICAL_OWNER', expected: item.owner, actual: declaredAliasOwner });
+  }
+}
+
 const evidence = Object.entries(manifest.evidence ?? {}).flatMap(([owner, items]) =>
   items.map(item => ({ owner, ...item })),
 );
