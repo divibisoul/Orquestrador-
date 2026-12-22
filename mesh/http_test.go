@@ -113,6 +113,16 @@ func TestHTTPGatewayExecutesRealNeuralCapability(t *testing.T) {
 	if got.Payload["status"] != "ok" {
 		t.Fatalf("expected successful execution, got %#v", got.Payload["status"])
 	}
+	responseEnvelope := protocol.MeshEnvelope{
+		Version: protocol.SoulMeshVersion, ContractVersion: got.ContractVersion,
+		MessageID: got.ID, CorrelationID: got.CorrelationID,
+		Source: got.Source, Target: got.Target, Timestamp: got.Timestamp,
+		Nonce: got.Nonce, Type: "TASK_RESULT", HMAC: got.HMAC,
+		Payload: map[string]any{"capability": got.Capability, "payload": got.Payload},
+	}
+	if err := protocol.VerifyHMAC(responseEnvelope, peerSecret, time.Now()); err != nil {
+		t.Fatalf("sensitive response must be signed with the authenticated peer key: %v", err)
+	}
 }
 func TestHTTPGatewayPreservesTraceIdentity(t *testing.T) {
 	h := newTestGateway(t)
