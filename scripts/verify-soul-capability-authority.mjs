@@ -27,6 +27,17 @@ for (const item of manifest.aliases ?? []) {
   if (declaredAliasOwner && declaredAliasOwner !== item.owner) {
     failures.push({ id: item.alias, reason: 'ALIAS_HAS_CONFLICTING_CANONICAL_OWNER', expected: item.owner, actual: declaredAliasOwner });
   }
+  if (item.adapterEvidence) {
+    const adapter = item.adapterEvidence;
+    const rawUrl = 'https://raw.githubusercontent.com/' + adapter.repository + '/' + (adapter.ref ?? 'main') + '/' + adapter.path;
+    try {
+      const response = await fetch(rawUrl);
+      const source = response.ok ? await response.text() : '';
+      if (!source.includes(item.alias)) failures.push({ id: item.alias, reason: 'ALIAS_ADAPTER_EVIDENCE_MISSING', rawUrl });
+    } catch (error) {
+      failures.push({ id: item.alias, reason: 'ALIAS_ADAPTER_EVIDENCE_UNREADABLE', rawUrl, error: error instanceof Error ? error.message : String(error) });
+    }
+  }
 }
 
 const evidence = Object.entries(manifest.evidence ?? {}).flatMap(([owner, items]) =>
