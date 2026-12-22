@@ -51,7 +51,7 @@ func (g *EnhancedFederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		writeMeshJSON(w, http.StatusBadRequest, gatewayError(envelope, err.Error()))
 		return
 	}
-	if err := g.base.base.authenticateWire(wire, r, envelope); err != nil {
+	if _, err := g.base.base.authenticateWire(wire, r, envelope); err != nil {
 		g.base.base.respond(w, http.StatusUnauthorized, envelope, "ERROR", map[string]any{"error": "mesh authentication failed"})
 		return
 	}
@@ -84,6 +84,14 @@ func (g *EnhancedFederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Requ
 		capability = strings.TrimSpace(capability)
 		if capability == "" {
 			g.base.base.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "task capability is required", "index": i})
+			return
+		}
+		if requiresPeerIdentity(capability) {
+			g.base.base.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{
+				"error":      "sensitive nested capability requires explicit delegated authority",
+				"capability": capability,
+				"index":      i,
+			})
 			return
 		}
 		id, _ := m["id"].(string)

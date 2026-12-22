@@ -55,11 +55,24 @@ func TestRegisterTrinityOperationPersistsEveryStageToHortaSink(t *testing.T) {
 	}
 	env := map[string]any{"schema_version": "1.0.0"}
 	raw, _ := json.Marshal(env)
-	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
-		"rgo_envelope_json": string(raw),
-	})
+	metadata := verifiedAuthorityMetadata(t, "N07", "N07", "rgo.trinity.process@1.0.0", "rgo-trinity-correlation")
+	metadata["rgo_envelope_json"] = string(raw)
+	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, metadata)
 	if err != nil || result.Status != "ok" || sink.calls != 1 {
 		t.Fatalf("unexpected result: %#v err=%v calls=%d", result, err, sink.calls)
+	}
+}
+
+func TestRegisterTrinityOperationRejectsUnverifiedAuthority(t *testing.T) {
+	e := newTestEngine(t)
+	if err := RegisterTrinityOperation(e, fakeTrinitySource{}, &fakeHortaSink{}); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
+		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
+	})
+	if err == nil || err.Error() != "RGO_PEER_AUTHORITY_NOT_VERIFIED" {
+		t.Fatalf("expected authority boundary rejection, got %v", err)
 	}
 }
 
@@ -80,9 +93,9 @@ func TestRegisterTrinityOperationBlocksUnvalidatedResult(t *testing.T) {
 	if err := RegisterTrinityOperation(e, inconclusiveTrinitySource{}, sink); err != nil {
 		t.Fatal(err)
 	}
-	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
-		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
-	})
+	metadata := verifiedAuthorityMetadata(t, "N07", "N07", "rgo.trinity.process@1.0.0", "rgo-trinity-block-correlation")
+	metadata["rgo_envelope_json"] = `{"schema_version":"1.0.0"}`
+	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, metadata)
 	if err == nil || result.Status != "blocked" {
 		t.Fatalf("expected blocked unvalidated result: %#v err=%v", result, err)
 	}

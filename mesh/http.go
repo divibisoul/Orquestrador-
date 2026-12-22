@@ -18,9 +18,13 @@ import (
 )
 
 type HTTPGateway struct {
-	Engine                    *orchestrator.Engine
-	Secret                    string
-	AllowUnauthenticatedLocal bool
+	Engine                          *orchestrator.Engine
+	Secret                          string
+	AllowUnauthenticatedLocal       bool
+	PeerIdentityVerifier            PeerIdentityVerifier
+	PeerIdentityConfigError         string
+	AuthorityAttestationSecret      string
+	AuthorityAttestationConfigError string
 }
 type canonicalWireEnvelope struct {
 	Protocol        string            `json:"protocol"`
@@ -48,7 +52,23 @@ var seenHeaderNonces = map[string]int64{}
 const headerNonceReplayWindowMs = int64(120000)
 
 func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
-	return &HTTPGateway{Engine: engine, Secret: strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")), AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true")}
+	verifier, verifierErr := NewHMACPeerIdentityVerifierFromEnv()
+	attestationSecret := strings.TrimSpace(os.Getenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET"))
+	gateway := &HTTPGateway{
+		Engine:                     engine,
+		Secret:                     strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
+		AllowUnauthenticatedLocal:  strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
+		PeerIdentityVerifier:       verifier,
+		AuthorityAttestationSecret: attestationSecret,
+	}
+	if verifierErr != nil {
+		// Do not expose configuration values or secrets; sensitive capabilities fail closed.
+		gateway.PeerIdentityConfigError = "invalid peer identity configuration"
+	}
+	if len(attestationSecret) < 32 {
+		gateway.AuthorityAttestationConfigError = "authority attestation is not configured"
+	}
+	return gateway
 }
 func (g *HTTPGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) { g.Handler(w, r) }
 func (g *HTTPGateway) authenticated(envelope protocol.MeshEnvelope) error {
@@ -82,6 +102,8 @@ func canonicalKind(w canonicalWireEnvelope) string {
 		return "response"
 	case "ERROR":
 		return "error"
+	case "EVENT":
+		return "event"
 	default:
 		return ""
 	}
@@ -116,6 +138,8 @@ func canonicalType(w canonicalWireEnvelope) string {
 		return "TASK_RESULT"
 	case "error":
 		return "ERROR"
+	case "event":
+		return "EVENT"
 	default:
 		return ""
 	}
@@ -193,16 +217,55 @@ func verifyN01HeaderHMAC(w canonicalWireEnvelope, r *http.Request, secret string
 	}
 	return nil
 }
-func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request, envelope protocol.MeshEnvelope) error {
+func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error) {
+	if requiresPeerIdentity(canonicalCapability(w)) {
+		if g.PeerIdentityConfigError != "" {
+			return AuthenticatedPeer{}, errors.New("peer identity configuration is invalid")
+		}
+		if g.PeerIdentityVerifier == nil {
+			return AuthenticatedPeer{}, errors.New("peer identity verifier is not configured")
+		}
+		if g.AuthorityAttestationConfigError != "" {
+			return AuthenticatedPeer{}, errors.New("authority attestation is not configured")
+		}
+		nonce := strings.TrimSpace(r.Header.Get("x-soul-mesh-nonce"))
+		signature := strings.TrimSpace(r.Header.Get("x-soul-mesh-hmac"))
+		if nonce == "" || signature == "" || (w.Nonce != "" && w.Nonce != nonce) {
+			return AuthenticatedPeer{}, errors.New("per-peer Mesh header credentials are required")
+		}
+		unsigned, err := canonicalN01Bytes(w, nonce)
+		if err != nil {
+			return AuthenticatedPeer{}, err
+		}
+		proof := PeerIdentityProof{
+			Source: w.Source, Target: w.Target, Capability: canonicalCapability(w),
+			SignedPayload: unsigned, Signature: signature, Nonce: nonce, Timestamp: w.Timestamp,
+		}
+		peer, err := g.PeerIdentityVerifier.Verify(proof)
+		if err != nil {
+			return AuthenticatedPeer{}, err
+		}
+		if !acceptHeaderNonce(w.Source, nonce, time.Now()) {
+			return AuthenticatedPeer{}, errors.New("Mesh replay detected")
+		}
+		if strings.TrimSpace(peer.ResponseSigningSecret) == "" {
+			return AuthenticatedPeer{}, errors.New("peer response signer is not configured")
+		}
+		return peer, nil
+	}
 	if g.Secret == "" {
-		return g.authenticated(envelope)
+		return AuthenticatedPeer{}, g.authenticated(envelope)
 	}
 	if r.Header.Get("x-soul-mesh-hmac") != "" || r.Header.Get("x-soul-mesh-nonce") != "" {
-		return verifyN01HeaderHMAC(w, r, g.Secret)
+		return AuthenticatedPeer{}, verifyN01HeaderHMAC(w, r, g.Secret)
 	}
-	return g.authenticated(envelope)
+	return AuthenticatedPeer{}, g.authenticated(envelope)
 }
 func (g *HTTPGateway) respond(w http.ResponseWriter, status int, in protocol.MeshEnvelope, typ string, payload map[string]any) {
+	g.respondWithSecret(w, status, in, typ, payload, g.Secret)
+}
+
+func (g *HTTPGateway) respondWithSecret(w http.ResponseWriter, status int, in protocol.MeshEnvelope, typ string, payload map[string]any, secret string) {
 	kind := "response"
 	if typ == "ERROR" {
 		kind = "error"
@@ -216,9 +279,9 @@ func (g *HTTPGateway) respond(w http.ResponseWriter, status int, in protocol.Mes
 	messageID := protocol.NewTraceID()
 	timestamp := time.Now().UnixMilli()
 	response := map[string]any{"protocol": "soul-mesh/1", "contractVersion": protocol.SoulMeshContractVersion, "id": messageID, "correlationId": in.CorrelationID, "source": "N07", "target": in.Source, "kind": kind, "capability": capability, "payload": payload, "timestamp": timestamp}
-	if g.Secret != "" {
+	if strings.TrimSpace(secret) != "" {
 		legacy := protocol.MeshEnvelope{Version: protocol.SoulMeshVersion, ContractVersion: protocol.SoulMeshContractVersion, MessageID: messageID, Source: "N07", Target: in.Source, Timestamp: timestamp, Nonce: protocol.NewTraceID(), CorrelationID: in.CorrelationID, Type: typ, Payload: map[string]any{"capability": capability, "payload": payload}}
-		if err := protocol.SignHMAC(&legacy, g.Secret); err != nil {
+		if err := protocol.SignHMAC(&legacy, strings.TrimSpace(secret)); err != nil {
 			writeMeshJSON(w, http.StatusInternalServerError, map[string]any{"error": "response signing failed"})
 			return
 		}
@@ -252,25 +315,37 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		writeMeshJSON(w, http.StatusBadRequest, gatewayError(envelope, err.Error()))
 		return
 	}
-	if err := g.authenticateWire(wire, r, envelope); err != nil {
+	authenticatedPeer, authErr := g.authenticateWire(wire, r, envelope)
+	if authErr != nil {
 		g.respond(w, http.StatusUnauthorized, envelope, "ERROR", map[string]any{"error": "mesh authentication failed"})
 		return
 	}
+	respond := func(status int, typ string, payload map[string]any) {
+		if authenticatedPeer.ID != "" {
+			g.respondWithSecret(w, status, envelope, typ, payload, authenticatedPeer.ResponseSigningSecret)
+			return
+		}
+		g.respond(w, status, envelope, typ, payload)
+	}
+	if authenticatedPeer.ID != "" && authenticatedPeer.ID != envelope.Source {
+		respond(http.StatusForbidden, "ERROR", map[string]any{"error": "peer identity does not match envelope source"})
+		return
+	}
 	if envelope.Target != "N07" && envelope.Target != "BROADCAST" {
-		g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "target is not N07"})
+		respond(http.StatusBadRequest, "ERROR", map[string]any{"error": "target is not N07"})
 		return
 	}
 	capability := canonicalCapability(wire)
 	if capability == "" {
-		g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "capability is required"})
+		respond(http.StatusBadRequest, "ERROR", map[string]any{"error": "capability is required"})
 		return
 	}
 	if canonicalKind(wire) == "request" && (wire.Type == "PING" || capability == "mesh.ping") {
-		g.respond(w, http.StatusOK, envelope, "TASK_RESULT", map[string]any{"ok": true, "nucleus": "N07", "contractVersion": protocol.SoulMeshContractVersion})
+		respond(http.StatusOK, "TASK_RESULT", map[string]any{"ok": true, "nucleus": "N07", "contractVersion": protocol.SoulMeshContractVersion})
 		return
 	}
 	if canonicalKind(wire) == "request" && capability == "mesh.describe" {
-		g.respond(w, http.StatusOK, envelope, "TASK_RESULT", map[string]any{"nucleus": "N07", "operations": g.Engine.Operations(), "transports": []string{"LOOPBACK_HTTP", "HTTP"}})
+		respond(http.StatusOK, "TASK_RESULT", map[string]any{"nucleus": "N07", "operations": g.Engine.Operations(), "transports": []string{"LOOPBACK_HTTP", "HTTP"}})
 		return
 	}
 	var values []float64
@@ -283,7 +358,7 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		// Mantemos ambos os contratos sem criar um segundo transporte.
 		raw, err := json.Marshal(envelope.NestedPayload())
 		if err != nil {
-			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "invalid SARA payload"})
+			respond(http.StatusBadRequest, "ERROR", map[string]any{"error": "invalid SARA payload"})
 			return
 		}
 		metadata["sara_payload_json"] = string(raw)
@@ -297,14 +372,14 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		}
 	} else if structuredMeshCapability(capability) {
 		if err := copyStructuredCapabilityMetadata(metadata, capability, envelope.NestedPayload()); err != nil {
-			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": err.Error()})
+			respond(http.StatusBadRequest, "ERROR", map[string]any{"error": err.Error()})
 			return
 		}
 		if strings.HasPrefix(capability, "mesh.supergpu.execute") {
 			var err error
 			values, err = payloadValues(envelope.NestedPayload())
 			if err != nil {
-				g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": err.Error()})
+				respond(http.StatusBadRequest, "ERROR", map[string]any{"error": err.Error()})
 				return
 			}
 		} else {
@@ -314,7 +389,7 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		var err error
 		values, err = payloadValues(envelope.NestedPayload())
 		if err != nil {
-			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": err.Error()})
+			respond(http.StatusBadRequest, "ERROR", map[string]any{"error": err.Error()})
 			return
 		}
 	}
@@ -322,6 +397,33 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	metadata["mesh_transport"] = "HTTP"
 	metadata["mesh_source"] = envelope.Source
 	metadata["mesh_target"] = envelope.Target
+	metadata["mesh_kind"] = canonicalKind(wire)
+	metadata["correlation_id"] = envelope.CorrelationID
+	if authenticatedPeer.ID != "" {
+		attestation := protocol.PeerAuthorityAttestation{
+			Source:           authenticatedPeer.ID,
+			Target:           authenticatedPeer.Target,
+			Capability:       authenticatedPeer.Capability,
+			AuthorizationRef: authenticatedPeer.AuthorizationRef,
+			Method:           authenticatedPeer.Method,
+			CorrelationID:    envelope.CorrelationID,
+			Timestamp:        envelope.Timestamp,
+			Nonce:            envelope.Nonce,
+		}
+		signature, err := protocol.SignPeerAuthorityAttestation(attestation, g.AuthorityAttestationSecret)
+		if err != nil {
+			respond(http.StatusServiceUnavailable, "ERROR", map[string]any{"error": "peer authority attestation unavailable"})
+			return
+		}
+		metadata["authenticated_source"] = authenticatedPeer.ID
+		metadata["authenticated_target"] = authenticatedPeer.Target
+		metadata["authorized_capability"] = authenticatedPeer.Capability
+		metadata["authorization_ref"] = authenticatedPeer.AuthorizationRef
+		metadata["peer_identity_method"] = authenticatedPeer.Method
+		metadata["mesh_timestamp"] = fmt.Sprintf("%d", envelope.Timestamp)
+		metadata["mesh_nonce"] = envelope.Nonce
+		metadata["peer_authority_attestation"] = signature
+	}
 	traceID := envelope.CorrelationID
 	if envelope.Metadata != nil && strings.TrimSpace(envelope.Metadata["trace_id"]) != "" {
 		traceID = envelope.Metadata["trace_id"]
@@ -340,13 +442,14 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	if result.Error != "" {
 		payload["error"] = result.Error
 	}
-	g.respond(w, status, envelope, "TASK_RESULT", payload)
+	respond(status, "TASK_RESULT", payload)
 }
 func structuredMeshCapability(capability string) bool {
 	capability = strings.TrimSpace(capability)
 	return strings.HasPrefix(capability, "cooperation.") ||
 		strings.HasPrefix(capability, "mesh.supergpu.") ||
-		strings.HasPrefix(capability, "superagi.fabric.")
+		strings.HasPrefix(capability, "superagi.fabric.") ||
+		strings.HasPrefix(capability, "rgo.")
 }
 
 func copyStructuredCapabilityMetadata(metadata map[string]string, capability string, payload map[string]any) error {
@@ -362,6 +465,14 @@ func copyStructuredCapabilityMetadata(metadata map[string]string, capability str
 	}
 	if payload == nil {
 		payload = map[string]any{}
+	}
+	if strings.HasPrefix(capability, "rgo.") {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return fmt.Errorf("RGO envelope encode: %w", err)
+		}
+		metadata["rgo_envelope_json"] = string(encoded)
+		return nil
 	}
 	switch capability {
 	case "mesh.supergpu.execute@1.0.0", "mesh.supergpu.execute":

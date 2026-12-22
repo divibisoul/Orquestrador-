@@ -28,6 +28,9 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 		return errors.New("RGO Trinity source is required")
 	}
 	return e.Register("rgo.trinity.process@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+		if err := requireVerifiedMeshAuthority(message); err != nil {
+			return protocol.Result{}, err
+		}
 		raw := strings.TrimSpace(message.Metadata["rgo_envelope_json"])
 		if raw == "" {
 			return protocol.Result{}, errors.New("metadata.rgo_envelope_json is required")
