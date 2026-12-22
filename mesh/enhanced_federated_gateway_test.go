@@ -91,4 +91,3 @@ func TestEnhancedFederatedGatewayBlocksSensitiveNestedCapability(t *testing.T) {
 		t.Fatalf("sensitive nested capability must require explicit delegation: status=%d body=%s", response.Code, response.Body.String())
 	}
 }
-
