@@ -30,7 +30,8 @@ jobs:
           set -euo pipefail
           files="$(gofmt -l mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go)"
           if [ -n "$files" ]; then
-            printf 'Files requiring gofmt:\\n%s\\n' "$files"
+            echo "Files requiring gofmt:"
+            echo "$files"
             gofmt -d mesh/http.go mesh/http_test.go rgo/register.go rgo/register_test.go
             exit 1
           fi
