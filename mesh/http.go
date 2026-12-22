@@ -82,6 +82,8 @@ func canonicalKind(w canonicalWireEnvelope) string {
 		return "response"
 	case "ERROR":
 		return "error"
+	case "EVENT":
+		return "event"
 	default:
 		return ""
 	}
@@ -116,6 +118,8 @@ func canonicalType(w canonicalWireEnvelope) string {
 		return "TASK_RESULT"
 	case "error":
 		return "ERROR"
+	case "event":
+		return "EVENT"
 	default:
 		return ""
 	}
@@ -322,6 +326,7 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	metadata["mesh_transport"] = "HTTP"
 	metadata["mesh_source"] = envelope.Source
 	metadata["mesh_target"] = envelope.Target
+	metadata["mesh_kind"] = canonicalKind(wire)
 	traceID := envelope.CorrelationID
 	if envelope.Metadata != nil && strings.TrimSpace(envelope.Metadata["trace_id"]) != "" {
 		traceID = envelope.Metadata["trace_id"]
@@ -346,7 +351,8 @@ func structuredMeshCapability(capability string) bool {
 	capability = strings.TrimSpace(capability)
 	return strings.HasPrefix(capability, "cooperation.") ||
 		strings.HasPrefix(capability, "mesh.supergpu.") ||
-		strings.HasPrefix(capability, "superagi.fabric.")
+		strings.HasPrefix(capability, "superagi.fabric.") ||
+		strings.HasPrefix(capability, "rgo.")
 }
 
 func copyStructuredCapabilityMetadata(metadata map[string]string, capability string, payload map[string]any) error {
@@ -362,6 +368,14 @@ func copyStructuredCapabilityMetadata(metadata map[string]string, capability str
 	}
 	if payload == nil {
 		payload = map[string]any{}
+	}
+	if strings.HasPrefix(capability, "rgo.") {
+		encoded, err := json.Marshal(payload)
+		if err != nil {
+			return fmt.Errorf("RGO envelope encode: %w", err)
+		}
+		metadata["rgo_envelope_json"] = string(encoded)
+		return nil
 	}
 	switch capability {
 	case "mesh.supergpu.execute@1.0.0", "mesh.supergpu.execute":
