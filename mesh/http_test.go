@@ -296,11 +296,14 @@ func signWireForPeer(t *testing.T, wire map[string]any, secret string) {
 
 func TestHTTPGatewayBlocksRGOWithoutPeerIdentityVerifier(t *testing.T) {
 	h := newTestGateway(t)
+	sharedSecret := "legacy-shared-mesh-secret-with-more-than-32-bytes"
+	h.Secret = sharedSecret
 	wire := canonicalRequest("event", "rgo.finding.ingest", "trace-rgo-no-peer", nil)
 	delete(wire, "type")
 	wire["source"] = "N02"
 	wire["target"] = "N07"
 	wire["payload"] = map[string]any{"finding_id": "RGO-FINDING-002"}
+	signWireForPeer(t, wire, sharedSecret)
 	got, code := postWire(t, h, wire)
 	if code != http.StatusUnauthorized || got.Kind != "error" {
 		t.Fatalf("RGO must fail closed without peer identity verifier: code=%d envelope=%+v", code, got)
