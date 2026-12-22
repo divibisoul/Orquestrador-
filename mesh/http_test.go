@@ -101,8 +101,18 @@ func TestHTTPGatewayPingAndDescribe(t *testing.T) {
 }
 func TestHTTPGatewayExecutesRealNeuralCapability(t *testing.T) {
 	h := newTestGateway(t)
+	t.Setenv("N07_MESH_ALLOW_UNAUTH_LOCAL", "false")
+	h.Secret = testSecret
 	wire := canonicalRequest("request", "neural.forward", "trace-neural", []float64{1, 2, 3, 4, 5, 6, 7, 8})
-	got, code := postWire(t, h, wire)
+	raw := canonicalWireEnvelope{Protocol: wire["protocol"].(string), ContractVersion: wire["contractVersion"].(string), ID: wire["id"].(string), CorrelationID: wire["correlationId"].(string), Source: wire["source"].(string), Target: wire["target"].(string), Kind: wire["kind"].(string), Capability: wire["capability"].(string), Payload: wire["payload"].(map[string]any), Timestamp: wire["timestamp"].(int64), Nonce: wire["nonce"].(string)}
+	canonical, err := canonicalN01Bytes(raw, raw.Nonce)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mac := hmac.New(sha256.New, []byte(testSecret))
+	_, _ = mac.Write(canonical)
+	headers := map[string]string{"x-soul-mesh-nonce": raw.Nonce, "x-soul-mesh-hmac": hex.EncodeToString(mac.Sum(nil))}
+	got, code := postWireWithHeaders(t, h, wire, headers)
 	if code != http.StatusOK || got.CorrelationID != "trace-neural" || got.Kind != "response" {
 		t.Fatalf("unexpected neural response: code=%d envelope=%+v", code, got)
 	}
@@ -120,8 +130,8 @@ func TestHTTPGatewayExecutesRealNeuralCapability(t *testing.T) {
 		Nonce: got.Nonce, Type: "TASK_RESULT", HMAC: got.HMAC,
 		Payload: map[string]any{"capability": got.Capability, "payload": got.Payload},
 	}
-	if err := protocol.VerifyHMAC(responseEnvelope, peerSecret, time.Now()); err != nil {
-		t.Fatalf("sensitive response must be signed with the authenticated peer key: %v", err)
+	if err := protocol.VerifyHMAC(responseEnvelope, testSecret, time.Now()); err != nil {
+		t.Fatalf("authenticated response must be signed with the configured request key: %v", err)
 	}
 }
 func TestHTTPGatewayPreservesTraceIdentity(t *testing.T) {
