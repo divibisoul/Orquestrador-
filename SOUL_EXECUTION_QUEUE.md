@@ -36,4 +36,7 @@ A failed subtask produces a correction and a new validation cycle; it never rese
 - N07 Go HMAC conformance against N01..N06 passed: N01 #51184734562; N02 #51184695014; N03 #51182683458; N04 #51184278836; N05 #51180251597; N06 #51182987803.
 - N07 versioned-local-capability regression tests and actual runtime build passed inside N06 Soul Mesh CI #51182987874. The same run verified N06→N07 authenticated neural.forward.
 - All Gate 9 evidence is from isolated PR candidate branches. No PR was merged, main was not modified, and no staging or deployment is claimed. Gate 10 still requires six peers reachable simultaneously in real staging.
+- Gate 10 implementation is prepared on the N07 candidate branch: `TestN07AllSixPeersReachableConcurrently` launches authenticated `mesh.health` calls to N01..N06 behind a shared start barrier and checks overlapping execution, contract 1.1.0, online status, and HMAC-verified responses.
+- The Gate 10 integration test compiled successfully against the pinned N07 candidate in N06 Soul Mesh CI run #51187506126. The N07 commissioning workflow exposes a manual `run_six_peer_staging` input and fails closed unless `SOUL_MESH_HMAC_SECRET` and all six `SOUL_MESH_N01_URL`..`SOUL_MESH_N06_URL` values are configured.
+- Gate 10 is still PENDING ENVIRONMENT: no simultaneous real-staging execution has been performed or claimed. Completion requires a maintainer to configure the six staging endpoints and shared HMAC secret, then dispatch the six-peer staging job.
 - Structural completion is distinct from online completion.
