@@ -21,9 +21,9 @@ type PeerCredential struct {
 }
 
 type AuthenticatedPeer struct {
-	ID               string
-	Target           string
-	Capability       string
+	ID                    string
+	Target                string
+	Capability            string
 	AuthorizationRef      string
 	Method                string
 	ResponseSigningSecret string
