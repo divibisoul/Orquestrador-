@@ -237,9 +237,6 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 		if err != nil {
 			return AuthenticatedPeer{}, err
 		}
-		if !acceptHeaderNonce(w.Source, nonce, time.Now()) {
-			return AuthenticatedPeer{}, errors.New("Mesh replay detected")
-		}
 		proof := PeerIdentityProof{
 			Source: w.Source, Target: w.Target, Capability: canonicalCapability(w),
 			SignedPayload: unsigned, Signature: signature, Nonce: nonce, Timestamp: w.Timestamp,
@@ -247,6 +244,9 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 		peer, err := g.PeerIdentityVerifier.Verify(proof)
 		if err != nil {
 			return AuthenticatedPeer{}, err
+		}
+		if !acceptHeaderNonce(w.Source, nonce, time.Now()) {
+			return AuthenticatedPeer{}, errors.New("Mesh replay detected")
 		}
 		if strings.TrimSpace(peer.ResponseSigningSecret) == "" {
 			return AuthenticatedPeer{}, errors.New("peer response signer is not configured")
