@@ -18,12 +18,12 @@ import (
 )
 
 type HTTPGateway struct {
-	Engine                    *orchestrator.Engine
-	Secret                    string
-	AllowUnauthenticatedLocal bool
-	PeerIdentityVerifier           PeerIdentityVerifier
-	PeerIdentityConfigError        string
-	AuthorityAttestationSecret     string
+	Engine                          *orchestrator.Engine
+	Secret                          string
+	AllowUnauthenticatedLocal       bool
+	PeerIdentityVerifier            PeerIdentityVerifier
+	PeerIdentityConfigError         string
+	AuthorityAttestationSecret      string
 	AuthorityAttestationConfigError string
 }
 type canonicalWireEnvelope struct {
@@ -55,10 +55,10 @@ func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 	verifier, verifierErr := NewHMACPeerIdentityVerifierFromEnv()
 	attestationSecret := strings.TrimSpace(os.Getenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET"))
 	gateway := &HTTPGateway{
-		Engine:                          engine,
-		Secret:                          strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
-		AllowUnauthenticatedLocal:       strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
-		PeerIdentityVerifier:            verifier,
+		Engine:                     engine,
+		Secret:                     strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
+		AllowUnauthenticatedLocal:  strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
+		PeerIdentityVerifier:       verifier,
 		AuthorityAttestationSecret: attestationSecret,
 	}
 	if verifierErr != nil {
