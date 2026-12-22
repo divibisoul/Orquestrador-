@@ -335,14 +335,14 @@ func TestHMACPeerIdentityVerifierBindsSourceTargetAndCapability(t *testing.T) {
 	if err := json.Unmarshal(raw, &canonical); err != nil {
 		t.Fatal(err)
 	}
-	verified, err := verifier.Verify(canonical, normalizedMeshEnvelope(canonical))
+	verified, err := verifier.Verify(canonical.Source, canonical.Target, canonicalCapability(canonical), normalizedMeshEnvelope(canonical))
 	if err != nil || verified.ID != "N02" {
 		t.Fatalf("expected N02 identity verification, got %+v err=%v", verified, err)
 	}
 
 	spoofed := canonical
 	spoofed.Source = "N05"
-	if _, err := verifier.Verify(spoofed, normalizedMeshEnvelope(spoofed)); err == nil {
+	if _, err := verifier.Verify(spoofed.Source, spoofed.Target, canonicalCapability(spoofed), normalizedMeshEnvelope(spoofed)); err == nil {
 		t.Fatal("source spoofing must fail because N05 has a different peer key")
 	}
 
@@ -352,7 +352,7 @@ func TestHMACPeerIdentityVerifierBindsSourceTargetAndCapability(t *testing.T) {
 	if err := protocol.SignHMAC(&unauthorizedEnvelope, secretN02); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := verifier.Verify(unauthorized, unauthorizedEnvelope); err == nil {
+	if _, err := verifier.Verify(unauthorized.Source, unauthorized.Target, canonicalCapability(unauthorized), unauthorizedEnvelope); err == nil {
 		t.Fatal("capability outside peer allowlist must be rejected")
 	}
 
@@ -362,7 +362,7 @@ func TestHMACPeerIdentityVerifierBindsSourceTargetAndCapability(t *testing.T) {
 	if err := protocol.SignHMAC(&wrongTargetEnvelope, secretN02); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := verifier.Verify(wrongTarget, wrongTargetEnvelope); err == nil {
+	if _, err := verifier.Verify(wrongTarget.Source, wrongTarget.Target, canonicalCapability(wrongTarget), wrongTargetEnvelope); err == nil {
 		t.Fatal("target outside peer allowlist must be rejected")
 	}
 }
