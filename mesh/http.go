@@ -244,7 +244,14 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 			Source: w.Source, Target: w.Target, Capability: canonicalCapability(w),
 			SignedPayload: unsigned, Signature: signature, Nonce: nonce, Timestamp: w.Timestamp,
 		}
-		return g.PeerIdentityVerifier.Verify(proof)
+		peer, err := g.PeerIdentityVerifier.Verify(proof)
+		if err != nil {
+			return AuthenticatedPeer{}, err
+		}
+		if strings.TrimSpace(peer.ResponseSigningSecret) == "" {
+			return AuthenticatedPeer{}, errors.New("peer response signer is not configured")
+		}
+		return peer, nil
 	}
 	if g.Secret == "" {
 		return AuthenticatedPeer{}, g.authenticated(envelope)
@@ -255,6 +262,10 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 	return AuthenticatedPeer{}, g.authenticated(envelope)
 }
 func (g *HTTPGateway) respond(w http.ResponseWriter, status int, in protocol.MeshEnvelope, typ string, payload map[string]any) {
+	g.respondWithSecret(w, status, in, typ, payload, g.Secret)
+}
+
+func (g *HTTPGateway) respondWithSecret(w http.ResponseWriter, status int, in protocol.MeshEnvelope, typ string, payload map[string]any, secret string) {
 	kind := "response"
 	if typ == "ERROR" {
 		kind = "error"
@@ -268,9 +279,9 @@ func (g *HTTPGateway) respond(w http.ResponseWriter, status int, in protocol.Mes
 	messageID := protocol.NewTraceID()
 	timestamp := time.Now().UnixMilli()
 	response := map[string]any{"protocol": "soul-mesh/1", "contractVersion": protocol.SoulMeshContractVersion, "id": messageID, "correlationId": in.CorrelationID, "source": "N07", "target": in.Source, "kind": kind, "capability": capability, "payload": payload, "timestamp": timestamp}
-	if g.Secret != "" {
+	if strings.TrimSpace(secret) != "" {
 		legacy := protocol.MeshEnvelope{Version: protocol.SoulMeshVersion, ContractVersion: protocol.SoulMeshContractVersion, MessageID: messageID, Source: "N07", Target: in.Source, Timestamp: timestamp, Nonce: protocol.NewTraceID(), CorrelationID: in.CorrelationID, Type: typ, Payload: map[string]any{"capability": capability, "payload": payload}}
-		if err := protocol.SignHMAC(&legacy, g.Secret); err != nil {
+		if err := protocol.SignHMAC(&legacy, strings.TrimSpace(secret)); err != nil {
 			writeMeshJSON(w, http.StatusInternalServerError, map[string]any{"error": "response signing failed"})
 			return
 		}
