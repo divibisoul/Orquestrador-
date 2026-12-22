@@ -1,13 +1,14 @@
 package mesh
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
 	"strings"
 	"time"
-
-	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
 // PeerCredential binds one Mesh source identity to a dedicated HMAC key and
@@ -27,8 +28,18 @@ type AuthenticatedPeer struct {
 	Method           string
 }
 
+type PeerIdentityProof struct {
+	Source        string
+	Target        string
+	Capability    string
+	SignedPayload []byte
+	Signature     string
+	Nonce         string
+	Timestamp     int64
+}
+
 type PeerIdentityVerifier interface {
-	Verify(source, target, capability string, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error)
+	Verify(proof PeerIdentityProof) (AuthenticatedPeer, error)
 }
 
 type HMACPeerIdentityVerifier struct {
@@ -72,24 +83,50 @@ func NewHMACPeerIdentityVerifierFromEnv() (*HMACPeerIdentityVerifier, error) {
 	return NewHMACPeerIdentityVerifier(peers)
 }
 
-func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, envelope protocol.MeshEnvelope) (AuthenticatedPeer, error) {
+func (v *HMACPeerIdentityVerifier) Verify(proof PeerIdentityProof) (AuthenticatedPeer, error) {
 	if v == nil {
 		return AuthenticatedPeer{}, errors.New("peer identity verifier is unavailable")
 	}
-	peerID := strings.TrimSpace(source)
-	target = strings.TrimSpace(target)
-	capability = strings.TrimSpace(capability)
-	if peerID == "" || strings.TrimSpace(envelope.Source) != peerID ||
-		strings.TrimSpace(envelope.Target) != target ||
-		!strings.EqualFold(strings.TrimSpace(envelope.Capability()), capability) {
-		return AuthenticatedPeer{}, errors.New("peer identity fields do not match signed envelope")
+	peerID := strings.TrimSpace(proof.Source)
+	target := strings.TrimSpace(proof.Target)
+	capability := strings.TrimSpace(proof.Capability)
+	if peerID == "" || target == "" || capability == "" ||
+		len(proof.SignedPayload) == 0 || strings.TrimSpace(proof.Nonce) == "" ||
+		proof.Timestamp <= 0 {
+		return AuthenticatedPeer{}, errors.New("peer identity proof is incomplete")
+	}
+	var signed struct {
+		Source      string `json:"source"`
+		Target      string `json:"target"`
+		Capability  string `json:"capability"`
+		Timestamp   int64  `json:"timestamp"`
+		Nonce       string `json:"nonce"`
+	}
+	if err := json.Unmarshal(proof.SignedPayload, &signed); err != nil ||
+		signed.Source != peerID || signed.Target != target ||
+		!strings.EqualFold(strings.TrimSpace(signed.Capability), capability) ||
+		signed.Timestamp != proof.Timestamp || signed.Nonce != proof.Nonce {
+		return AuthenticatedPeer{}, errors.New("peer identity fields do not match signed payload")
+	}
+	delta := time.Now().UnixMilli() - proof.Timestamp
+	if delta < 0 {
+		delta = -delta
+	}
+	if delta > 30000 {
+		return AuthenticatedPeer{}, errors.New("peer identity timestamp outside accepted clock skew")
 	}
 	credential, ok := v.peers[peerID]
 	if !ok {
 		return AuthenticatedPeer{}, errors.New("peer identity is not configured")
 	}
-	if err := protocol.VerifyHMAC(envelope, credential.HMACSecret, time.Now()); err != nil {
+	provided, err := hex.DecodeString(strings.TrimSpace(proof.Signature))
+	if err != nil || len(provided) != sha256.Size {
 		return AuthenticatedPeer{}, errors.New("peer identity signature is invalid")
+	}
+	mac := hmac.New(sha256.New, []byte(credential.HMACSecret))
+	_, _ = mac.Write(proof.SignedPayload)
+	if !hmac.Equal(mac.Sum(nil), provided) {
+		return AuthenticatedPeer{}, errors.New("peer identity signature mismatch")
 	}
 	if !containsFold(credential.AllowedTargets, target) {
 		return AuthenticatedPeer{}, errors.New("peer target is not authorized")
@@ -100,7 +137,7 @@ func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, env
 	return AuthenticatedPeer{
 		ID: peerID, Target: target, Capability: capability,
 		AuthorizationRef: strings.TrimSpace(credential.AuthorizationRef),
-		Method:           "PER_PEER_HMAC_SHA256",
+		Method: "PER_PEER_HMAC_SHA256",
 	}, nil
 }
 
