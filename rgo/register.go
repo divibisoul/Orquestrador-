@@ -19,6 +19,9 @@ func RegisterOperation(e *orchestrator.Engine, sink SaraSink) error {
 		return errors.New("orchestrator engine is required")
 	}
 	handler := func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+		if err := requireVerifiedMeshAuthority(message); err != nil {
+			return protocol.Result{}, err
+		}
 		raw := strings.TrimSpace(message.Metadata["rgo_envelope_json"])
 		if raw == "" {
 			return protocol.Result{}, errors.New("metadata.rgo_envelope_json is required")
