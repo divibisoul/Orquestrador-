@@ -322,10 +322,10 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	}
 	respond := func(status int, typ string, payload map[string]any) {
 		if authenticatedPeer.ID != "" {
-			g.respondWithSecret(w, status, typ, payload, authenticatedPeer.ResponseSigningSecret)
+			g.respondWithSecret(w, status, envelope, typ, payload, authenticatedPeer.ResponseSigningSecret)
 			return
 		}
-		respond(status, typ, payload)
+		g.respond(w, status, envelope, typ, payload)
 	}
 	if authenticatedPeer.ID != "" && authenticatedPeer.ID != envelope.Source {
 		respond(http.StatusForbidden, "ERROR", map[string]any{"error": "peer identity does not match envelope source"})
