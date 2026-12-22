@@ -77,6 +77,13 @@ func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, env
 		return AuthenticatedPeer{}, errors.New("peer identity verifier is unavailable")
 	}
 	peerID := strings.TrimSpace(source)
+	target = strings.TrimSpace(target)
+	capability = strings.TrimSpace(capability)
+	if peerID == "" || strings.TrimSpace(envelope.Source) != peerID ||
+		strings.TrimSpace(envelope.Target) != target ||
+		!strings.EqualFold(strings.TrimSpace(envelope.Capability()), capability) {
+		return AuthenticatedPeer{}, errors.New("peer identity fields do not match signed envelope")
+	}
 	credential, ok := v.peers[peerID]
 	if !ok {
 		return AuthenticatedPeer{}, errors.New("peer identity is not configured")
@@ -84,11 +91,9 @@ func (v *HMACPeerIdentityVerifier) Verify(source, target, capability string, env
 	if err := protocol.VerifyHMAC(envelope, credential.HMACSecret, time.Now()); err != nil {
 		return AuthenticatedPeer{}, errors.New("peer identity signature is invalid")
 	}
-	target = strings.TrimSpace(target)
 	if !containsFold(credential.AllowedTargets, target) {
 		return AuthenticatedPeer{}, errors.New("peer target is not authorized")
 	}
-	capability = strings.TrimSpace(capability)
 	if !containsFold(credential.AllowedCapabilities, capability) {
 		return AuthenticatedPeer{}, errors.New("peer capability is not authorized")
 	}
