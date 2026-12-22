@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"github.com/divibisoul/Orquestrador-/neural"
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 	"github.com/divibisoul/Orquestrador-/prefrontal"
@@ -202,6 +203,57 @@ func TestHTTPGatewayHonorsContextCancellation(t *testing.T) {
 	h.ServeHTTP(rec, req)
 	if rec.Code == http.StatusOK {
 		t.Fatal("cancelled request must not be reported as a successful request")
+	}
+}
+
+
+func TestCanonicalTypeAndKindPreserveEvent(t *testing.T) {
+	wire := canonicalWireEnvelope{Kind: "event"}
+	if got := canonicalType(wire); got != "EVENT" {
+		t.Fatalf("expected EVENT type, got %q", got)
+	}
+	wire = canonicalWireEnvelope{Type: "EVENT"}
+	if got := canonicalKind(wire); got != "event" {
+		t.Fatalf("expected event kind, got %q", got)
+	}
+}
+
+func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
+	h := newTestGateway(t)
+	err := h.Engine.Register("rgo.finding.ingest@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		raw := message.Metadata["rgo_envelope_json"]
+		if raw == "" {
+			return protocol.Result{}, errors.New("rgo envelope metadata missing")
+		}
+		var payload map[string]any
+		if err := json.Unmarshal([]byte(raw), &payload); err != nil {
+			return protocol.Result{}, err
+		}
+		findingID, _ := payload["finding_id"].(string)
+		return protocol.Result{Status: "ok", Metadata: map[string]string{
+			"finding_id": findingID,
+			"mesh_kind": message.Metadata["mesh_kind"],
+		}}, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	wire := canonicalRequest("event", "rgo.finding.ingest", "trace-rgo-event", nil)
+	wire["payload"] = map[string]any{
+		"finding_id": "RGO-FINDING-001",
+		"source": map[string]any{"system": "SOUL", "module": "N02", "version": "1.0.0"},
+		"failure": map[string]any{"title": "Evidence-backed test finding"},
+	}
+	got, code := postWire(t, h, wire)
+	if code != http.StatusOK || got.Kind != "response" || got.CorrelationID != "trace-rgo-event" {
+		t.Fatalf("unexpected RGO event response: code=%d envelope=%+v", code, got)
+	}
+	if got.Payload["status"] != "ok" {
+		t.Fatalf("expected successful RGO event dispatch, got %#v", got.Payload)
+	}
+	metadata, ok := got.Payload["metadata"].(map[string]any)
+	if !ok || metadata["finding_id"] != "RGO-FINDING-001" || metadata["mesh_kind"] != "event" {
+		t.Fatalf("RGO event metadata was not preserved: %#v", got.Payload["metadata"])
 	}
 }
 
