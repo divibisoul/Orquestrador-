@@ -218,7 +218,7 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 		if g.PeerIdentityVerifier == nil {
 			return AuthenticatedPeer{}, errors.New("peer identity verifier is not configured")
 		}
-		return g.PeerIdentityVerifier.Verify(w, envelope)
+		return g.PeerIdentityVerifier.Verify(w.Source, w.Target, canonicalCapability(w), envelope)
 	}
 	if g.Secret == "" {
 		return AuthenticatedPeer{}, g.authenticated(envelope)
