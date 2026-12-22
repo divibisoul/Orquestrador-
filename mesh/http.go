@@ -52,10 +52,10 @@ const headerNonceReplayWindowMs = int64(120000)
 func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 	verifier, verifierErr := NewHMACPeerIdentityVerifierFromEnv()
 	gateway := &HTTPGateway{
-		Engine: engine,
-		Secret: strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
+		Engine:                    engine,
+		Secret:                    strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
 		AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
-		PeerIdentityVerifier: verifier,
+		PeerIdentityVerifier:      verifier,
 	}
 	if verifierErr != nil {
 		// Do not expose configuration values or secrets; sensitive capabilities fail closed.
