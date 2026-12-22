@@ -6,6 +6,12 @@ concurrency:
 
 on:
   workflow_dispatch:
+    inputs:
+      confirm_publish:
+        description: "Explicitly authorize publishing this N07 image to GHCR"
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -13,8 +19,11 @@ permissions:
 
 jobs:
   publish:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.confirm_publish == true }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      image: ghcr.io/${{ github.repository_owner }}/soul-n07-orquestrador:sha-${{ github.sha }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -33,9 +42,11 @@ jobs:
           images: ghcr.io/${{ github.repository_owner }}/soul-n07-orquestrador
           tags: |
             type=sha
+            type=raw,value=sha-${{ github.sha }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
             type=ref,event=tag
       - name: Build and publish
+        id: build
         uses: docker/build-push-action@v6
         with:
           context: .
@@ -44,3 +55,64 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  smoke:
+    name: Smoke-test the exact published image
+    needs: publish
+    if: ${{ needs.publish.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: ${{ needs.publish.outputs.image }}
+      N07_APP_TOKEN: release-smoke-ephemeral-token
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR for exact image pull
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull and start exact published image
+        run: |
+          set -euo pipefail
+          docker pull "$IMAGE"
+          docker run -d --rm --name n07-release-smoke \
+            -p 18082:8080 \
+            -e N07_APP_TOKEN="$N07_APP_TOKEN" \
+            -e N07_HTTP_ADDR=:8080 \
+            "$IMAGE"
+
+      - name: Verify release health and authenticated native execution
+        run: |
+          set -euo pipefail
+          ready=false
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:18082/health >/tmp/n07-release-health.json; then
+              ready=true
+              break
+            fi
+            sleep 2
+          done
+          if [[ "$ready" != true ]]; then
+            docker logs n07-release-smoke || true
+            echo "PUBLISHED_IMAGE_HEALTH_FAILED"
+            exit 1
+          fi
+          test -s /tmp/n07-release-health.json
+          response=$(curl --fail --silent \
+            -H "Authorization: Bearer $N07_APP_TOKEN" \
+            -H 'Content-Type: application/json' \
+            -X POST http://127.0.0.1:18082/execute \
+            -d '{"operation":"neural.forward@1.0.0","payload":[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8],"metadata":{"source":"published-image-smoke"}}')
+          printf '%s' "$response" | jq -e 'type == "object"' >/dev/null
+          echo "N07_PUBLISHED_IMAGE_RELEASE_SMOKE_PASS"
+
+      - name: Stop published image and emit diagnostics
+        if: always()
+        run: |
+          docker logs n07-release-smoke || true
+          docker stop n07-release-smoke || true

@@ -269,6 +269,10 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		g.respond(w, http.StatusOK, envelope, "TASK_RESULT", map[string]any{"ok": true, "nucleus": "N07", "contractVersion": protocol.SoulMeshContractVersion})
 		return
 	}
+	if canonicalKind(wire) == "request" && capability == "mesh.health" {
+		g.respond(w, http.StatusOK, envelope, "TASK_RESULT", map[string]any{"ok": true, "nucleus": "N07", "status": "online", "checkedAt": time.Now().UnixMilli(), "contractVersion": protocol.SoulMeshContractVersion})
+		return
+	}
 	if canonicalKind(wire) == "request" && capability == "mesh.describe" {
 		g.respond(w, http.StatusOK, envelope, "TASK_RESULT", map[string]any{"nucleus": "N07", "operations": g.Engine.Operations(), "transports": []string{"LOOPBACK_HTTP", "HTTP"}})
 		return

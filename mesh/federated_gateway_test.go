@@ -27,6 +27,26 @@ func TestCapabilityInDescriptionRequiresExecutableCapabilities(t *testing.T) {
 	}
 }
 
+func TestHasLocalOperationMatchesVersionedCapabilities(t *testing.T) {
+	operations := []string{"mesh.ping", "mesh.describe", "neural.forward@1.0.0"}
+	cases := []struct {
+		capability string
+		want       bool
+	}{
+		{"neural.forward@1.0.0", true},
+		{"neural.forward", true},
+		{"neural.forward@2.0.0", false},
+		{"mesh.ping", true},
+		{"mesh.health", false},
+		{"", false},
+	}
+	for _, tc := range cases {
+		if got := hasLocalOperation(operations, tc.capability); got != tc.want {
+			t.Fatalf("hasLocalOperation(%q) = %v, want %v", tc.capability, got, tc.want)
+		}
+	}
+}
+
 func TestIOReadLimitedRejectsOversizePayload(t *testing.T) {
 	if _, err := ioReadLimited(strings.NewReader("12345"), 4); err == nil {
 		t.Fatal("expected oversized payload to be rejected")

@@ -6,6 +6,17 @@ concurrency:
 
 on:
   workflow_dispatch:
+    inputs:
+      run_credentialed_staging:
+        description: "Run credentialed N07 staging commissioning"
+        required: false
+        type: boolean
+        default: false
+      run_six_peer_staging:
+        description: "Run Gate 10: all six peers concurrently with signed health"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +48,10 @@ jobs:
       - name: Go build
         run: go build ./...
 
-      - name: N01 to N07 real federation E2E when configured
+      - name: Compile staging integration tests without contacting peers
+        run: go test -tags integration ./mesh -run '^$' -count=1
+
+      - name: N04-N06 real federation E2E when configured
         env:
           SOUL_MESH_HMAC_SECRET: ${{ secrets.SOUL_MESH_HMAC_SECRET }}
           SOUL_MESH_N04_URL: ${{ secrets.SOUL_MESH_N04_URL }}
@@ -156,3 +170,42 @@ jobs:
         run: |
           docker logs n07-real-staging || true
           docker stop n07-real-staging || true
+
+  six-peer-staging:
+    name: Gate 10 — six peers concurrently reachable
+    needs: e2e-and-runtime
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_six_peer_staging == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SOUL_MESH_HMAC_SECRET: ${{ secrets.SOUL_MESH_HMAC_SECRET }}
+      SOUL_MESH_N01_URL: ${{ secrets.SOUL_MESH_N01_URL }}
+      SOUL_MESH_N02_URL: ${{ secrets.SOUL_MESH_N02_URL }}
+      SOUL_MESH_N03_URL: ${{ secrets.SOUL_MESH_N03_URL }}
+      SOUL_MESH_N04_URL: ${{ secrets.SOUL_MESH_N04_URL }}
+      SOUL_MESH_N05_URL: ${{ secrets.SOUL_MESH_N05_URL }}
+      SOUL_MESH_N06_URL: ${{ secrets.SOUL_MESH_N06_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+
+      - name: Fail closed if any staging peer or HMAC secret is missing
+        run: |
+          set -euo pipefail
+          missing=()
+          for key in SOUL_MESH_HMAC_SECRET SOUL_MESH_N01_URL SOUL_MESH_N02_URL SOUL_MESH_N03_URL SOUL_MESH_N04_URL SOUL_MESH_N05_URL SOUL_MESH_N06_URL; do
+            if [[ -z "${!key:-}" ]]; then missing+=("$key"); fi
+          done
+          if (( ${#missing[@]} > 0 )); then
+            echo "::error::GATE10_BLOCKED_MISSING_STAGING_CONFIG:${missing[*]}"
+            exit 1
+          fi
+
+      - name: Verify all six peers concurrently with authenticated mesh.health
+        run: go test -tags integration ./mesh -run '^TestN07AllSixPeersReachableConcurrently$' -count=1 -v
