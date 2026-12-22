@@ -206,7 +206,6 @@ func TestHTTPGatewayHonorsContextCancellation(t *testing.T) {
 	}
 }
 
-
 func TestCanonicalTypeAndKindPreserveEvent(t *testing.T) {
 	wire := canonicalWireEnvelope{Kind: "event"}
 	if got := canonicalType(wire); got != "EVENT" {
@@ -232,7 +231,7 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 		findingID, _ := payload["finding_id"].(string)
 		return protocol.Result{Status: "ok", Metadata: map[string]string{
 			"finding_id": findingID,
-			"mesh_kind": message.Metadata["mesh_kind"],
+			"mesh_kind":  message.Metadata["mesh_kind"],
 		}}, nil
 	})
 	if err != nil {
@@ -242,8 +241,8 @@ func TestHTTPGatewayAcceptsStructuredRGOEventAlias(t *testing.T) {
 	delete(wire, "type")
 	wire["payload"] = map[string]any{
 		"finding_id": "RGO-FINDING-001",
-		"source": map[string]any{"system": "SOUL", "module": "N02", "version": "1.0.0"},
-		"failure": map[string]any{"title": "Evidence-backed test finding"},
+		"source":     map[string]any{"system": "SOUL", "module": "N02", "version": "1.0.0"},
+		"failure":    map[string]any{"title": "Evidence-backed test finding"},
 	}
 	got, code := postWire(t, h, wire)
 	if code != http.StatusOK || got.Kind != "response" || got.CorrelationID != "trace-rgo-event" {
