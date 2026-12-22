@@ -116,12 +116,20 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 }
 
 func isLocalOperation(engine *orchestrator.Engine, capability string) bool {
-	for _, operation := range engine.Operations() {
-		name := operation
-		if i := strings.LastIndex(operation, "@"); i > 0 {
-			name = operation[:i]
+	return hasLocalOperation(engine.Operations(), capability)
+}
+
+func hasLocalOperation(operations []string, capability string) bool {
+	requestedName, requestedVersion := splitCapabilityVersion(capability)
+	if requestedName == "" {
+		return false
+	}
+	for _, operation := range operations {
+		name, version := splitCapabilityVersion(operation)
+		if name != requestedName {
+			continue
 		}
-		if name == capability {
+		if requestedVersion == "" || requestedVersion == version {
 			return true
 		}
 	}
