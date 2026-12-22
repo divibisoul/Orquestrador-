@@ -228,7 +228,23 @@ func (g *HTTPGateway) authenticateWire(w canonicalWireEnvelope, r *http.Request,
 		if g.AuthorityAttestationConfigError != "" {
 			return AuthenticatedPeer{}, errors.New("authority attestation is not configured")
 		}
-		return g.PeerIdentityVerifier.Verify(w.Source, w.Target, canonicalCapability(w), envelope)
+		nonce := strings.TrimSpace(r.Header.Get("x-soul-mesh-nonce"))
+		signature := strings.TrimSpace(r.Header.Get("x-soul-mesh-hmac"))
+		if nonce == "" || signature == "" || (w.Nonce != "" && w.Nonce != nonce) {
+			return AuthenticatedPeer{}, errors.New("per-peer Mesh header credentials are required")
+		}
+		unsigned, err := canonicalN01Bytes(w, nonce)
+		if err != nil {
+			return AuthenticatedPeer{}, err
+		}
+		if !acceptHeaderNonce(w.Source, nonce, time.Now()) {
+			return AuthenticatedPeer{}, errors.New("Mesh replay detected")
+		}
+		proof := PeerIdentityProof{
+			Source: w.Source, Target: w.Target, Capability: canonicalCapability(w),
+			SignedPayload: unsigned, Signature: signature, Nonce: nonce, Timestamp: w.Timestamp,
+		}
+		return g.PeerIdentityVerifier.Verify(proof)
 	}
 	if g.Secret == "" {
 		return AuthenticatedPeer{}, g.authenticated(envelope)
