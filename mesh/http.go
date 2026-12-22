@@ -55,10 +55,10 @@ func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 	verifier, verifierErr := NewHMACPeerIdentityVerifierFromEnv()
 	attestationSecret := strings.TrimSpace(os.Getenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET"))
 	gateway := &HTTPGateway{
-		Engine:                     engine,
-		Secret:                     strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
-		AllowUnauthenticatedLocal:  strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
-		PeerIdentityVerifier:       verifier,
+		Engine:                          engine,
+		Secret:                          strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")),
+		AllowUnauthenticatedLocal:       strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true"),
+		PeerIdentityVerifier:            verifier,
 		AuthorityAttestationSecret: attestationSecret,
 	}
 	if verifierErr != nil {
@@ -367,14 +367,14 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	metadata["correlation_id"] = envelope.CorrelationID
 	if authenticatedPeer.ID != "" {
 		attestation := protocol.PeerAuthorityAttestation{
-			Source: authenticatedPeer.ID,
-			Target: authenticatedPeer.Target,
-			Capability: authenticatedPeer.Capability,
+			Source:           authenticatedPeer.ID,
+			Target:           authenticatedPeer.Target,
+			Capability:       authenticatedPeer.Capability,
 			AuthorizationRef: authenticatedPeer.AuthorizationRef,
-			Method: authenticatedPeer.Method,
-			CorrelationID: envelope.CorrelationID,
-			Timestamp: envelope.Timestamp,
-			Nonce: envelope.Nonce,
+			Method:           authenticatedPeer.Method,
+			CorrelationID:    envelope.CorrelationID,
+			Timestamp:        envelope.Timestamp,
+			Nonce:            envelope.Nonce,
 		}
 		signature, err := protocol.SignPeerAuthorityAttestation(attestation, g.AuthorityAttestationSecret)
 		if err != nil {
