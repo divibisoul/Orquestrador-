@@ -330,6 +330,35 @@ func TestHTTPGatewayBlocksRGOWithoutPeerIdentityVerifier(t *testing.T) {
 	}
 }
 
+
+func TestHTTPGatewayBlocksRGOWithoutN07AttestationSecret(t *testing.T) {
+	t.Setenv("N07_MESH_AUTHORITY_ATTESTATION_SECRET", "")
+	h := newTestGateway(t)
+	peerSecret := "test-n02-peer-hmac-secret-with-more-than-32-bytes"
+	verifier, err := NewHMACPeerIdentityVerifier(map[string]PeerCredential{
+		"N02": {
+			HMACSecret: peerSecret,
+			AllowedTargets: []string{"N07"},
+			AllowedCapabilities: []string{"rgo.finding.ingest"},
+			AuthorizationRef: "AUTHZ-N02-RGO",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.PeerIdentityVerifier = verifier
+	wire := canonicalRequest("event", "rgo.finding.ingest", "trace-rgo-no-attestation", nil)
+	delete(wire, "type")
+	wire["source"] = "N02"
+	wire["target"] = "N07"
+	wire["payload"] = map[string]any{"finding_id": "RGO-FINDING-003"}
+	signWireForPeer(t, wire, peerSecret)
+	got, code := postWire(t, h, wire)
+	if code != http.StatusUnauthorized || got.Kind != "error" {
+		t.Fatalf("RGO must fail closed without N07 authority attestation secret: code=%d envelope=%+v", code, got)
+	}
+}
+
 func TestHMACPeerIdentityVerifierBindsSourceTargetAndCapability(t *testing.T) {
 	secretN02 := "test-n02-peer-hmac-secret-with-more-than-32-bytes"
 	secretN05 := "test-n05-peer-hmac-secret-with-more-than-32-bytes"
