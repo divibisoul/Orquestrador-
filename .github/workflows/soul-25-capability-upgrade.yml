@@ -22,8 +22,14 @@ jobs:
           d=json.load(open('integrations/soul-25-augmentation.json'))
           assert d['external_provider_count'] == 16
           assert len(d['external_providers']) == 16
-          assert d['soul_peer_count'] == 9
-          assert len(d['soul_peers']) == 9
+          assert d['soul_peer_count'] == 7
+          assert len(d['soul_peers']) == 7
+          assert all(repo not in d['soul_peers'] for repo in ['divibisoul/SARA','divibisoul/jev-api'])
+          assert d['transversal_services'] == ['divibisoul/SARA']
+          assert d['external_services'][0]['id'] == 'JEV'
+          assert d['external_services'][0]['adapter_owner'] == 'N07'
+          assert d['external_services'][0]['mesh_peer'] is False
+          assert d['total_repository_count'] == 25
           assert d['native_authority'] == 'preserved'
           for p in d['external_providers']:
               assert p['id'] and p['capabilities']
