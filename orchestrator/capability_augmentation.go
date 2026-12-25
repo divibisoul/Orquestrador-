@@ -28,14 +28,29 @@ type capabilityAugmentationComponent struct {
 	Augmenters         []string `json:"augmenters"`
 }
 
+type capabilityAugmentationService struct {
+	Repository         string   `json:"repository"`
+	Capabilities       []string `json:"capabilities"`
+	Augmenters         []string `json:"augmenters"`
+	AdapterOwner       string   `json:"adapter_owner,omitempty"`
+	AdapterAgent       string   `json:"adapter_agent,omitempty"`
+	InvocationBoundary string   `json:"invocation_boundary,omitempty"`
+	MeshIdentity       bool     `json:"mesh_identity"`
+	MeshPeer           bool     `json:"mesh_peer,omitempty"`
+	MeshAccess         []string `json:"mesh_access,omitempty"`
+}
+
 type capabilityAugmentationManifest struct {
-	NativeComponents map[string]capabilityAugmentationComponent `json:"native_components"`
-	Providers        map[string]capabilityAugmentationProvider  `json:"providers"`
-	RuntimePolicy    map[string]any                             `json:"runtime_policy"`
+	NativeComponents   map[string]capabilityAugmentationComponent `json:"native_components"`
+	TransversalServices map[string]capabilityAugmentationService   `json:"transversal_services"`
+	ExternalServices    map[string]capabilityAugmentationService   `json:"external_services"`
+	Providers           map[string]capabilityAugmentationProvider  `json:"providers"`
+	RuntimePolicy       map[string]any                             `json:"runtime_policy"`
 }
 
 type CapabilityAugmentationPlan struct {
 	Component          string   `json:"component"`
+	OwnerKind          string   `json:"owner_kind"`
 	NativeCapability   string   `json:"native_capability,omitempty"`
 	NativeOwner        string   `json:"native_owner"`
 	Augmenters         []string `json:"augmenters"`
@@ -71,8 +86,21 @@ func loadCapabilityAugmentationManifest() (capabilityAugmentationManifest, error
 			last = err
 			continue
 		}
-		if len(m.NativeComponents) != 9 || len(m.Providers) != 16 {
-			last = errors.New("native augmentation manifest must contain 9 SOUL components and 16 providers")
+		if len(m.NativeComponents) != 7 || len(m.TransversalServices) != 1 || len(m.ExternalServices) != 1 || len(m.Providers) != 16 {
+			last = errors.New("native augmentation manifest must contain 7 nuclei, 1 transversal service, 1 external service and 16 providers")
+			continue
+		}
+		if _, ok := m.NativeComponents["SARA"]; ok {
+			last = errors.New("SARA must remain a transversal service, not a native nucleus")
+			continue
+		}
+		if _, ok := m.NativeComponents["JEV"]; ok {
+			last = errors.New("JEV must remain an external service, not a native nucleus")
+			continue
+		}
+		jev, ok := m.ExternalServices["JEV"]
+		if !ok || jev.AdapterOwner != "N07" || jev.AdapterAgent != "n07.jev" || jev.MeshIdentity || jev.MeshPeer || len(jev.MeshAccess) != 0 {
+			last = errors.New("JEV external-service boundary must be owned by the N07 adapter and have no Mesh identity, peer or direct Mesh access")
 			continue
 		}
 		return m, nil
@@ -99,12 +127,31 @@ func ResolveCapabilityAugmentation(ctx context.Context, component, capability st
 	}
 
 	c, ok := manifest.NativeComponents[component]
+	ownerKind := "NATIVE_NUCLEUS"
 	if !ok {
-		return CapabilityAugmentationPlan{}, errors.New("unknown SOUL component: " + component)
+		if service, exists := manifest.TransversalServices[component]; exists {
+			c = capabilityAugmentationComponent{
+				Repository:         service.Repository,
+				NativeCapabilities: service.Capabilities,
+				Augmenters:         service.Augmenters,
+			}
+			ownerKind = "TRANSVERSAL_SERVICE"
+		} else if _, external := manifest.ExternalServices[component]; external {
+			return CapabilityAugmentationPlan{
+				Component:       component,
+				OwnerKind:       "EXTERNAL_SERVICE",
+				NativeOwner:     "N07",
+				ExecutionPolicy: "external service is invoked only through its N07-owned adapter",
+				EvidenceState:   "BLOCKED",
+			}, errors.New("external service cannot be resolved as a native SOUL capability owner: " + component)
+		} else {
+			return CapabilityAugmentationPlan{}, errors.New("unknown SOUL capability owner: " + component)
+		}
 	}
 
 	plan := CapabilityAugmentationPlan{
 		Component:          component,
+		OwnerKind:          ownerKind,
 		NativeOwner:        component,
 		Augmenters:         []string{},
 		AvailableProviders: []string{},
@@ -158,8 +205,11 @@ func RegisterCapabilityAugmentationOperations(e *Engine) error {
 			return protocol.Result{}, err
 		}
 		raw, err := json.Marshal(map[string]any{
-			"components": len(manifest.NativeComponents),
-			"providers":  len(manifest.Providers),
+			"components":          len(manifest.NativeComponents),
+			"nuclei":              len(manifest.NativeComponents),
+			"transversal_services": len(manifest.TransversalServices),
+			"external_services":   len(manifest.ExternalServices),
+			"providers":           len(manifest.Providers),
 			"operation":  CapabilityAugmentationResolveOperation,
 			"policy":     manifest.RuntimePolicy,
 		})
