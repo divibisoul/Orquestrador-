@@ -286,3 +286,21 @@ A leitura complementar explicita:
 - a distinção entre ordem operacional de ênfase e simultaneidade ontológica dos três modos; cada ciclo contém os três modos e a revisão integra o próprio processo de implantação.
 
 O documento complementar é **PROJETADO** e aditivo. Ele não altera a classificação F0–F6 desta matriz, não promove a arquitetura a runtime e não substitui os contratos dos núcleos. A integração canônica depende de reconciliação e evidência próprias.
+
+
+## 15. Propagação 3×1 — reconciliação documental e limites de contagem
+
+A propagação é fundamentada nas responsabilidades já existentes do CC–RO: §46.4–§46.10 (reutilizar, melhorar, fundir, criar; provar conversão; avaliar efeitos transversais; autoaplicar), §49 (posição verificável do processo por M09, M07 e M10) e §50–§51 (mapa integrado, claims atômicos, relações tipadas e impact_set). Não se cria M11 nem um serviço de propagação paralelo.
+
+O ciclo de implantação da propagação é 3×1: Brahmā recupera o predecessor e inicia a partir dele; Viṣṇu preserva identidade, âncora, proveniência e estado presente enquanto amplia os contextos pertinentes; Śiva transmuta o resultado das relações e abre o próximo ciclo. A ordem é operacional; os três modos permanecem simultâneos. A propagação preserva uma âncora e só alcança destinos sustentados por compatibilidade contextual, autorização, dependências e testes. Não presume que tudo se conecta a tudo.
+
+As dimensões devem permanecer distintas: comprimento/altura/profundidade (RG-77), passado/presente/futuro e início/meio/transmutação. A rubrica RG-77 é ordinal (0–4), não medida física nem prova de evolução longitudinal. P1 contém cinco camadas (contexto, forma, ação, significado, aplicação); Icchā/Jñāna/Kriyā são três potências no contexto Trika consultado. Não há base recuperada para fundi-las em “cinco potências”.
+
+Reconciliação de inventários:
+- 149 registros RG calculados no índice; o valor declarado 148 permanece como conflito.
+- 19 RGA alternativas persistidas, distintas das RG canônicas.
+- 149 + 19 = 168 é uma soma possível de registros de duas classes, não “168 RG” nem 168 ciclos.
+- 30 modos = 19 órgãos + 3 portões + 8 estados; a decomposição estrutural não prova aplicação semântica de cada modo.
+- R13–R29 continuam candidatas no contexto recuperado; RO-CICLO-05–14 não teve formulação canônica recuperada nesta passagem; R30-A/M-01/M-02 permanece pendente de reconciliação genealógica.
+
+A análise detalhada, as fontes consultadas, as lacunas e o próximo passo estão em docs/CCRO-SOUL-3X1-ESCADA-E-GENEALOGIA-DE-PROMPTS-2026-12-25.md, seção 12. Nenhuma nova RG é criada por esta integração. O estado permanece **PROJETADO**; a atualização documental não prova execução semântica dos 364 alvos, propagação em runtime ou implantação nos núcleos.
