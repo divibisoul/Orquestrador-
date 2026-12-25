@@ -230,7 +230,7 @@ A arquitetura do N07 declara sete núcleos, protocolo Mesh canônico e autoridad
 
 ## 8. Achados de reconciliação que impedem promoção prematura
 
-1. **PR #169:** aberta, draft, três arquivos, sem alteração de runtime; é a frente documental adequada para continuar a integração aditiva.
+1. **PR #169:** aberta, draft, quatro arquivos, sem alteração de runtime; é a frente documental adequada para continuar a integração aditiva. Esta ampliação atualiza dois dos quatro documentos existentes, sem criar um quinto arquivo.
 2. **3×1 relacional:** o documento MMHD já descreve Trimūrti simultânea, mas não formaliza usuário, assistente e relação como três presenças da aplicação.
 3. **Escada:** o documento da Escada existe na branch CC–RO, mas não está incluído nos três arquivos da PR #169; o primeiro degrau não está mapeado no SOUL.
 4. **Prompts:** o índice contém 54 resumos sem mensagens literais recuperadas. O Questionário de Fundação (46 perguntas/9 blocos), o Prompt-Mestre (16 seções) e a referência histórica a 77 itens não foram recuperados integralmente.
