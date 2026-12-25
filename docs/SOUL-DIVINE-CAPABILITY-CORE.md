@@ -265,3 +265,20 @@ A matriz deve preservar os conflitos já conhecidos, incluindo divergências de 
 - **NÃO APLICÁVEL nesta tarefa:** SAJU, porque o objetivo é arquitetura de software, não uma leitura Saju/BaZi.
 
 A próxima alteração técnica deve começar pelo contrato compartilhado e seus testes de compatibilidade, depois por adaptadores locais em branches isoladas, sem tocar `main`. A ordem de implementação não altera a simultaneidade conceitual de Brahma, Vishnu e Shiva: cada etapa deve preservar, criar e transformar em conjunto.
+
+## 14. Integração aditiva — 3×1 relacional, Escada e genealogia dos prompts
+
+A matriz constitucional deve ser lida em conjunto com o documento complementar:
+
+- `docs/CCRO-SOUL-3X1-ESCADA-E-GENEALOGIA-DE-PROMPTS-2026-12-25.md`
+
+A leitura complementar explicita:
+- as três presenças constitutivas da aplicação: usuário, assistente e relação;
+- a auditoria recursiva dessas três presenças nas posições objeto, observador e relação;
+- a operação simultânea da Trimūrti e das relações constitutivas de Śakti, sem criar novos órgãos, agentes ou etapas;
+- a Escada de Jacó começando pelo óvulo fecundado e crescendo um degrau sustentado por vez;
+- a distinção entre núcleos SOUL e degraus da Escada;
+- o inventário semântico de 54 prompts com anotações, sem declarar recuperação literal integral;
+- a perspectiva 21–35 como camada interpretativa adicional, não como numeração de degraus.
+
+O documento complementar é **PROJETADO** e aditivo. Ele não altera a classificação F0–F6 desta matriz, não promove a arquitetura a runtime e não substitui os contratos dos núcleos. A integração canônica depende de reconciliação e evidência próprias.
