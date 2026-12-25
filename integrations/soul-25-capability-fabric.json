@@ -2,10 +2,12 @@
   "schema_version": "1.0.0",
   "graph": "SOUL-25-capability-fabric",
   "counts": {
-    "soul_components": 9,
+    "nuclei": 7,
+    "transversal_services": 1,
+    "external_services": 1,
     "upstream_providers": 16,
     "total_nodes": 25,
-    "edges": 144
+    "edges": 129
   },
   "authority": "Each SOUL component retains native authority. N07 is the federation/control plane.",
   "activation": [
@@ -27,55 +29,55 @@
   "nodes": [
     {
       "id": "N01",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/aeternum-core-29",
       "role": "coordenação, estado, identidade e memória"
     },
     {
       "id": "N02",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/Eternium-",
       "role": "ecossistema multiagente e execução colaborativa"
     },
     {
       "id": "N03",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/nexus-aeternum-fusion",
       "role": "percepção auditiva, fala e voz"
     },
     {
       "id": "N04",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/nextjs-ai-chatbots",
       "role": "interface conversacional e interação"
     },
     {
       "id": "N05",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/nextjs-ai-chatbot",
       "role": "chat, conhecimento e recuperação"
     },
     {
       "id": "N06",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/nextjs-ai-chatbot-2000",
       "role": "cognição, raciocínio e agentes de execução"
     },
     {
       "id": "N07",
-      "type": "SOUL",
+      "type": "NUCLEUS",
       "repository": "divibisoul/Orquestrador-",
       "role": "orquestração, federação e capability control plane"
     },
     {
       "id": "SARA",
-      "type": "SOUL",
+      "type": "TRANSVERSAL_SERVICE",
       "repository": "divibisoul/SARA",
       "role": "regeneração, governança e resiliência"
     },
     {
       "id": "JEV",
-      "type": "SOUL",
+      "type": "EXTERNAL_SERVICE",
       "repository": "divibisoul/jev-api",
       "role": "decisões tipadas, triagem e guardrails"
     },
@@ -322,13 +324,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "superpowers",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "superagi",
       "mode": "federated-availability",
@@ -379,13 +374,6 @@
     },
     {
       "from": "SARA",
-      "to": "superagi",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "superagi",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -448,13 +436,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "langgraph",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "crewai",
       "mode": "federated-availability",
@@ -505,13 +486,6 @@
     },
     {
       "from": "SARA",
-      "to": "crewai",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "crewai",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -574,13 +548,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "microsoft-agent-framework",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "openhands",
       "mode": "federated-availability",
@@ -631,13 +598,6 @@
     },
     {
       "from": "SARA",
-      "to": "openhands",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "openhands",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -700,13 +660,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "metagpt",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "agentscope",
       "mode": "federated-availability",
@@ -757,13 +710,6 @@
     },
     {
       "from": "SARA",
-      "to": "agentscope",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "agentscope",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -826,13 +772,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "letta-code",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "browser-use",
       "mode": "federated-availability",
@@ -883,13 +822,6 @@
     },
     {
       "from": "SARA",
-      "to": "browser-use",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "browser-use",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -952,13 +884,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "smolagents",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "pydantic-ai",
       "mode": "direct-affinity",
@@ -1015,13 +940,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "pydantic-ai",
-      "mode": "direct-affinity",
-      "state": "PROJECTED",
-      "reason": "functional-complementation"
-    },
-    {
       "from": "N01",
       "to": "llama-index",
       "mode": "federated-availability",
@@ -1072,13 +990,6 @@
     },
     {
       "from": "SARA",
-      "to": "llama-index",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "llama-index",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -1141,13 +1052,6 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "dspy",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
       "from": "N01",
       "to": "whisper",
       "mode": "federated-availability",
@@ -1198,13 +1102,6 @@
     },
     {
       "from": "SARA",
-      "to": "whisper",
-      "mode": "federated-availability",
-      "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
-    },
-    {
-      "from": "JEV",
       "to": "whisper",
       "mode": "federated-availability",
       "state": "PROJECTED",
@@ -1267,11 +1164,11 @@
       "reason": "discoverable-through-N07"
     },
     {
-      "from": "JEV",
-      "to": "kokoro",
-      "mode": "federated-availability",
+      "from": "N07",
+      "to": "JEV",
+      "mode": "external-service-adapter",
       "state": "PROJECTED",
-      "reason": "discoverable-through-N07"
+      "reason": "N07-owned n07.jev typed-decision adapter; JEV has no Mesh identity or peer authority"
     }
   ],
   "superpowers_engineering_layer": [
@@ -1285,7 +1182,7 @@
     "superpowers.mesh-clareira",
     "superpowers.octacore"
   ],
-  "rule": "All 16 upstream capability sources are available to all 9 SOUL components through the canonical federation; direct affinity determines normal routing. No upstream provider becomes a second SOUL authority.",
+  "rule": "Seven native nuclei N01-N07, SARA as a transversal service, JEV as an external typed-decision service through N07, and 16 upstream providers. External services and providers do not become Mesh peers or native SOUL authorities.",
   "direct_adapter_semantics": "direct-affinity edges mirror external-capabilities.targets; federated-availability edges preserve system-wide discoverability without implying ownership",
   "owner_registry": "integrations/external-capability-ownership.json",
   "native_family_registry": "integrations/native-capability-augmentation.json"
