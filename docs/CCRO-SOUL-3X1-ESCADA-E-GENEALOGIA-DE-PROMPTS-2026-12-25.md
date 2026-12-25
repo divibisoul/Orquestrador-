@@ -1517,3 +1517,28 @@ Esta reauditoria verifica novamente os nove registros nos seus repositórios pro
 **Ordem de resolução preservada:** (1) CC–RO #7 — recuperar genealogia e fonte canônica antes de propagar schemas; (2) N07 #170/#171 — terminar a correção de autoridade JEV e provar adapter/E2E; (3) N01 #110/#111 e SARA #46/#47 — provar persistência, restart/recovery, integridade e rollback; (4) N02–N06 — reconciliar paridade de catálogo, handlers, contratos, proveniência e execução. A ordem é prioridade de dependência/risco, não exclusão das outras frentes.
 
 **Resultado desta passagem:** reauditoria de estado REAL e documentada; nenhuma issue fechada; nenhuma PR mesclada; nenhum deploy; nenhuma alteração em main; nenhum runtime declarado operante por inferência documental.
+
+
+
+### 18.12 Retorno reestruturante à genealogia CC–RO v0.6/v0.8 e crosswalk dos conflitos
+
+**Âncora e genealogia verificadas:**
+- Main observado em 7c28f70f889a8395facfb4969df7245d6ca6b73c: pyproject 0.6.0; Tocha v4; índice 149 registros RG (com claim histórico 148 preservado como COUNT-006); horizonte v2 com 364 alvos/38 categorias; engine_v2 0.6.0. O entrypoint __main__.py importa engine_v2; o default CLI --tocha ainda aponta para data/tocha.v1.json, não para Tocha v4.
+- Candidata PR #4, antes da atualização de metadados, HEAD 71e1e66b17af69dd9eb306122b720bc5e663fa28: pyproject 0.8.0; Tocha v20; índice 168 registros em intervalo de 178 posições; horizonte v18 com 497 alvos/46 categorias; engine_v2 0.8.0. O entrypoint continua único (__main__.py → engine_v2), e o default CLI aponta para data/tocha.v20.json. A correção do default existe na candidata, não em main.
+- A CI #360 (run id 51838246528) passou 45 testes no SHA 71e1e66..., com fila 497/46 e semantic_execution=false. README e Tocha v20 foram atualizados para registrar essa observação histórica. O novo HEAD após atualização de metadados é a17effa3ce14f0fba173525dc4b08298e3f1c455; não foi encontrado workflow run pull_request para esse HEAD. Portanto, a CI do novo HEAD continua pendente.
+- PR #4 permanece OPEN/DRAFT; a candidata v0.8 não é a fonte canônica de main até decisão e merge autorizados. O estado operacional atual de main continua v0.6.0.
+
+**Crosswalk dos 19 registros de conflito da Tocha v20:**
+- 14 registros aparecem no horizonte como targets do tipo open_conflict.
+- Cinco registros adicionais estão representados no horizonte como error_event, não como open_conflict: TOCHA-CLI-DEFAULT-STALE → ERROR-E97; FEDERATION-CI-STALE-HEAD-AND-SOURCE-COUNT → ERROR-E98; FEDERATION-SOURCE-COVERAGE-GAP-N03-N04-N06 → ERROR-E99; MESH-HEALTH-DECLARATION-HANDLER-MISMATCH → ERROR-E100; DURABILITY-CLAIM-VS-IN-MEMORY-STORAGE → ERROR-E102 e ERROR-E103. Portanto, esses cinco não estão ausentes do horizonte; a diferença é de classificação/tipo de target.
+- Três dos 14 targets open_conflict têm estado de resolução técnica/de identidade no índice: RG-ID-COLLISION-147 (migração auditável), ERROR-ID-COLLISION-E73 (identidades E73-ENGINE/E73-TRIDEVI separadas) e ERROR-ID-COLLISION-E74 (E74-CI/E74-BRAHMA separadas). Eles permanecem na genealogia e no escopo de revisão CC–RO, mas não devem ser descritos como colisões técnicas ainda não corrigidas.
+- A leitura coerente é: 19 registros históricos sob revisão CC–RO, distribuídos por 14 targets open_conflict e cinco ocorrências mapeadas como error_event; dentro dos 14, três possuem resolução técnica de identidade/migração já registrada. O estado “resolvido tecnicamente” não equivale a “ciclo CC–RO executado”.
+- Tocha v20 mantém 43 itens pendentes. O horizonte v18 contém 497 alvos únicos, 46 categorias e zero concluídos; cycle_executed=false. Não converter CI estrutural em execução semântica.
+
+**Quatro operações de auditoria aplicadas ao mesmo objeto:**
+- CC×RO: compreender a genealogia, os artefatos e as evidências; metabolizar a divergência sem apagar main ou candidata.
+- RO×CC: formular a correção do metadado de CI e do crosswalk, preservando o mesmo objetivo de reconciliar as fontes.
+- CC×CC: auditar a coerência entre pyproject, entrypoint, engine, Tocha, índice, horizonte, README e workflows.
+- RO×RO: auditar a própria correção para não transformar classificação distinta em alegação de perda de dados, nem CI aprovada em execução semântica.
+
+**Próximo estado permitido:** reconstruir os diffs/ancestry completos e reconciliar os estados do ledger; obter CI no HEAD a17eff...; então decidir, com evidência, a evolução do índice/horizonte e a fonte canônica. Nenhum merge automático.
