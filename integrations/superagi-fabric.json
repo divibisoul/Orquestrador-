@@ -79,9 +79,7 @@
     "N03",
     "N04",
     "N05",
-    "N06",
-    "SARA",
-    "JEV"
+    "N06"
   ],
   "rules": {
     "singleMesh": true,
@@ -175,12 +173,21 @@
       "langgraph",
       "microsoft-agent-framework",
       "agentscope"
-    ],
+    ]
+  },
+  "transversalServiceConsumers": {
     "SARA": [
       "pydantic-ai"
-    ],
-    "JEV": [
-      "pydantic-ai"
     ]
+  },
+  "externalServiceAdapters": {
+    "JEV": {
+      "owner": "N07",
+      "agent": "n07.jev",
+      "capability": "jev.systemone@1.0.0",
+      "meshIdentity": false,
+      "meshPeer": false,
+      "invocation": "N07 server-side typed-decision adapter"
+    }
   }
 }
