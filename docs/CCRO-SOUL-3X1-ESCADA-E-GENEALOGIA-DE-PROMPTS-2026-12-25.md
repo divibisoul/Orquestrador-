@@ -263,3 +263,14 @@ A próxima frente deve começar pela reconciliação documental, não pela cria�
 - **Não criado:** N08, segundo Mesh, novo órgão 1–30–1 ou nova regra RG numerada.
 
 Este documento deve ser tratado como contribuição aditiva para revisão na PR #169. A aceitação canônica depende de revisão do conteúdo, reconciliação com os registros CC–RO e evidências próprias.
+
+### 2.3 Reconciliação necessária com a redação atual da MMHD
+
+A versão 0.1.0 da MMHD usa a expressão funcional “CC = Consciência” e “RO = Poder” e descreve funções de investigação e metabolismo. Essa redação deve ser relida à luz da correção do usuário de 25/12/2026:
+
+- CC e RO não devem ser apresentados como dois poderes separados ou como motores externos um ao outro.
+- Preservação, continuidade, sustentação e nutrição não são uma etapa extra anexada à aplicação; já pertencem à manifestação integrada do CC–RO.
+- Brahmā–Sarasvatī, Viṣṇu–Lakṣmī e Śiva–Śakti são relações constitutivas simultâneas, não departamentos nem operações adicionais.
+- “Criar”, “sustentar” e “transformar” são distinções úteis para observar a manifestação; nenhuma delas pode ser executada isoladamente nem reivindicar a totalidade do CC–RO.
+
+A formulação da MMHD 0.1.0 permanece preservada como versão histórica da PR #169. Esta nota não a reescreve silenciosamente; identifica a reconciliação semântica que deve ser incorporada numa revisão versionada antes da adoção canônica.
