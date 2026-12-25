@@ -25,7 +25,14 @@ jobs:
           python - <<'PY'
           import json
           m=json.load(open('integrations/native-capability-augmentation.json'))
-          assert len(m['native_components']) == 9
+          assert len(m['native_components']) == 7
+          assert len(m['transversal_services']) == 1 and 'SARA' in m['transversal_services']
+          assert len(m['external_services']) == 1 and 'JEV' in m['external_services']
+          assert m['external_services']['JEV']['adapter_owner'] == 'N07'
+          assert m['external_services']['JEV']['adapter_agent'] == 'n07.jev'
+          assert m['external_services']['JEV']['mesh_identity'] is False
+          assert m['external_services']['JEV']['mesh_peer'] is False
+          assert m['external_services']['JEV']['mesh_access'] == []
           assert len(m['providers']) == 16
           assert m['runtime_policy']['native_owner_first'] is True
           assert m['runtime_policy']['external_provider_is_optional_augmenter'] is True
