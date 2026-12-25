@@ -1489,3 +1489,31 @@ As correções acima são frutos parciais e permanecem como branches/PRs indepen
 #### Finding N05/N02 — fonte canônica RGO identificada
 
 A inspeção cruzada localizou em N07 o contrato Go Envelope 1.0.0 (rgo/contract.go, SHA 456b4454b13bf029786fd44a17e0992ea23a168f). Ele é a fonte atual de verdade para forma/validação do envelope. N02 e N05 possuem tipos locais semelhantes, mas divergentes: N02 deixa required_property opcional e omite validações de epistemic/actionability/timestamp/evidence item/dual; N05 exige required_property e valida epistemic, mas ainda omite actionability/timestamp/evidence item e a propriedade de dual derivada. Issue N05 #55 recebeu o achado e a direção de compatibilidade. Não foi criado um terceiro schema nem alterados os tipos locais nesta passagem. Próximo passo: publicar schema JSON versionado ou golden fixtures derivados do contrato Go e executar validação cruzada N02↔N05.
+
+
+
+### 18.11 Reauditoria de estados cruzados — 2026-12-25, consulta posterior
+
+Esta reauditoria verifica novamente os nove registros nos seus repositórios proprietários, sem confundir números iguais em repositórios diferentes.
+
+**Issues RO-CICLO-05:** os nove registros permanecem OPEN: CC–RO #7 (campo-da-compreensao-regra-de-ouro); N01 #110 (aeternum-core-29); N02 #62 (Eternium-); N03 #50 (nexus-aeternum-fusion); N04 #53 (nextjs-ai-chatbots); N05 #55 (nextjs-ai-chatbot); N06 #48 (nextjs-ai-chatbot-2000); N07 #170 (Orquestrador-); SARA #46 (SARA). Nenhum desses nove foi fechado por esta reauditoria.
+
+**PRs relacionadas, estado observado:**
+- CC–RO #2 OPEN/ready; #4 OPEN/Draft; #5 OPEN/Draft, metadata mergeable=false e comparação de refs diverged (4 commits à frente e 1 atrás da base); #6 OPEN/Draft; #8 OPEN/Draft.
+- N01 #111 OPEN/Draft, metadata mergeable=true.
+- N07 #171 OPEN/Draft, metadata mergeable=true.
+- SARA #47 OPEN/Draft, metadata mergeable=false; comparação ahead (10 commits à frente, 0 atrás), portanto a metadata sozinha não demonstra conflito de conteúdo.
+- Esta PR #169 permanece OPEN/Draft. A comparação main → branch reportou ahead (30 commits à frente, 0 atrás); a metadata da PR reportou mergeable=false. Como os sinais não são equivalentes, não declarar conflito resolvido nem conflito de conteúdo confirmado sem inspeção adicional da causa da metadata.
+
+**CI/workflows observados nos HEAD consultados:**
+- CC–RO #2 run #357 SUCCESS; #4 run #360 SUCCESS; #6 run #265 SUCCESS; #8 run #267 SUCCESS. Esses resultados provam os workflows/testes executados nesses SHAs, não a execução semântica global nem a canonização do conteúdo.
+- N01 #111: workflows #149 e #308 SUCCESS; a issue N01 #110 continua OPEN porque restart/recovery durável do HortaCore permanece critério pendente.
+- N07 #171: nenhum workflow run retornado para o HEAD consultado no evento pull_request; HMAC, health, timeout/retry e E2E real permanecem pendentes. Testes adicionados não são o mesmo que testes executados.
+- SARA #47: nenhum workflow run retornado para o HEAD consultado no evento pull_request; testes adicionados não são prova de execução, e persistência/recovery após restart continua pendente.
+- PR #169: nenhum workflow run retornado para o HEAD consultado no evento pull_request; os quatro arquivos continuam documentais, sem alteração de runtime demonstrada.
+
+**Correção epistemológica da auditoria:** mergeable=false, ausência de workflow run e issue OPEN são três estados diferentes. Nenhum deles, isoladamente, prova que o código falhou; tampouco permite declarar que passou. SUCCESS de CI prova somente o escopo executado no SHA e workflow indicados. PR aberta não equivale a issue aberta, e um mesmo número em outro repositório não identifica a mesma frente.
+
+**Ordem de resolução preservada:** (1) CC–RO #7 — recuperar genealogia e fonte canônica antes de propagar schemas; (2) N07 #170/#171 — terminar a correção de autoridade JEV e provar adapter/E2E; (3) N01 #110/#111 e SARA #46/#47 — provar persistência, restart/recovery, integridade e rollback; (4) N02–N06 — reconciliar paridade de catálogo, handlers, contratos, proveniência e execução. A ordem é prioridade de dependência/risco, não exclusão das outras frentes.
+
+**Resultado desta passagem:** reauditoria de estado REAL e documentada; nenhuma issue fechada; nenhuma PR mesclada; nenhum deploy; nenhuma alteração em main; nenhum runtime declarado operante por inferência documental.
