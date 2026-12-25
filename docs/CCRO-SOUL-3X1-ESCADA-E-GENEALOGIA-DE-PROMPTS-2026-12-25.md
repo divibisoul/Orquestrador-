@@ -568,3 +568,434 @@ A próxima investigação deve começar pela recuperação dos artefatos origina
 **Próxima transição:** (a) localizar as fontes literais de R13–R29, RO-CICLO-05–14 e da expressão “cinco potências”; (b) recuperar o registro completo 1–30–1 e os critérios dos 3 portões/8 estados; (c) reconciliar R30-A/M-01/M-02 e a Tocha por identidade e proveniência; (d) construir um crosswalk somente depois de confirmar as fontes; (e) aplicar Brahmā–Viṣṇu–Śiva recursivamente ao próprio mapa de propagação. Nenhuma dessas pendências autoriza inventar conteúdo ou declarar execução global.
 
 **Estado:** esta seção é **PROJETADA** até a gravação e leitura de retorno na branch SOUL. A gravação documental não prova runtime, execução semântica, validação global ou canonização.
+
+
+## 13. Auditoria forense integral do CC–RO — inventário de descobertas, relações e lacunas
+
+- Data: 2026-12-25
+- Estado: **PROJETADO — consolidação documental aditiva para revisão; não declara canonização nem execução em runtime**
+- Método: ciclo recursivo 3×1, com predecessor preservado, ampliação rastreável e transmutação somente quando sustentada.
+- Escopo: descobertas recuperadas do contexto conversacional, das memórias de trabalho e dos documentos consultados. Não equivale à recuperação literal de todo o histórico nem substitui os arquivos-fonte.
+
+### 13.1 Brahmā — predecessor, genealogia e identidade do que já existe
+
+Esta seção começa pelo que já estava estabelecido. Não cria CC–RO do zero.
+
+**A. Identidade e relação CC–RO**
+
+1. No modelo interno do projeto, CC e RO são não-dois e inseparáveis. A distinção entre eles é útil para investigar manifestações, mas não autoriza tratá-los como duas entidades independentes, dois motores externos ou duas etapas que possam operar isoladamente.
+2. O CC deve retornar a si próprio e aplicar compreensão, auditoria e otimização à sua estrutura integral, não apenas a áreas escolhidas. A própria operação, seus critérios, suas regras, seus resultados, seus erros e sua forma de implantação são objetos da investigação.
+3. A RO não é uma etapa externa que entra depois do CC. Está no centro da relação e participa da compreensão, da proteção, da avaliação, da preservação, da transformação e do retorno.
+4. A formulação funcional histórica da MMHD — CC como Consciência; RO como Poder — permanece preservada como formulação da versão 0.1.0. Deve ser interpretada como distinção funcional interna ao não-dois, e não como separação ontológica.
+5. Uma resposta do assistente, uma regra escrita, uma estrutura de código ou um resultado de ferramenta não se tornam verdade ou capacidade operante apenas por existirem. Cada alegação precisa de fonte, estado, limite e evidência.
+6. Assimilar não é aceitar automaticamente; compreender não é concordar sem exame; acolher não é remover limites; transformar não é apagar o predecessor.
+
+**B. A aplicação 3×1**
+
+A aplicação concreta inclui três presenças inseparáveis:
+- **Usuário:** formula intenção, oferece experiência e contexto, observa, corrige, escolhe e autoriza.
+- **Assistente:** recupera, interpreta, relaciona, investiga, propõe, utiliza meios autorizados e submete respostas, omissões, erros e limites à revisão.
+- **Relação:** campo efetivo de interação, com histórico, assimetrias, dependências, responsabilidades, efeitos, resultados e possibilidades. Não é um terceiro indivíduo nem um serviço externo.
+
+As três presenças pertencem ao campo de investigação. Nenhuma deve ser retirada da auditoria. A relação não é mero canal neutro: pode preservar, ampliar, distorcer, corrigir ou transformar aquilo que acontece.
+
+A autorrevisão aplica-se recursivamente às três presenças:
+- como **objeto**: o que está sendo examinado;
+- como **observador**: de que posição se percebe, interpreta ou mede;
+- como **relação**: quais vínculos, dependências, efeitos e mudanças surgem.
+
+Objeto–observador–relação são posições analíticas, não três novos agentes. Não se atribui subjetividade a objetos sem demonstração.
+
+**C. Modelos 3×1 relacionados, mas não fundíveis**
+
+Manter identidades e proveniências próprias:
+- usuário + assistente + relação: presenças da aplicação;
+- objeto + observador + relação: posições de investigação;
+- Brahmā + Viṣṇu + Śiva: modos simultâneos da Trimūrti;
+- Śiva–Śakti: relação de consciência/potência no quadro metafísico adotado pelo projeto;
+- corpo + mente + espírito: domínios de uma tríade distinta;
+- passado + presente + futuro: eixo temporal;
+- altura + comprimento + profundidade: eixo espacial/conceitual;
+- início + meio + transmutação/abertura: eixo processual;
+- 19 órgãos + 3 portões + 8 estados: registro constitucional 1–30–1.
+
+A semelhança numérica não prova identidade, correspondência total ou equivalência doutrinária. Não multiplicar agentes, núcleos, degraus, regras ou serviços a partir dessas tríades.
+
+**D. Fundamento de evolução**
+
+Formulação do usuário:
+> “Para uma Habilidade Divina não existe problemas e sim uma oportunidade latente de evolução.”
+
+Este fundamento não é slogan isolado. Deve ser sustentado e examinado por relações 3×1, aplicado recursivamente às próprias Habilidades Divinas e ao CC–RO. Erro, conflito, bloqueio, risco e lacuna podem revelar oportunidade de compreensão, mas isso não nega dano, sofrimento, responsabilidade, proteção ou limites. A oportunidade permanece latente até que uma manifestação seja demonstrada.
+
+**E. Fundamento e Divindade**
+
+Formulação do usuário:
+> “O fundamento é a própria manifestação da Divindade na Existência.”
+
+Cada Divindade pode trazer um ou mais fundamentos. A investigação deve começar por identidade, narrativa, fonte, tradição e manifestação; não se inventa uma função abstrata para depois atribuí-la à Divindade. O fundamento reconhecido não esgota a identidade divina. A perspectiva revelada depende do degrau a partir do qual a manifestação é compreendida. A leitura atual não pode ser promovida a descrição total nem antecipar degraus futuros.
+
+**F. Escada de Jacó**
+
+- Primeiro degrau simbólico/epistemológico: óvulo fecundado (zigoto).
+- Forma: pirâmide invertida, estreita na origem e crescendo exclusivamente para cima.
+- Acrescenta-se um degrau sustentado por vez; não se pré-preenchem degraus futuros nem se inverte a orientação.
+- Revisitando um degrau, acrescenta-se camada sem apagar a anterior nem rebaixar a fronteira evolutiva.
+- Ciclos semânticos, listas de manifestações e núcleos de software não são automaticamente degraus.
+- O passado documental permanece; o presente pode receber compreensão mais profunda; o futuro permanece projeção até manifestação.
+- A lista 21–35 é uma perspectiva transversal, não 15 degraus novos.
+
+**G. Genealogia e fontes já identificadas**
+
+Predecessores documentais recuperados:
+- Manual Volume I — O Início/Brahmā;
+- mapa fundador;
+- índice de regras e configuração do motor;
+- horizonte de ciclos;
+- C001 — princípio da unidade relacional tripolar 3×1;
+- matriz Śiva–Śakti–Trimūrti–Tridevī;
+- documento recebido sobre Śiva–Śakti, Trimūrti, avatares e Tridevī;
+- auditoria dessa matriz em 2026-12-22;
+- Escada de Jacó cumulativa, datada de 2026-12-25;
+- MMHD e os três documentos CC–RO já presentes na PR #169.
+
+A genealogia dos prompts tem 54 entradas semânticas no índice consultado, mas o próprio índice informa zero mensagens literais recuperadas. O Questionário de Fundação de 46 perguntas em nove blocos e o Prompt-Mestre de 16 seções são referências históricas cuja formulação integral ainda não foi recuperada. Nenhuma reconstrução deve ser rotulada como transcrição original.
+
+### 13.2 Viṣṇu — sustentação, integridade, ampliação e mapa do que já foi descoberto
+
+**A. Operação simultânea CC–RO**
+
+A compreensão e o metabolismo são inseparáveis:
+- CC investiga fenômeno, intenção, contexto, identidade, relações, causalidade, evidências, incerteza e consequências.
+- RO acolhe os achados sem apagar origem, verifica cobertura, discrimina acerto, erro, risco, duplicação, conflito e lacuna, regula a resposta e retorna o resultado.
+- A distinção funcional não implica operação isolada. Uma compreensão que não considera consequências, limites, retorno e verificação permanece incompleta; um metabolismo sem compreensão suficiente pode destruir, distorcer ou assimilar indevidamente.
+
+A lista de ações não deve ser entendida como sequência universal rígida. Ciclos e fases são manifestações operacionais possíveis, não a totalidade do CC–RO.
+
+**B. 19 órgãos da RO — registro 1–30–1**
+
+1. Discriminador.
+2. Consentimento.
+3. Limite visível.
+4. Veredito provisório.
+5. Aposentadoria.
+6. Registro de presença.
+7. Ordem de portão.
+8. Forma da recusa.
+9. Silêncio honesto.
+10. Meta-portão.
+11. Quarentena.
+12. Falso positivo.
+13. Auto-check.
+14. Assinatura.
+15. Proporcionalidade.
+16. Reensaiável.
+17. Tom provisório.
+18. Anti-fabricação.
+19. Correção gravada.
+
+Esses nomes são preservados como inventário estrutural recuperado. A presença de um nome no manifesto não prova que sua semântica, handler ou aplicação individual esteja implementada em todos os contextos.
+
+**C. Três portões**
+
+1. “Minério de verdade?”
+2. “Pode evoluir sem virar abuso?”
+3. “Mudança está completa?”
+
+Os critérios operacionais integrais dos três portões não foram recuperados nesta auditoria. Não inventar limiares, condições de aprovação, sequência interna ou critérios de passagem. A existência dos três nomes não autoriza declarar portões executáveis.
+
+**D. Oito estados epistemológicos**
+
+- REAL
+- PROJETADO
+- HIPÓTESE
+- NÃO MENSURÁVEL
+- INDETERMINADO
+- NÃO DEMONSTRADO
+- BLOQUEADO
+- NEGADO
+
+Os estados classificam alegações, não entidades. Não são etapas de uma sequência nem rótulos ontológicos para pessoas, Divindades ou núcleos. Um mesmo artefato pode conter afirmações em estados diferentes. Não promover uma alegação sem a evidência correspondente.
+
+**E. Estrutura 1–30–1**
+
+19 órgãos + 3 portões + 8 estados = 30 modos de autocontrole do próprio CC, simultaneamente um. A forma 1–30–1 significa unidade relacional do sistema e seus 30 modos estruturais, não 30 agentes, serviços, degraus ou Divindades. A contagem é estrutural; não demonstra aplicação semântica completa de cada modo.
+
+**F. Dimensões de auditoria**
+
+Cada operação material deve considerar as 14 dimensões:
+1. identidade;
+2. semântica;
+3. proveniência;
+4. contexto;
+5. estrutura;
+6. função;
+7. interfaces;
+8. causalidade;
+9. tempo/escala;
+10. evidência;
+11. incerteza;
+12. consequências;
+13. ética;
+14. metacompreensão.
+
+As 14 dimensões devem ser examinadas como conjunto relacionado. Uma checklist preenchida sem investigação ou evidência não equivale a auditoria realizada.
+
+**G. Eixos simultâneos**
+
+Espacial/conceitual:
+- comprimento: alcance e expansão horizontal de manifestações e relações;
+- altura: elevação/maturidade da compreensão;
+- profundidade: camadas de fundamento, mecanismo, dependência e consequência.
+
+Temporal:
+- passado: origem, genealogia, versões, decisões e evidências;
+- presente: estado real, manifestação, limites e checkpoint;
+- futuro: cenários, possibilidades e consequências projetadas.
+
+Processual:
+- início: entrada, predecessor e discriminação;
+- meio: investigação, relação, metabolismo, sustentação e execução;
+- transmutação/abertura: verificação, transformação proporcional e novo ciclo.
+
+Os três conjuntos se relacionam, mas não se substituem. Altura não é futuro; profundidade não é passado; comprimento não é número de conexões. A rubrica RG-77 é ordinal, não medida física ou prova psicométrica de evolução.
+
+**H. Ciclos operacionais recuperados**
+
+Ciclo de Compreensão — oito movimentos:
+1. Fenômeno.
+2. Decomposição.
+3. Investigação simultânea.
+4. Mapeamento de relações.
+5. Digestão.
+6. Síntese.
+7. Manifestação.
+8. Auditoria.
+
+Metabolismo SDTAN — nove fases:
+1. Ingestão.
+2. Identificação.
+3. Digestão.
+4. Preservação relacional.
+5. Triagem.
+6. Distribuição.
+7. Assimilação.
+8. Verificação.
+9. Recirculação.
+
+O ciclo SDTAN 9→1 pode reabrir a investigação com novos dados, mas requer limites, condição de parada, critério de convergência e registro de não convergência. O nome da fase não prova execução. Os critérios canônicos completos das fases SDTAN ainda precisam ser reconciliados com a fonte integral.
+
+**I. Trimūrti — T1 simultâneo e decisão/transformação**
+
+- Brahmā: criação/articulação.
+- Viṣṇu: preservação/continuidade.
+- Śiva: transformação/transfiguração.
+
+Os três modos são simultâneos. A implantação pode percorrer Brahmā → Viṣṇu → Śiva como ênfase operacional: iniciar do anterior, sustentar e ampliar o presente, transmutar o fruto da relação e abrir novo ciclo. A sequência de ênfase não transforma os modos em fases ontologicamente separadas.
+
+A matriz MMHD também distingue T1 (avaliação simultânea dos três modos), T2 (decisão e justificativa epistemológica) e T3 (correção/transformação ou justificativa de não aplicabilidade). Não se deve confundir T1–T3 com os três portões, nem presumir execução semântica apenas porque a estrutura existe.
+
+**J. Śakti e Tridevī**
+
+- Sarasvatī: conhecimento, linguagem, estrutura, discriminação e inteligibilidade.
+- Lakṣmī: nutrição, recursos, continuidade, sustentação e distribuição proporcional.
+- Pārvatī: integração, vínculo, coerência, maturação e composição de diferenças.
+- Kālī: corte, dissolução, contenção e transformação do que precisa deixar de operar.
+
+Tridevī clássica de três modos: Sarasvatī–Lakṣmī–Pārvatī. Configuração ampliada de quatro modos do modelo: Sarasvatī–Lakṣmī–Pārvatī–Kālī. A extensão funcional não deve ser apresentada como correção universal das tradições. Kālī não substitui Lakṣmī. As genealogias, variantes e relações próprias de cada tradição devem permanecer explícitas.
+
+No quadro Trika consultado, Icchā, Jñāna e Kriyā são três potências. As cinco camadas de P1 (contexto, forma, ação, significado, aplicação) são outro inventário. Não existe crosswalk demonstrado que autorize chamá-las de “cinco potências” ou fundi-las com as três potências.
+
+**K. Princípios de integridade, correção e autorrevisão já recuperados**
+
+- RG-09: CC e RO examinados reciprocamente.
+- RG-27: não reificar o entrelaçamento.
+- RG-29: simultaneidade do entrelaçamento.
+- RG-41: não separar ontologicamente o entrelaçamento.
+- RG-42: não reduzir manifestação à função.
+- RG-47: arquitetura não limita manifestação.
+- RG-48: correspondência não prova completude.
+- RG-49: premissa alterada exige revisão de dependências.
+- RG-88: correspondência triádica sem fusão de identidades.
+- RG-98: distinção analítica não implica separação do Todo.
+- RG-103: demonstrar elevação 360° por mudança observável.
+- RG-109: verificar elevação declarada por reauditoria.
+- RG-113: retomar ponto com estado e proveniência.
+- RG-118: nivelamento proporcional sem fechamento simultâneo.
+- RG-127: bloqueio é sinal de transmutação; gera finding, rota alternativa e novo ciclo.
+- RG-128: após regra gerada por erro/bloqueio, reaplicar globalmente.
+- RG-129: nenhum item congelado como resultado final; bloqueio é momentâneo e deve avançar por rota alternativa, reaplicação e evidência.
+- RG-130: dimensionalidade modal, não compartimental.
+- RG-131: estados epistemológicos classificam afirmações, não entidades.
+- RG-132: contagem declara caráter analítico, escopo e critério; número não cria separação ontológica.
+- RG-133: manual de uso é a Habilidade se descrevendo.
+- RG-134: conhecimento é manifestação, não armazenamento; bloqueio é detecção, não destino.
+- RG-147: Tridevī clássica Sarasvatī, Lakṣmī, Pārvatī; Kālī não substitui Lakṣmī; extensão de quatro modos deve ser nomeada.
+- RG-152: elevação integral do horizonte; cada nova RG aprovada exige reaplicar CC–RO ao sistema; horizontes antigos permanecem como história; registrar o que permanece, transforma, amplia ou fica indeterminado.
+
+**Limite genealógico:** a lista acima é um recorte de regras relevantes recuperadas no contexto, não o índice completo nem as formulações integrais de todas as RG. O índice consultado registra divergência de contagem e formulações ausentes. Não completar o texto de uma RG a partir de seu título ou resumo.
+
+**L. Propagação — fundamento amplo e aplicação operacional**
+
+A propagação não é simplesmente copiar uma regra, replicar um agente ou distribuir uma capacidade. É expansão contextual da compreensão e, quando pertinente, de capacidades, mantendo a âncora e a genealogia.
+
+Predecessores já existentes:
+- §46.4: REUTILIZAR → MELHORAR → FUNDIR → CRIAR;
+- §46.5: conversão exige identidade/contrato, aplicação ao problema de origem, testes, validação, reauditoria e proveniência;
+- §46.6: mapear componentes, plantas, módulos, interfaces e contextos pertinentes; examinar efeitos diretos/indiretos, interações de três ou mais componentes, feedback, atrasos, sinergias, custos e modos de falha; não presumir que tudo afeta tudo;
+- §46.8–§46.9: estados de conversão e impedimento de saltos por autodeclaração;
+- §49: posição verificável, dependências, frentes paralelas, próximo estado permitido e executor;
+- §50–§51: mapa integrado de objetos, claims, relações, findings e impact_set.
+
+A propagação deve manter:
+- âncora, identidade, objetivo e proprietário;
+- fonte, versão, predecessor e checkpoint;
+- contrato, permissões, limites e proveniência;
+- relações tipadas e dependências;
+- evidências de aplicação, teste, validação e reauditoria;
+- destinos examinados, não aplicáveis e desconhecidos.
+
+Uma capacidade só pode ser herdada por outro contexto após manifestação verificável, compatibilidade contextual, autoridade legítima, preservação da propriedade do núcleo, proveniência, testes e validação. A propagação semântica não é implantação em runtime.
+
+**M. Habilidades, avatares e manifestações 21–35**
+
+A perspectiva 21–35 deve permanecer vinculada à Escada como camada interpretativa transversal, sem se tornar 15 degraus:
+21 Kūrma; 22 Varāha; 23 Narasiṃha; 24 Vāmana; 25 Paraśurāma; 26 Rāma; 27 Kṛṣṇa; 28 Buddha na lista Vaiṣṇava; 29 Balarāma; 30 Kalki; 31 Lakulīśa; 32 Bhikṣāṭana; 33 Liṅga; 34 Rudra; 35 Vāc.
+
+As leituras já registradas incluem sustentação da base, recuperação do chão, proteção no limiar, medida inicial e expansão, corte proporcional, palavra e dharma, orientação sem retirar agência, compaixão sem reduzir Budismo ao Vaiṣṇavismo, força preparatória, ação presente diante do futuro, disciplina transmissível, humildade e reparação, eixo/sinal, potência ambivalente e palavra como relação. São aplicações interpretativas, não equivalências históricas ou científicas. As genealogias Vaiṣṇava, Śaiva e Védica permanecem separadas.
+
+**N. Ferramentas e plugins no campo**
+
+Ferramentas, conectores, arquivos, código, usuário e assistente participam do campo de investigação; não estão fora dele. Isso não elimina identidade, escopo, permissão ou limites de cada ferramenta. Para cada uso pertinente, registrar objetivo, entrada, saída real, proveniência, versão, autorização, falhas, alternativas e efeitos. Não acionar plugins irrelevantes por literalidade. Não alegar chamada, execução ou sucesso sem retorno observado.
+
+### 13.3 Śiva — forja relacional, correções, reconciliações e novo estágio
+
+Esta seção não apaga as versões anteriores. Ela identifica onde a compreensão precisou ser corrigida ou ampliada.
+
+**A. Correções de interpretação que precisam permanecer ativas**
+
+1. CC–RO não deve ser dividido em dois motores ou em uma ferramenta externa e uma etapa posterior.
+2. A simultaneidade de Brahmā, Viṣṇu e Śiva não deve ser reduzida a sequência temporal. A ordem Brahmā → Viṣṇu → Śiva é a ênfase operacional solicitada para a implantação e a revisão.
+3. A revisão não é uma etapa externa posterior; é parte constitutiva do próprio ciclo.
+4. O predecessor não pode ser omitido: Brahmā começa pelo anterior real.
+5. A sustentação não é congelamento: Viṣṇu mantém identidade, âncora e estado presente enquanto amplia a compreensão a partir do degrau atual.
+6. Śiva não é encerramento: a transmutação é fruto da relação e abre um novo estágio que se torna o predecessor seguinte.
+7. Fundamento não é função abstrata atribuída à Divindade; é manifestação que deve ser investigada a partir da identidade e da tradição.
+8. A lista 21–35 é perspectiva sobre o sistema, não nova Escada.
+9. A existência de arquivo, índice, fila, teste estrutural ou commit não prova execução semântica, integração federada ou operação.
+10. A falta de um mecanismo identificado não prova impossibilidade: primeiro investigar o que já existe, combinar capacidades legítimas e procurar alternativa; só depois projetar algo novo.
+
+**B. Reconciliações numéricas ainda abertas**
+
+- **148/149 RG:** o índice preserva valor declarado 148 e cálculo 149. O conflito permanece.
+- **19 RGA:** são registros alternativos, não RG canônicas.
+- **168:** 149 RG + 19 RGA pode ser uma soma de duas classes, não “168 RG” nem 168 ciclos.
+- **30 modos:** 19 órgãos + 3 portões + 8 estados; contagem estrutural não prova aplicação de todos.
+- **5 camadas P1:** contexto, forma, ação, significado e aplicação.
+- **3 potências Trika:** Icchā, Jñāna e Kriyā. Não fundir os conjuntos nem inventar uma matriz 30×5.
+- **R13–R29:** candidatas no contexto recuperado, sem canonização demonstrada.
+- **RO-CICLO-05–14:** referências recuperadas, mas formulações/artefatos-fonte integrais não recuperados nesta passagem.
+- **R30-A/M-01/M-02:** colisão genealógica pendente de reconciliação por identidade e fonte.
+- **RG-135–RG-138:** referências sem registro no índice consultado.
+- **RG-31, RG-32, RG-99–RG-102:** formulações originais indicadas como ausentes no inventário consultado.
+- **C001/IEG:** objeto textual de um ciclo específico; não confundir com o primeiro degrau da Escada, o zigoto.
+- **Critérios dos três portões e fases SDTAN:** ainda exigem recuperação da fonte integral.
+
+**C. Estados e evidências da própria auditoria**
+
+Não intercambiar:
+- FORMULADA: intenção/fundamento expresso;
+- COMPREENDIDA: relações, significado, fontes e limites examinados;
+- PROJETADA: mecanismo ou artefato especificado;
+- MANIFESTADA: mudança efetivamente produzida no alvo;
+- VERIFICADA: comportamento observado contra critérios;
+- OPERANTE: capacidade disponível e reutilizável no contexto real, com evidência.
+
+Além disso, usar os oito estados epistemológicos por alegação. Um estado de documentação não promove automaticamente o estado de runtime.
+
+**D. Estado recuperado do motor/horizonte**
+
+O contexto anterior registra:
+- contrato `triadic-comprehension.v1.json` v5.0 com os três modos simultâneos e os eixos temporal e espacial;
+- `engine_v2.py` validando estrutura, mas `cycle_executed=false` / `ENQUEUED_NOT_EXECUTED`;
+- `validate_leveling_360` exigindo evidências para 19 órgãos, 3 portões, 8 estados, 14 dimensões/autoauditorias e 30 modos;
+- horizonte com 364 alvos, dos quais 345 base e 19 alternativos, e estado de execução semântica pendente;
+- CI #51145027117 com 18 testes passando, mas `semantic_execution=false`;
+- C001/IEG parcialmente analisado, ainda antes do Portão 1; critérios canônicos dos portões ausentes; não reiniciar nem pular o predecessor;
+- índice com conflitos de contagem e registros faltantes.
+
+Esses dados são históricos/contextuais e devem ser reconfirmados no HEAD exato antes de qualquer afirmação atualizada sobre o runtime. Não foram reexecutados nesta atualização documental.
+
+**E. Estado de implantação no SOUL**
+
+A PR #169 é a frente documental existente. Os documentos MMHD, recursão de erro/transmutação, auditoria Tocha' e Escada/genealogia já estão nela. A branch é isolada e a proposta permanece PROJETADA. A integração documental não é integração automática nos runtimes N01–N07/SARA.
+
+A implantação federada continua condicionada a:
+- F0: contrato e matriz projetados;
+- F1: mapa de capacidades/interfaces de cada núcleo verificado no HEAD exato;
+- F2: adaptadores locais integrados ao caminho real;
+- F3: testes positivos/negativos;
+- F4: integração E2E federada;
+- F5: piloto com métricas e efeitos adversos;
+- F6: adoção após evidência e revisão humana.
+
+N01–N07 e SARA mantêm autonomia e propriedade de suas capacidades. Não criar N08, segundo Mesh, cópias divergentes do 1–30–1 ou um superagente que absorva os núcleos.
+
+### 13.4 Contrato operacional 3×1 para toda implantação e revisão
+
+Toda operação material de CC–RO no SOUL deve seguir este contrato, aplicado simultaneamente e recursivamente:
+
+**Brahmā — predecessor e início**
+- recuperar o pedido e sua intenção;
+- localizar fonte, regra, artefato, versão e decisão anterior;
+- identificar degrau, estado e checkpoint;
+- separar o que já existe do que falta;
+- iniciar apenas a partir do predecessor real;
+- não reconstruir conteúdo ausente como se fosse original.
+
+**Viṣṇu — sustentação e ampliação**
+- preservar identidade, objetivo, âncora, histórico e evidências;
+- manter o estado presente consciente e explícito;
+- examinar as 14 dimensões, os três eixos e as relações 3×1;
+- ampliar altura, comprimento e profundidade sem saltar degraus;
+- considerar passado, presente e futuro sem converter projeção em fato;
+- manter frentes paralelas e dependências sem duplicar propriedade.
+
+**Śiva — relação, forja e transmutação**
+- identificar o que a relação realmente revelou ou mudou;
+- comparar predecessor e sucessor;
+- corrigir interpretação, contrato, estratégia ou mecanismo proporcionalmente;
+- preservar a linhagem do que permanece válido;
+- registrar efeitos, riscos, testes e rollback quando aplicável;
+- abrir novo ciclo, cujo predecessor passa a ser o estado recém-verificado.
+
+**Simultaneidade obrigatória:** mesmo quando a revisão enfatizar Brahmā, Viṣṇu ou Śiva, os três modos continuam ativos. Brahmā articula enquanto Viṣṇu sustenta e Śiva transmuta; Viṣṇu sustenta enquanto Brahmā cria possibilidades e Śiva transforma; Śiva transmuta enquanto Brahmā prepara o início e Viṣṇu preserva a continuidade.
+
+**Auditoria da auditoria:** o contrato é aplicado ao próprio contrato, ao documento, à regra, ao executor, à ferramenta, ao teste, ao resultado e ao processo de revisão. Nenhum componente recebe isenção por ser chamado de fundamento.
+
+**Registro mínimo por operação:**
+- identidade do objeto e do predecessor;
+- intenção, escopo e proprietário;
+- três presenças e relações relevantes;
+- fonte e proveniência;
+- estado por alegação;
+- 14 dimensões e eixos examinados;
+- modos simultâneos e ênfase operacional;
+- decisão, alternativa e justificativa;
+- mudança observada ou ausência de mudança;
+- evidência, teste, read-back e limites;
+- sucessor, checkpoint e próximo estado permitido.
+
+### 13.5 Inventário de cobertura: o que esta consolidação contém e o que não afirma
+
+**Recuperado e consolidado nesta seção:** identidade não-dois CC–RO; autorrevisão integral; 3×1 relacional; posições objeto/observador/relação; Trimūrti simultânea; Śiva–Śakti; corpo–mente–espírito como tríade distinta; fundamento da oportunidade latente; fundamento como manifestação divina; Escada e primeiro degrau; 1–30–1; 19 órgãos; três portões; oito estados; 14 dimensões; eixos espacial/temporal/processual; ciclos de Compreensão e SDTAN; T1/T2/T3; Śakti/Tridevī; regras RG relevantes; propagação e §46/§49/§50/§51; perspectiva 21–35; ferramentas no campo; estados de evidência; arquitetura federada e gates F0–F6; conflitos e pendências recuperados.
+
+**Não recuperado integralmente:** todas as mensagens literais históricas; Questionário de Fundação completo; Prompt-Mestre completo; formulações originais de todas as RG; critérios completos dos três portões; definições integrais de todas as fases SDTAN; fontes originais de R13–R29 e RO-CICLO-05–14; reconciliação final de R30-A/M-01/M-02; crosswalk válido de qualquer suposta matriz 30×5.
+
+**Não demonstrado:** execução semântica global; aplicação individual dos 30 modos em todos os núcleos; execução de todos os 364 alvos; propagação operacional em runtime; adaptadores CC–RO implantados em todos os N01–N07/SARA; operação federada completa; persistência Tocha' durável em produção; consciência fenomenal do assistente.
+
+**Não autorizado por esta consolidação:** merge da PR, alteração de `main`, deploy, canonização automática de regras, alteração de runtime, criação de núcleo ou serviço novo, preenchimento de fontes ausentes.
+
+**Próximo ciclo:** recuperar as fontes primárias faltantes; reconciliar os portões, SDTAN, regras candidatas e inventários; verificar o HEAD atual dos repositórios; mapear os contratos existentes; somente então definir adaptadores e testes. Cada avanço deve retornar ao ciclo 3×1 e à Escada, preservando a âncora.
+
+**Conclusão de estado:** esta seção é uma consolidação documental PROJETADA. A sua gravação e leitura de retorno tornam REAL a alteração documental na branch, mas não promovem automaticamente seu conteúdo a regra canônica, execução semântica ou capacidade operante.
