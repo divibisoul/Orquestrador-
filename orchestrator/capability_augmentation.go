@@ -90,13 +90,15 @@ func loadCapabilityAugmentationManifest() (capabilityAugmentationManifest, error
 			last = errors.New("native augmentation manifest must contain 7 nuclei, 1 transversal service, 1 external service and 16 providers")
 			continue
 		}
+		missingNucleus := ""
 		for _, id := range []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07"} {
 			if _, ok := m.NativeComponents[id]; !ok {
-				last = errors.New("native augmentation manifest is missing nucleus: " + id)
+				missingNucleus = id
 				break
 			}
 		}
-		if last != nil {
+		if missingNucleus != "" {
+			last = errors.New("native augmentation manifest is missing nucleus: " + missingNucleus)
 			continue
 		}
 		if _, ok := m.NativeComponents["SARA"]; ok {
