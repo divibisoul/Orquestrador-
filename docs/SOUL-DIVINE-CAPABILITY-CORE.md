@@ -430,3 +430,19 @@ Essas dimensões não são intercambiáveis com Trimūrti, 3×1 relacional ou ob
 A reauditoria atualizada dos nove registros proprietários, das PRs relacionadas, dos estados de mergeabilidade e dos workflows está em docs/CCRO-SOUL-3X1-ESCADA-E-GENEALOGIA-DE-PROMPTS-2026-12-25.md, seção 18.11. Ela preserva a distinção entre issue OPEN, PR OPEN/Draft, mergeable=false, comparação de refs, workflow SUCCESS e execução semântica.
 
 As nove issues permanecem OPEN. A sequência de resolução mantém CC–RO #7 como dependência de governança; N07 #170/#171 como correção de autoridade; N01 #110/#111 e SARA #46/#47 como persistência/recuperação; N02–N06 como paridade de contratos e capacidades. Não houve fechamento, merge, deploy ou alteração de runtime nesta atualização. O estado da documentação permanece aditivo e PROJETADO.
+
+
+
+## 23. Retorno reestruturante — reconciliação CC–RO v0.6/v0.8 e classificação de conflitos
+
+A genealogia, a comparação entre main v0.6.0/Tocha v4/horizonte 364 e a candidata v0.8.0/Tocha v20/horizonte 497, o crosswalk dos 19 registros de conflito, a atualização de CI e as pendências estão documentados na seção 18.12 do documento da Escada.
+
+A correção preserva a distinção entre:
+- fonte operacional atual em main e branch candidata não mesclada;
+- 168 registros RG e 178 posições no intervalo;
+- 14 targets do tipo open_conflict e cinco ocorrências representadas como error_event;
+- resolução técnica de colisões de identidade e revisão semântica CC–RO ainda pendente;
+- CI SUCCESS no SHA validado e novo HEAD ainda sem CI;
+- fila estrutural persistida e execução semântica individual.
+
+O horizonte v18 permanece em 497 alvos/46 categorias, zero semanticamente concluídos. O estado continua PROJETADO quanto à integração global; nenhuma canonização, merge ou alteração de runtime foi declarada.
