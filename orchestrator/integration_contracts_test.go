@@ -58,12 +58,26 @@ func TestSOULIntegrationContracts(t *testing.T) {
 		Components []struct {
 			ID string `json:"id"`
 		} `json:"components"`
+		TransversalServices []struct {
+			ID string `json:"id"`
+		} `json:"transversal_services"`
+		ExternalServices []struct {
+			ID string `json:"id"`
+			AdapterOwner string `json:"adapter_owner"`
+			MeshPeer bool `json:"mesh_peer"`
+		} `json:"external_services"`
 	}
 	if err := json.Unmarshal(componentData, &components); err != nil {
 		t.Fatal(err)
 	}
-	if len(components.Components) != 9 {
-		t.Fatalf("components=%d want=9", len(components.Components))
+	if len(components.Components) != 7 {
+		t.Fatalf("nuclei=%d want=7", len(components.Components))
+	}
+	if len(components.TransversalServices) != 1 || components.TransversalServices[0].ID != "SARA" {
+		t.Fatalf("transversal services=%v want=SARA", components.TransversalServices)
+	}
+	if len(components.ExternalServices) != 1 || components.ExternalServices[0].ID != "JEV" || components.ExternalServices[0].AdapterOwner != "N07" || components.ExternalServices[0].MeshPeer {
+		t.Fatalf("external services=%v want JEV via N07 and not a Mesh peer", components.ExternalServices)
 	}
 }
 
