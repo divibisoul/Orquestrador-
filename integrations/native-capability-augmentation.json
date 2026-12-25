@@ -164,47 +164,6 @@
         "metagpt",
         "agentscope"
       ]
-    },
-    "SARA": {
-      "repository": "divibisoul/SARA",
-      "native_capabilities": [
-        "sara.health",
-        "sara.cycle",
-        "sara.audit",
-        "sara.regenerate",
-        "sara.state",
-        "sara.capabilities",
-        "sara.trace",
-        "ARA",
-        "ETR",
-        "ITR",
-        "RGO",
-        "MMD"
-      ],
-      "augmenters": [],
-      "mesh_access": [
-        "mesh.supergpu.describe@1.0.0",
-        "mesh.supergpu.execute@1.0.0",
-        "mesh.supergpu.parallel@1.0.0",
-        "superagi.fabric.describe@1.0.0",
-        "superagi.fabric.execute@1.0.0"
-      ]
-    },
-    "JEV": {
-      "repository": "divibisoul/jev-api",
-      "native_capabilities": [
-        "jev.systemone@1.0.0"
-      ],
-      "augmenters": [
-        "pydantic-ai"
-      ],
-      "mesh_access": [
-        "mesh.supergpu.describe@1.0.0",
-        "mesh.supergpu.execute@1.0.0",
-        "mesh.supergpu.parallel@1.0.0",
-        "superagi.fabric.describe@1.0.0",
-        "superagi.fabric.execute@1.0.0"
-      ]
     }
   },
   "providers": {
@@ -574,6 +533,46 @@
         "JEV"
       ],
       "activation_rule": "provider adapter plus real authenticated execution evidence; no provider or CPU fallback is treated as accelerator proof"
+    }
+  },
+  "transversal_services": {
+    "SARA": {
+      "repository": "divibisoul/SARA",
+      "capabilities": [
+        "sara.health",
+        "sara.cycle",
+        "sara.audit",
+        "sara.regenerate",
+        "sara.state",
+        "sara.capabilities",
+        "sara.trace",
+        "ARA",
+        "ETR",
+        "ITR",
+        "RGO",
+        "MMD"
+      ],
+      "augmenters": [],
+      "invocation_boundary": "SARA remains the transversal regenerative/governance service; it is not a nucleus or Mesh peer.",
+      "mesh_identity": false,
+      "access_via": "N07 service contract"
+    }
+  },
+  "external_services": {
+    "JEV": {
+      "repository": "divibisoul/jev-api",
+      "capabilities": [
+        "jev.systemone@1.0.0"
+      ],
+      "augmenters": [
+        "pydantic-ai"
+      ],
+      "adapter_owner": "N07",
+      "adapter_agent": "n07.jev",
+      "invocation_boundary": "N07-owned server-side typed-decision adapter; JEV remains an external service.",
+      "mesh_identity": false,
+      "mesh_peer": false,
+      "mesh_access": []
     }
   }
 }
