@@ -56,7 +56,6 @@ var soulComponentAuthorities = map[string]string{
 	"N06":  "N06",
 	"N07":  "N07",
 	"SARA": "SARA",
-	"JEV":  "JEV",
 }
 
 func loadExternalProviderManifest() (externalProviderManifest, error) {
@@ -179,7 +178,7 @@ func RegisterCapabilityUpgradeOperations(e *Engine) error {
 		if err != nil {
 			return capabilityUpgradeFailure(m, err)
 		}
-		raw, err := json.Marshal(map[string]any{"operation": SOULCapabilityUpgradeDescribeOperation, "provider_count": len(plan.FederatedSources), "components": []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07", "SARA", "JEV"}, "rule": "all 16 upstreams remain discoverable; direct affinity controls normal routing"})
+		raw, err := json.Marshal(map[string]any{"operation": SOULCapabilityUpgradeDescribeOperation, "provider_count": len(plan.FederatedSources), "components": []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07", "SARA"}, "native_nuclei": []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07"}, "transversal_authorities": []string{"SARA"}, "external_services": []string{"JEV"}, "rule": "all 16 upstreams remain discoverable; JEV is an external service only, never a SOUL component, nucleus, or Mesh peer; direct affinity controls normal routing"})
 		if err != nil {
 			return capabilityUpgradeFailure(m, err)
 		}
