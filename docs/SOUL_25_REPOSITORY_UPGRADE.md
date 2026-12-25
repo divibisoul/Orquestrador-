@@ -2,11 +2,11 @@
 
 ## What changed
 
-SOUL now treats the 9 native repositories and the 16 attached upstream repositories as one **capability federation of 25 repositories**.
+SOUL now federates 25 repositories without conflating seven native nuclei, one transversal service, one external decision service and 16 upstream capability providers.
 
-The purpose is not to merge 25 codebases into one runtime. The purpose is to let the 9 native SOUL components consume complementary capabilities from the 16 upstream sources through explicit contracts, adapters, the canonical Mesh and evidence gates.
+The purpose is not to merge 25 codebases into one runtime. The purpose is to let N01-N07 retain native nucleus authority, SARA retain transversal regenerative authority, JEV remain an external typed-decision service behind N07, and the seven nuclei consume complementary capabilities from 16 upstream sources through explicit contracts, adapters and evidence gates.
 
-## The 9 native SOUL components
+## The seven native SOUL nuclei
 
 N01 keeps coordination, state, identity and memory authority.
 
@@ -22,9 +22,13 @@ N06 keeps cognition, reasoning, planning and agent-execution authority.
 
 N07 remains the canonical federation, routing, SuperGPU, Clareira and Octacore control plane.
 
-SARA keeps regeneration, governance, provenance, rollback and resilience authority.
+## Transversal service
 
-JEV keeps typed decision and guardrail authority.
+SARA keeps regeneration, governance, provenance, rollback and resilience authority across the seven nuclei. It is not N08 and is not a Mesh peer.
+
+## External service
+
+JEV provides typed decisions and guardrails through the N07-owned server-side adapter `n07.jev`. JEV is inventoried as an external service; it has no nucleus authority, Mesh identity or peer status.
 
 ## The 16 upstream capability sources
 
@@ -85,7 +89,7 @@ Runtime success is never synthesized when a provider is unavailable.
 
 The 16 upstream sources are now mapped against concrete native capability families in `integrations/native-capability-augmentation.json`.
 
-This creates a reinforcement relationship for the existing 9 components:
+This creates a reinforcement relationship for the seven native nuclei, while SARA remains transversal and JEV remains external:
 
 **native capability -> compatible upstream providers -> canonical N07 resolver -> explicit adapter -> evidence-gated execution**
 
