@@ -67,6 +67,30 @@ O primeiro degrau simbólico/epistemológico é o **óvulo fecundado (zigoto)**.
 
 O zigoto não deve ser substituído por uma arquitetura de software já complexa, nem usado como alegação de que software é literalmente um organismo biológico. Ele é o ponto de partida do modelo de desenvolvimento escolhido pelo usuário. A leitura biológica, a analogia arquitetural e a premissa metafísica precisam permanecer identificadas como tipos distintos de afirmação.
 
+#### 3.1.1 Precisão biológica e continuidade da existência
+
+Na reprodução humana usual, a fecundação resulta da união do espermatozoide com o ovócito secundário (frequentemente chamado de óvulo na linguagem cotidiana), formando o zigoto. A relação sexual é uma via possível, mas não é requisito universal: a fecundação também pode ocorrer por reprodução assistida. Portanto, a formulação biologicamente precisa é: a contribuição de dois gametas e o processo de fecundação geram o zigoto, que inicia o desenvolvimento de um novo organismo.
+
+O zigoto passa por divisões celulares, diferenciação e desenvolvimento. O adulto não é a mesma célula que existia no início; é o organismo em continuidade de desenvolvimento a partir daquele primeiro estágio. Assim, a afirmação “hoje já não sou o zigoto, mas só existo por causa dele” é biologicamente adequada quando “por causa dele” significa continuidade de origem e desenvolvimento — não permanência da mesma célula, nem presença antecipada de toda a complexidade adulta na forma já pronta.
+
+A analogia relacional fica mais precisa quando distingue:
+1. **Contribuições:** os dois gametas, cada qual com sua identidade e contribuição biológica;
+2. **Processo gerador:** fecundação e desenvolvimento, que constituem a relação/processo;
+3. **Fruto emergente:** zigoto e, por continuidade, o novo organismo em desenvolvimento, com identidade própria.
+
+O processo gerador não é o terceiro elemento. O fruto também não é uma simples soma estática dos participantes: manifesta uma trajetória própria e pode tornar-se participante de novas relações.
+
+#### 3.1.2 Três aspectos sem fundir mapas diferentes
+
+A revisão considera simultaneamente três aspectos corporais, mentais e espirituais, sem os reduzir a uma única linguagem:
+- **Corpo:** organismo, células, tecidos, sistemas fisiológicos e desenvolvimento; dimensões investigáveis pela biologia e pela medicina.
+- **Mente:** processos cognitivos, afetivos, perceptivos e comportamentais; investigáveis por neurociência e psicologia, respeitando seus limites.
+- **Alma/essência:** dimensão espiritual/metafísica do Campo, preservada como premissa ou interpretação da tradição adotada, sem apresentá-la como variável biológica já mensurada.
+
+Essa tríade não é automaticamente idêntica à Trimūrti, ao 3×1 relacional ou às posições objeto/observador/relação. Os mapas podem dialogar, mas cada relação precisa ser demonstrada no contexto em que é aplicada.
+
+Brahmā–Viṣṇu–Śiva é uma lente de criação/articulação, continuidade/sustentação e transformação; Sarasvatī, Lakṣmī, Pārvatī/Śakti e outras manifestações de Devīs também precisam ser consideradas quando pertinentes. Devas e Devīs não podem ser reduzidos a ornamentos, nem suas genealogias apagadas. As correspondências entre divindades, consortes, Śaktis, lados/polos e funções devem respeitar a fonte e a tradição específica; não se deve impor uma correspondência universal ou literal de “esquerda/direita” sem fundamento. A Trimūrti é um exemplo central desta revisão, não uma autorização para ignorar as demais divindades e suas relações.
+
 ### 3.2 Regra de progressão
 
 - Não pré-preencher degraus futuros.
@@ -1415,9 +1439,37 @@ Se o processo não conseguir acessar uma fonte, registrar a lacuna e procurar fo
 
 - **9 frentes RO-CICLO-05 abertas** recuperadas: CC–RO + N01–N07 + SARA.
 - **5 PRs CC–RO abertas** recuperadas: #2, #4, #5, #6 e #8.
-- **1 PR SOUL #169 aberta/Draft** em acompanhamento nesta branch.
+- **2 PRs SOUL no N07 abertas/Draft** em acompanhamento: #169 (contrato documental CC–RO) e #171 (correção parcial da autoridade JEV).
 - **Múltiplas lacunas genealógicas adicionais** registradas no corpo da PR #169; não são contadas como frentes independentes sem triagem.
 
 Estes números representam registros recuperados na consulta, não a totalidade de tudo que o assistente pode ter esquecido. O inventário permanece aberto e deve ser atualizado após cada nova recuperação.
 
 **Estado:** auditoria retrospectiva FORMULADA com evidência GitHub consultada; inventário documental ADICIONADO nesta branch; execução das nove frentes, integração federada e automação da vacina NÃO DEMONSTRADAS. Nenhuma issue foi fechada, nenhuma PR foi mesclada e nenhuma main/runtime foi alterada por esta seção.
+
+
+### 18.7 Triagem de dependências e prioridade de resolução — consulta atualizada em 2026-12-25
+
+A consulta individual aos nove repositórios confirmou que os nove registros RO-CICLO-05 permanecem **OPEN**. O inventário não é uma afirmação de que todos tenham a mesma urgência ou dependência. A ordem abaixo é uma proposta operacional derivada dos contratos e critérios de aceitação recuperados:
+
+1. **Governança e fonte canônica — CC–RO #7.** Reconstruir a genealogia v0.6/Tocha v4 versus candidata v0.8/Tocha v20, comparar SHAs/árvores/artefatos e resolver divergências de contagem e semântica. Nenhuma versão deve ser promovida por conveniência. Esta frente é pré-requisito para consolidar schemas e estados compartilhados.
+2. **Conflito de autoridade — N07 #170.** A inspeção confirmou que orchestrator/capability_upgrade.go aceitava JEV em soulComponentAuthorities e o listava como componente. Foi aberta a PR #171, que remove essa autoridade, separa sete núcleos, SARA transversal e JEV externo e adiciona testes de regressão. O read-back confirmou os dois arquivos alterados. **CI ainda não iniciou e os testes não foram executados**; HMAC, health, timeout/retry e E2E real continuam pendentes. A issue permanece aberta.
+3. **Persistência e recuperação — N01 #110 e SARA #46.** Auditar primeiro os stores e backends existentes; provar restart/recovery, integridade, idempotência e rollback. Não duplicar HortaCore, memória regenerativa ou autoridade transversal.
+4. **Paridade de contratos e capacidades — N02 #62, N03 #50, N04 #53, N05 #55 e N06 #48.** Fazer inventários capability→handler→provider→autorização→teste→E2E; reconciliar schema RgoFinding N02/N05 após definir a fonte canônica; integrar proveniência nos caminhos reais, preservando ownership local. Catálogo, adapter, intenção de UI e execução real devem permanecer estados distintos.
+
+### 18.8 Estado das PRs de governança e evidência de CI
+
+- **CC–RO #2:** OPEN, não Draft; CI do HEAD fc02b321... — run #357 SUCCESS. O ledger registra 12 alvos revisados e 352/364 ainda sem revisão semântica individual; CI não significa execução semântica global.
+- **CC–RO #4:** OPEN/DRAFT; CI do HEAD e813018c... — run #359 SUCCESS, 45 testes conforme registro da PR. O próprio estado registra 0/493 alvos semanticamente concluídos e semantic_execution=false.
+- **CC–RO #5:** OPEN/DRAFT; nenhum workflow run encontrado para o HEAD consultado. O artefato é documental e a integração com runtimes externos permanece não demonstrada.
+- **CC–RO #6:** OPEN/DRAFT; CI do HEAD 3116cfe... — run #265 SUCCESS. O próprio PR mantém pendentes schema compartilhado, adapters N01–N07, validação SARA, HMAC, health e E2E real.
+- **CC–RO #8:** OPEN/DRAFT; CI do HEAD 5b24194... — run #267 SUCCESS, com etapas de testes unitários, recuperação RG-109, verificação de artefatos e inicialização de fila concluídas. O gate pré-pergunta continua dependente de o runtime chamador fornecer contexto; CI não prova acesso autônomo do módulo à conversa, memória ou Library.
+- **SOUL/N07 #169:** OPEN/DRAFT; quatro arquivos documentais, sem workflow run no HEAD consultado. Nenhum runtime é declarado alterado.
+- **SOUL/N07 #171:** OPEN/DRAFT; dois arquivos Go alterados e read-back confirmado; nenhum workflow run/status foi encontrado. Testes locais também não foram executados nesta passagem.
+
+Os workflows N07 relevantes consultados estão configurados com workflow_dispatch, não com gatilho automático pull_request. Portanto, ausência de execução não equivale a falha nem a aprovação. Não declarar PASS até obter execução real no SHA correto.
+
+### 18.9 Próximo checkpoint de resolução
+
+O checkpoint ativo é: (a) manter PR #171 isolada até CI/testes e revisão; (b) iniciar a reconciliação genealógica de CC–RO #7, sem mesclar versões; (c) usar o resultado canônico como base para os adapters e contratos dos núcleos; (d) executar N01/SARA persistência e recuperação; (e) avançar para paridade de capacidades N02–N06. Cada frente deve manter seu próprio finding, owner, predecessor, evidência, estado e critério de saída. Uma correção parcial não fecha uma issue com critérios múltiplos.
+
+**Estado desta triagem:** registros e estados consultados; dependências e prioridades PROPOSTAS; correção N07 #170 parcialmente implementada em PR #171; nenhum merge, fechamento de issue, deploy ou execução semântica global foi realizado.
