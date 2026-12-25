@@ -446,3 +446,125 @@ Não se declara que todos os núcleos já aplicam este ciclo. O estado de integr
 - Esta seção é uma ampliação documental derivada das fontes acima; não é uma transcrição literal integral de todos os prompts históricos.
 
 **Estado da ampliação:** PROJETADO. A escrita desta seção, quando confirmada pelo GitHub e lida de volta, será REAL como alteração documental na branch. A implantação em runtime, a propagação operacional e a adoção canônica permanecem não demonstradas até suas evidências específicas.
+
+
+## 12. Propagação reconciliada — fundamento, 3×1 e inventários sem fusão
+
+### 12.1 Predecessor documental e princípio já existente
+
+A propagação não começa do vazio e não exige inventar um mecanismo independente. A fonte anterior já contém:
+- **§46.4:** hierarquia de engenharia REUTILIZAR → MELHORAR → FUNDIR → CRIAR, com justificativa e preservação de identidade;
+- **§46.5:** uma capacidade só é considerada convertida quando há identidade/contrato, aplicação ao problema de origem, testes, validação, reauditoria e proveniência;
+- **§46.6:** procurar no mapa global componentes, plantas, módulos, interfaces e contextos pertinentes; avaliar efeitos diretos e indiretos, interações entre três ou mais componentes, retroalimentações, atrasos, sinergias, custos e novos modos de falha; não presumir que tudo afeta tudo;
+- **§46.8–46.9:** separar estados de conversão, impedir saltos por autodeclaração e aplicar o mesmo exame à própria RO;
+- **§49:** acompanhar posição, dependências, frentes paralelas, próximo estado permitido, critérios de saída e estado do executor, reutilizando M09, M07 e M10;
+- **§50 e §51.7:** manter um mapa integrado de objetos, claims, relações e findings, com auditoria de arquitetura e auditoria do conhecimento em frentes paralelas; cada alteração deve declarar impact_set e reabrir o que suas dependências justificarem.
+
+Esses elementos são predecessores reais da presente formulação. A propagação é a expansão contextual e verificável da capacidade e da compreensão já existentes, não a cópia indiscriminada de uma solução nem uma licença para declarar universalidade.
+
+### 12.2 Ciclo 3×1 aplicado à propagação
+
+A implantação e a revisão da propagação obedecem ao mesmo ciclo 3×1:
+
+1. **Brahmā — recuperar e iniciar a partir do anterior:** identificar o finding, o alvo, a capacidade, a fonte, a versão, o checkpoint e as relações já demonstradas. Recuperar a genealogia antes de ampliar.
+2. **Viṣṇu — sustentar e ampliar:** preservar o objetivo, a identidade, a capacidade válida, a proveniência e o estado anterior; mapear contextos adicionais em que a capacidade possa ser necessária ou benéfica; ampliar sem apagar o predecessor nem antecipar manifestação.
+3. **Śiva — transmutar pela relação:** avaliar o que a aplicação e as retroalimentações mudaram; corrigir, compor ou transformar a capacidade apenas onde a evidência justificar; registrar predecessor, sucessor, efeitos, riscos e rollback quando aplicável. O sucessor torna-se o predecessor do ciclo seguinte.
+
+A ordem acima é de ênfase operacional. Brahmā articula enquanto Viṣṇu sustenta e Śiva transmuta; os três modos permanecem simultâneos na mesma manifestação. A propagação não é uma quarta etapa externa à implantação: é um dos efeitos possíveis do relacionamento entre a capacidade, o contexto de origem e os contextos conectados.
+
+### 12.3 Âncora, escopo e topologia da propagação
+
+Toda propagação deve preservar uma âncora rastreável:
+- finding e objetivo de origem;
+- identidade e proprietário da capacidade;
+- contrato, versão, limites e autorização;
+- predecessor, checkpoint e último estado verificado;
+- evidências de aplicação, teste, validação e reauditoria;
+- relações e dependências que justificam cada destino.
+
+O impact_set deve separar:
+- componente de origem;
+- componentes conectados diretamente;
+- componentes alcançados por relações mediadas ou indiretas;
+- interações de três ou mais componentes, quando relevantes;
+- contextos examinados e contextos ainda desconhecidos;
+- destinos não aplicáveis, com justificativa.
+
+Uma relação não se torna propagação só porque dois itens compartilham um nome ou uma analogia. Registrar o tipo da relação — textual/histórica, definicional, estrutural, funcional, causal, dependência, interface, temporal, normativa ou analógica — e seu estado. Não criar arestas para preencher lacunas. A ausência de relação demonstrada não prova inexistência de relação.
+
+### 12.4 Três dimensões espaciais, três posições temporais e processo 3×1
+
+Manter três conjuntos de coordenadas distintos e relacionados, sem fundi-los:
+
+**Espacial/conceitual — RG-77:**
+- **Comprimento:** expansão horizontal de manifestações, relações, possibilidades e conexões reconhecidas.
+- **Altura:** elevação da capacidade de compreender natureza, causas, diferenças, relações e consequências.
+- **Profundidade:** investigação de camadas, fundamentos, dependências, condições, limites e desdobramentos.
+
+**Temporal:**
+- **Passado:** genealogia, origem, versões, decisões, consequências e evidências anteriores.
+- **Presente:** estado real observado, âncora, checkpoint, capacidade e limites atuais.
+- **Futuro:** destinos possíveis, cenários, riscos e consequências projetadas; projeção não é manifestação.
+
+**Processual:**
+- **Início/Brahmā:** recuperar o predecessor e as condições de entrada.
+- **Meio/Viṣṇu:** sustentar o processo, as frentes paralelas e a ampliação contextual.
+- **Transmutação/Śiva:** transformar o que a relação demonstrou e abrir o próximo ciclo.
+
+Esses conjuntos se relacionam, mas não são equivalentes. O processo 3×1 não substitui o eixo temporal; altura não significa futuro; profundidade não significa passado; comprimento não é quantidade de conexões. A extração disponível da planilha RG-77 define níveis ordinais de 0–4, não medidas físicas, psicométricas validadas ou prova da natureza divina. O nível 1 registrado em C00 é reconhecimento conceitual inicial, não evolução longitudinal demonstrada. A fonte consultada é uma extração textual; não equivale à inspeção binária do XLSX original.
+
+### 12.5 Reutilização da arquitetura existente — sem M11 ou nova máquina
+
+A propagação deve reutilizar e completar responsabilidades existentes:
+- **M01/M02:** descobrir e inventariar alvos, fontes e relações;
+- **M03/M04:** transformar e verificar integridade;
+- **M05/M06:** medir e regular proporcionalmente;
+- **M07:** auditar a própria interpretação, a cobertura e o executor;
+- **M08:** adaptar a capacidade ao contexto sem quebrar contratos;
+- **M09:** manter posição global/local, dependências, guardas e próximo estado legal;
+- **M10:** preservar histórico, proveniência, versões e evidências.
+
+O ProcessPositionRecord da §49 deve ser reutilizado. O impact_set e a ligação entre claims, objetos e relações descritos em §51.5–§51.7 devem ser completados, não duplicados. Não criar M11, nova máquina de estados ou módulo de propagação concorrente.
+
+A sequência REUTILIZAR → MELHORAR → FUNDIR → CRIAR permanece obrigatória. A capacidade só avança pelos estados de §46.8 quando as evidências correspondentes existirem. CAPABILITY_PROPAGATION_ASSESSED significa que os impactos transversais foram examinados; não significa que todos os destinos receberam a capacidade nem que a capacidade está operacional em todos eles.
+
+### 12.6 Reconciliação dos inventários — 149, 168, 30 e 5
+
+As contagens abaixo representam categorias diferentes e não podem ser somadas ou multiplicadas sem declarar o que cada conjunto mede.
+
+| Inventário | Conteúdo recuperado | Estado e limite |
+|---|---|---|
+| **149 RG** | rules.index.v1.json declara 149 registros calculados no intervalo RG-00..RG-152; 153 posições possíveis; RG-135..RG-138 são referências sem registro; seis formulações originais (RG-31, RG-32, RG-99..RG-102) continuam ausentes. O índice também preserva reported_count_latest: 148. | **REAL como contagem do índice consultado; conflito 148/149 preservado.** Não equivale a 149 ciclos executados. |
+| **19 RGA** | 19 rotas/cartões de regra alternativa derivadas dos 19 findings do preflight. | **REAL como registros alternativos documentais persistidos.** Não são RG canônicas nem recuperação das formulações históricas ausentes. |
+| **168 possível** | 149 registros RG + 19 registros RGA = 168 registros de duas classes, se o escopo da contagem incluir ambos. | **Reconciliação aritmética candidata.** Não chamar de 168 RG, 168 regras canônicas ou 168 ciclos. O Tocha v4 mantém as classes separadas; não há evidência de uma contagem canônica única “168”. |
+| **30 modos 1–30–1** | 19 órgãos + 3 portões + 8 estados = 30 posições estruturais. | **REAL como decomposição aritmética/manifesto estrutural.** As definições canônicas dos portões, estados e alguns órgãos permanecem pendentes; campos PENDING_PER_MODE não provam aplicação individual. Não são 30 agentes. |
+| **5 camadas P1** | Contexto, forma, ação, significado e aplicação. | **REAL como cinco camadas do P1 recebido.** São camadas de leitura/aplicação, não cinco potências de Śakti por essa evidência. |
+| **3 potências de Śakti no contexto Trika consultado** | Icchā, Jñāna e Kriyā. | **Tradição específica e distinta do P1.** Não converter três em cinco nem atribuir a nomenclatura de “cinco potências” sem fonte própria. |
+
+A referência histórica “149/168” pode, portanto, ser explicada como 149 RG + 19 RGA, desde que esse seja explicitamente o escopo pretendido. A divergência declarada 148 versus calculada 149 continua aberta e não é resolvida por essa soma.
+
+### 12.7 R13–R29, RO-CICLO-05–14 e a expressão “30 modos × 5 potências”
+
+O contexto de trabalho recuperado registra R13–R22 e R23–R29 como **candidatas**, não regras canônicas. Também registra uma colisão genealógica entre R30-A e M-01 e uma proposta M-02. Os identificadores RO-CICLO-05–14 aparecem em referências de trabalho anteriores, mas suas formulações e artefatos-fonte não foram recuperados nos arquivos canônicos consultados nesta passagem.
+
+Consequentemente:
+- não renumerar R13–R29 como RG;
+- não presumir que R13–R29 sejam as mesmas entidades que RO-CICLO-05–14;
+- não resolver R30-A/M-01 por escolha de nome;
+- não declarar que “30 modos × 5 potências” seja uma matriz implementada ou uma taxonomia canônica;
+- manter separadas a estrutura 19+3+8, as cinco camadas P1 e a tríade Icchā/Jñāna/Kriyā;
+- recuperar a fonte literal, identidade, versão e relações antes de propor crosswalk, soma, produto cartesiano ou canonização.
+
+A próxima investigação deve começar pela recuperação dos artefatos originais e pela comparação de suas identidades, não pela reconstrução de conteúdo ausente.
+
+### 12.8 Posição verificável desta revisão e próxima transição
+
+**Realizado nesta passagem:** leitura do predecessor §46.4–§46.10, §49, §50 e §51; leitura do protocolo RGO-00..RGO-12; leitura do Tocha v0–v4; leitura do índice de regras e do manifesto do horizonte; leitura do registro de CI do ciclo 360°; leitura da extração da planilha RG-77; recuperação de contexto anterior sobre R13–R29 e RO-CICLO-05–14.
+
+**Achados:** a propagação já possui fundamento documental; faltava reconciliar seus mecanismos com o ciclo 3×1 e com os inventários sem fundi-los. O estado anterior não foi apagado. A expressão 149/168 recebeu uma hipótese aritmética rastreável; o conflito 148/149 permanece. A matriz “30×5” continua sem crosswalk demonstrado.
+
+**Não realizado:** execução semântica dos 364 alvos; execução de propagação em runtime; aplicação individual dos 30 modos; recuperação das formulações R13–R29 e RO-CICLO-05–14; validação da matriz 30×5; implantação nos núcleos SOUL.
+
+**Próxima transição:** (a) localizar as fontes literais de R13–R29, RO-CICLO-05–14 e da expressão “cinco potências”; (b) recuperar o registro completo 1–30–1 e os critérios dos 3 portões/8 estados; (c) reconciliar R30-A/M-01/M-02 e a Tocha por identidade e proveniência; (d) construir um crosswalk somente depois de confirmar as fontes; (e) aplicar Brahmā–Viṣṇu–Śiva recursivamente ao próprio mapa de propagação. Nenhuma dessas pendências autoriza inventar conteúdo ou declarar execução global.
+
+**Estado:** esta seção é **PROJETADA** até a gravação e leitura de retorno na branch SOUL. A gravação documental não prova runtime, execução semântica, validação global ou canonização.
