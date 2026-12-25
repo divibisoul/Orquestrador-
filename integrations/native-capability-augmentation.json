@@ -555,7 +555,9 @@
       "augmenters": [],
       "invocation_boundary": "SARA remains the transversal regenerative/governance service; it is not a nucleus or Mesh peer.",
       "mesh_identity": false,
-      "access_via": "N07 service contract"
+      "access_via": "N07 service contract",
+      "mesh_peer": false,
+      "mesh_access": []
     }
   },
   "external_services": {
