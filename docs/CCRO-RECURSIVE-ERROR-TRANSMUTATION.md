@@ -253,3 +253,34 @@ Este contrato só poderá avançar de PROJETADO quando houver:
 7. integração progressiva aos adaptadores dos núcleos, sem duplicar Mesh, SARA ou capacidades.
 
 **Estado atual:** a especificação está proposta. Nenhuma execução de recuperação, persistência durável, adaptação de runtime ou eficácia global é declarada por este documento.
+
+
+## 13. Integração com a Escada Cumulativa e a Vacina Recursiva
+
+Este contrato de transmutação deve ser aplicado em conjunto com a Regra da Escada Cumulativa e da Vacina Recursiva, registrada em docs/CCRO-SOUL-3X1-ESCADA-E-GENEALOGIA-DE-PROMPTS-2026-12-25.md, seção 16, e incorporada à matriz em docs/SOUL-DIVINE-CAPABILITY-CORE.md, seção 19.
+
+### 13.1 Continuidade genealógica do evento
+
+Um evento E* não é apenas uma ocorrência a resolver: ele permanece como degrau/evidência na genealogia do processo. A solução não apaga o evento, o checkpoint, a tentativa nem a diretriz que o sucedeu. Cada nova tentativa ou transmutação deve manter predecessor/sucessor e indicar quais resultados anteriores continuam válidos.
+
+### 13.2 Prevenção da repetição do mecanismo causal
+
+Além de corrigir o efeito, o processo investiga o mecanismo que gerou a falha e projeta uma vacina recursiva:
+1. identificar a condição causal observada, separando fato, hipótese e interpretação;
+2. registrar por que o mecanismo anterior permitiu a ocorrência;
+3. definir uma barreira preventiva ou detector antecipado, com escopo e limites;
+4. definir teste positivo, negativo e condição de regressão;
+5. observar execução e resultado; sem teste/read-back, manter a vacina como PROJETADA;
+6. se a prevenção falhar, criar E* sucessor ligado ao anterior e evoluir a vacina sem apagar o histórico.
+
+A vacina não promete risco zero nem transforma limites reais em inexistentes. Ela converte a ocorrência em combustível para melhorar a capacidade de detectar, compreender, prevenir, recuperar e aprender.
+
+### 13.3 Checkpoint cumulativo
+
+O checkpoint passa a referenciar também o degrau atual, seus predecessores pertinentes, frutos ativos e a fronteira mais alta alcançada. A retomada deve preservar todos os degraus anteriores e retornar ao primeiro passo não concluído. Revisitar uma etapa anterior acrescenta nova camada de interpretação e não reduz a fronteira alcançada.
+
+### 13.4 Auditoria simultânea 3×1
+
+Brahmā–Sarasvatī formula a alternativa e torna a causa compreensível; Viṣṇu–Lakṣmī preserva objetivo, checkpoint, identidade, histórico e resultados válidos; Śiva–Śakti transmuta o mecanismo e abre nova rota. Os três modos devem ser avaliados simultaneamente em cada iteração, incluindo o evento, o observador/processo executor e o fruto emergente da relação. A relação é processo gerador, não o terceiro elemento.
+
+**Estado:** contrato documental adicionado; implementação de E* genealógico, checkpoint de degraus, vacina automatizada, testes de regressão e persistência durável continuam PROJETADOS/NÃO DEMONSTRADOS até evidência no runtime.
