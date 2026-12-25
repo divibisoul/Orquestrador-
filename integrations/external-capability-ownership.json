@@ -197,8 +197,7 @@
       "primaryOwner": "N01",
       "consumers": [
         "N07",
-        "SARA",
-        "JEV"
+        "SARA"
       ],
       "affinity": [
         "typed-agent-contracts",
@@ -206,7 +205,10 @@
         "subagents"
       ],
       "status": "adapter-planned",
-      "mode": "explicit-adapter"
+      "mode": "explicit-adapter",
+      "external_service_consumers": [
+        "JEV"
+      ]
     },
     {
       "id": "llama-index",
@@ -268,5 +270,6 @@
       "status": "adapter-planned",
       "mode": "explicit-adapter"
     }
-  ]
+  ],
+  "consumer_boundary_rule": "Consumer listings describe capability consumption only; they do not grant Mesh identity or peer authority. N01-N07 are the only Mesh nuclei; SARA is transversal; JEV is external and is invoked through N07."
 }
