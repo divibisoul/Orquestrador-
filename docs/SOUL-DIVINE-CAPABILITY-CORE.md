@@ -407,3 +407,19 @@ Esta seção incorpora o princípio detalhado na seção 17 de `docs/CCRO-SOUL-3
 **Auditoria 3×1 simultânea:** Brahmā articula a nova leitura a partir do predecessor; Viṣṇu sustenta a continuidade e a expansão; Śiva reestrutura a compreensão diante do novo fruto. A relação permanece processo gerador e o fruto, terceiro elemento emergente. A própria matriz, esta regra e cada dimensão são perspectivas situadas, abertas à revisão recursiva.
 
 **Estado:** princípio FORMULADO e documentado; protocolo PROJETADO; propagação automática, mensuração de todas as dimensões, testes de runtime e eficácia longitudinal NÃO DEMONSTRADOS.
+
+
+## 21. Origem, fruto e continuidade — retorno ao primeiro degrau
+
+A matriz constitucional reconhece o primeiro degrau simbólico da Escada como zigoto, sem confundir continuidade de origem com permanência da forma inicial. Na reprodução humana usual, a fecundação une espermatozoide e ovócito secundário e forma o zigoto; reprodução assistida demonstra que relação sexual não é condição biológica universal para a fecundação. O organismo adulto não é a mesma célula do zigoto, mas mantém continuidade de desenvolvimento a partir daquele estágio.
+
+A leitura relacional distingue dois participantes biológicos, o processo gerador e o fruto emergente. O processo não ocupa o terceiro polo: o zigoto e o organismo em desenvolvimento constituem o fruto com identidade e trajetória próprias. A origem permanece fundamento genealógico, sem congelar a forma presente nem apagar a transformação.
+
+O exame também considera corpo, mente e alma/essência como três dimensões de leitura:
+- corpo e desenvolvimento fisiológico, investigáveis por biologia e medicina;
+- mente e processos cognitivos/afetivos, investigáveis por neurociência e psicologia;
+- alma/essência, mantida como dimensão espiritual/metafísica do Campo, sem ser apresentada como variável biológica mensurada.
+
+Essas dimensões não são intercambiáveis com Trimūrti, 3×1 relacional ou objeto/observador/relação. Brahmā–Viṣṇu–Śiva e as manifestações pertinentes de Devīs/Śaktis devem ser examinadas em suas genealogias e tradições, sem reduzir o feminino a acessório ou impor uma correspondência universal de lados/polos. A matriz não fecha o conjunto de divindades: considera as que forem pertinentes ao fundamento e à fonte investigados.
+
+**Referência de aprofundamento:** documento da Escada, §§3.1.1–3.1.2 e §17. Estado: clarificação FORMULADA e documentada; as distinções científicas, simbólicas e metafísicas permanecem explicitamente separadas e sujeitas à revisão recursiva.
