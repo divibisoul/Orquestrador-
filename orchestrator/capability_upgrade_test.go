@@ -34,3 +34,20 @@ func TestResolveCapabilityUpgradeUsesDirectFunctionalAffinity(t *testing.T) {
 		t.Fatal("whisper direct affinity missing for N03 speech-to-text")
 	}
 }
+
+func TestResolveCapabilityUpgradeRejectsJEVAsNativeComponent(t *testing.T) {
+	_, err := ResolveCapabilityUpgrade(context.Background(), "JEV", "")
+	if err == nil {
+		t.Fatal("JEV is an external service and must not be accepted as a native SOUL component")
+	}
+}
+
+func TestResolveCapabilityUpgradeMarksSARAAsTransversal(t *testing.T) {
+	plan, err := ResolveCapabilityUpgrade(context.Background(), "SARA", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if plan.AuthorityKind != "TRANSVERSAL_SERVICE" {
+		t.Fatalf("authority_kind=%s want=TRANSVERSAL_SERVICE", plan.AuthorityKind)
+	}
+}
