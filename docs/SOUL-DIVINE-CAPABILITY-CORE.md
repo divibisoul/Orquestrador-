@@ -122,6 +122,8 @@ Os três eixos devem aparecer juntos:
 - **Temporal:** passado = recuperar origem, contexto e consequências; presente = compreender e atualizar o estado real; futuro = antecipar cenários e preparar evolução, sem apresentar projeção como fato.
 - **Processual:** início = entrada e discriminação; meio = investigação, relação, metabolismo e execução; fim = verificação, registro, retorno e condição de reabertura.
 
+A matriz é aplicada de forma dual: cada expansão parte da âncora presente e retorna aos fundamentos e predecessores para reestruturá-los com a nova perspectiva. Passado/presente/futuro e altura/comprimento/profundidade são dimensões simultâneas de investigação, mas não esgotam o Campo; dimensões adicionais podem emergir, com justificativa, proveniência e critérios próprios. O retorno preserva o registro histórico e acrescenta a leitura atual, sem confundir reinterpretação com alteração do fato registrado.
+
 A evolução de nível (EEI E0–E7, quando aplicável) deve permanecer separada dos estados operacionais S0–S6. Não produzir nota global sem denominador e evidências por objeto.
 
 ## 6. Ciclos: manifestações complementares, não substitutos
@@ -210,6 +212,8 @@ Esta especificação não declara o núcleo inato implementado. O caminho propos
 - **F4 — INTEGRADO:** E2E real entre N01–N07/SARA confirma identidade, capacidade nativa, autorização e correlação em ida e volta.
 - **F5 — PILOTADO:** métricas pré-definidas avaliam confiabilidade, taxa de erro, falso positivo/negativo, latência, custo, recuperação e efeitos adversos.
 - **F6 — ADOTADO:** somente após evidência do piloto, revisão humana e registro versionado.
+
+A sequência F0–F6 não é uma marcha unidirecional: cada avanço relevante exige retorno aos fundamentos, contratos e checkpoints que o sustentam, com reestruturação aditiva à luz das novas evidências. Esse retorno não rebaixa o estado alcançado nem apaga a genealogia. A promoção de fase continua dependente de seus critérios próprios; a releitura conceitual não substitui testes ou evidência de runtime.
 
 Critérios mínimos de aceitação:
 - um único contrato canônico, com versões compatíveis;
