@@ -84,7 +84,9 @@
         "verification",
         "observability"
       ]
-    },
+    }
+  ],
+  "transversal_services": [
     {
       "id": "SARA",
       "repository": "divibisoul/SARA",
@@ -95,8 +97,12 @@
         "adapter",
         "verification",
         "observability"
-      ]
-    },
+      ],
+      "service_kind": "TRANSVERSAL_SERVICE",
+      "mesh_peer": false
+    }
+  ],
+  "external_services": [
     {
       "id": "JEV",
       "repository": "divibisoul/jev-api",
@@ -107,7 +113,12 @@
         "adapter",
         "verification",
         "observability"
-      ]
+      ],
+      "service_kind": "EXTERNAL_SERVICE",
+      "adapter_owner": "N07",
+      "adapter_agent": "n07.jev",
+      "mesh_peer": false,
+      "mesh_identity": false
     }
   ]
 }
