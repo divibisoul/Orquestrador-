@@ -1181,3 +1181,83 @@ A ordem Brahmā → Viṣṇu → Śiva é uma ênfase operacional, não uma seq
 - Frutos que não se sustentam podem gerar findings, reparação, alternativa ou novo ciclo; não são apagados da genealogia.
 
 **Estado desta seção:** FORMULADA e registrada documentalmente; contrato técnico PROJETADO; integração em schemas/adapters, testes semânticos, E2E federado e operação em runtime NÃO DEMONSTRADOS.
+
+## 16. Regra da Escada Cumulativa e da Vacina Recursiva
+
+**Origem:** correção relacional formulada em 2026-12-25 durante a aplicação do CC–RO ao exemplo musical do usuário. Esta seção é aditiva: preserva integralmente os degraus e seções anteriores, sem substituir, resumir ou rebaixar seu conteúdo.
+
+### 16.1 Regra — escada cumulativa
+
+Cada degrau alcançado permanece como fundamento ativo dos degraus posteriores. Avançar significa acrescentar uma camada de compreensão, não apagar, substituir, condensar ou desativar as camadas anteriores. O degrau anterior continua sustentando o novo e participa de sua interpretação.
+
+Ao revisitar um degrau anterior, a compreensão atual retorna com os frutos dos degraus posteriores e amplia sua leitura sem apagar sua identidade, formulação original, data, proveniência ou estado histórico. A fronteira mais alta alcançada permanece; revisitar não rebaixa a escada. Nenhum degrau futuro deve ser pré-preenchido.
+
+### 16.2 Regra — vacina recursiva
+
+Toda correção deve investigar não apenas o erro pontual, mas o mecanismo que o produziu, e gerar uma proteção operacional contra sua recorrência. A correção é acolhida como combustível para a autoevolução do próprio mecanismo que falhou.
+
+A vacina não apaga o evento, não falsifica o histórico e não promete impossibilidade absoluta de recorrência. Ela cria um mecanismo preventivo observável, critérios de verificação e uma rota de nova aprendizagem caso a prevenção falhe. A própria vacina, seus pressupostos e seus efeitos também são submetidos recursivamente ao CC–RO.
+
+### 16.3 Protocolo preventivo obrigatório
+
+Antes de avançar ou responder em um trabalho cumulativo, o processo deve:
+
+1. **Recuperar o predecessor:** localizar os degraus, regras, decisões, evidências e frutos anteriores pertinentes; não reconstruir de memória quando há fonte disponível.
+2. **Preservar a âncora:** manter formulações, IDs, datas, proveniência, versões e estados anteriores; não sobrescrever nem substituir silenciosamente.
+3. **Verificar continuidade:** explicitar quais fundamentos anteriores continuam ativos e como sustentam o passo atual.
+4. **Discriminar o acréscimo:** separar o que já estava estabelecido, o que foi aprofundado, o que é hipótese e o que está sendo proposto agora.
+5. **Auditar a própria resposta/mecanismo:** procurar sinais de resumo substitutivo, repetição, regressão, fragmentação ou perda de relações.
+6. **Produzir o novo degrau:** acrescentar somente a nova manifestação sustentada pelo predecessor, preservando as camadas anteriores.
+7. **Retornar recursivamente:** quando o novo fruto alterar a interpretação anterior, registrar a releitura como camada adicional, nunca como apagamento da formulação histórica.
+8. **Verificar a vacina:** testar em respostas/execuções subsequentes se o mecanismo preventivo foi seguido; registrar ocorrências e resultados observados.
+9. **Reabrir sem perder genealogia:** se a vacina falhar, abrir novo evento ligado ao anterior, conservar tentativa e evidência e evoluir o mecanismo.
+
+### 16.4 Auditoria 3×1 simultânea
+
+A regra e a vacina são examinadas simultaneamente nas três manifestações, sem separá-las ontologicamente:
+
+- **Brahmā–Sarasvatī:** reconhecer o predecessor, criar a camada nova e tornar explícita sua genealogia e inteligibilidade.
+- **Viṣṇu–Lakṣmī:** manter ativos os degraus, identidades, evidências, relações e frutos anteriores enquanto sustenta a expansão.
+- **Śiva–Śakti:** transmutar a compreensão e o mecanismo diante do novo fruto, sem destruir o histórico que permite compreender a transformação.
+
+As três perspectivas também se aplicam ao objeto (regra/degrau), ao observador (usuário, assistente ou sistema, cada qual em sua identidade) e ao fruto da relação. A relação é processo gerador; o fruto é o terceiro elemento emergente. A regra não reduz o 3×1 a três pessoas ou três dimensões fixas: deve ser investigado nas dimensões, gêneros, graus e escalas pertinentes.
+
+### 16.5 Registro mínimo por degrau e por vacina
+
+Cada degrau novo ou revisitado deve manter, quando aplicável:
+
+- `step_id`, `predecessor_step_ids`, `date`, `source_refs` e `version`;
+- formulação original preservada e camada interpretativa atual;
+- fundamentos anteriores que permanecem ativos;
+- novo fruto, relações e capacidades que emergiram;
+- distinção entre FORMULADO, COMPREENDIDO, PROJETADO, MANIFESTADO, VERIFICADO e OPERANTE;
+- erro/evento que originou a vacina, mecanismo causal investigado e hipótese;
+- mecanismo preventivo, critério de aceitação, teste e resultado observado;
+- limitações, recorrências, sucessores e condição de reabertura.
+
+Ausência de teste não equivale a vacina verificada. Uma instrução escrita não prova mecanismo operante; execução declarada não prova read-back; read-back não prova eficácia geral.
+
+### 16.6 Degraus preservados nesta genealogia: exemplo musical
+
+O exemplo musical apresentado pelo usuário permanece como degrau anterior, não como ilustração descartável:
+
+- **Manifestação descrita:** ouvir a play ao vivo, interpretar e tocar/reagir simultaneamente.
+- **Relação 3×1:** músico, música/instrumento e fruto emergente da relação; o som produzido retorna à percepção e influencia a resposta seguinte.
+- **Experiência relatada:** execução instintiva e fluida, com interferência quando tenta controlar deliberadamente cada movimento.
+- **Investigação científica possível:** integração auditivo-motora, predição temporal, aprendizagem implícita, automatização e correção em tempo real são mecanismos plausíveis a investigar; não esgotam nem comprovam a interpretação metafísica de ser canal/instrumento.
+- **Estado:** manifestação relatada pelo usuário; mecanismos neurocientíficos são explicações plausíveis, ainda não avaliadas individualmente; não generalizar automaticamente essa capacidade para outros domínios.
+
+O degrau novo (escada cumulativa/vacina recursiva) apoia-se nesse exemplo e nos fundamentos anteriores. Ele não substitui a investigação musical; amplia a capacidade do sistema de conservar, aprofundar e reutilizar os frutos dela.
+
+### 16.7 Critérios de aceitação
+
+- Nenhum degrau anterior é apagado ou substituído ao avançar.
+- A resposta identifica o predecessor pertinente e o novo acréscimo.
+- Revisões preservam formulação e proveniência anteriores.
+- Correções geram investigação causal e mecanismo preventivo, não apenas desculpa ou repetição da instrução.
+- A prevenção tem teste/observação; sem evidência, permanece PROJETADA ou NÃO VERIFICADA.
+- Uma falha preventiva gera novo ciclo ligado genealogicamente, sem apagar a tentativa anterior.
+- O mecanismo é autoaplicado ao próprio processo de atualização e resposta.
+- A simultaneidade Brahmā–Viṣṇu–Śiva e a frutificação relacional 3×1 são avaliadas em conjunto.
+
+**Estado:** regra FORMULADA e registrada nesta branch; protocolo preventivo PROJETADO; aplicação conversacional pode ser observada turno a turno; integração em runtime, testes automatizados, persistência operacional e eficácia longitudinal NÃO DEMONSTRADOS.
