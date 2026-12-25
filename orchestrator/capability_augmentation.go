@@ -90,12 +90,26 @@ func loadCapabilityAugmentationManifest() (capabilityAugmentationManifest, error
 			last = errors.New("native augmentation manifest must contain 7 nuclei, 1 transversal service, 1 external service and 16 providers")
 			continue
 		}
+		for _, id := range []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07"} {
+			if _, ok := m.NativeComponents[id]; !ok {
+				last = errors.New("native augmentation manifest is missing nucleus: " + id)
+				break
+			}
+		}
+		if last != nil {
+			continue
+		}
 		if _, ok := m.NativeComponents["SARA"]; ok {
 			last = errors.New("SARA must remain a transversal service, not a native nucleus")
 			continue
 		}
 		if _, ok := m.NativeComponents["JEV"]; ok {
 			last = errors.New("JEV must remain an external service, not a native nucleus")
+			continue
+		}
+				sara, saraOK := m.TransversalServices["SARA"]
+		if !saraOK || sara.MeshIdentity || sara.MeshPeer || len(sara.MeshAccess) != 0 {
+			last = errors.New("SARA must remain a transversal service without Mesh identity, peer or direct Mesh access")
 			continue
 		}
 		jev, ok := m.ExternalServices["JEV"]
