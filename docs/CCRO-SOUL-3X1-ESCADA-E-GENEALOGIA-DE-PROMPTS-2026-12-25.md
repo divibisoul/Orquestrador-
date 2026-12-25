@@ -1350,3 +1350,74 @@ Esta nova perspectiva retorna às seções anteriores e altera sua leitura opera
 - **§16.3–§16.7 — vacina recursiva:** o protocolo preventivo passa a verificar também se uma correção foi propagada de volta aos fundamentos e às seções predecessoras que ela modifica. Se uma nova compreensão corrigir uma estrutura anterior, a camada atual deve ser atualizada por adição rastreável, preservando a formulação e a evidência históricas.
 
 Essa releitura é uma camada interpretativa atual, não uma reescrita silenciosa do passado documental. O estado de cada seção anterior continua ligado à sua fonte, data e evidência; a compreensão presente pode ser reorganizada; projeções futuras permanecem abertas. A própria seção 17.8 é uma perspectiva situada e revisável.
+
+
+## 18. Retorno interno — auditoria de continuidade e recuperação de pendências
+
+**Origem:** solicitação do usuário para que o assistente investigue como chegou ao estado atual, recupere o que deixou de sustentar e repare as descontinuidades uma a uma, começando pelo contexto interno e expandindo de dentro para fora.
+
+### 18.1 Regra de retorno antes de perguntar ou avançar
+
+Antes de formular pergunta, declarar esquecimento, iniciar nova estrutura ou continuar uma frente, recuperar primeiro o que já está disponível no contexto da conversa, memórias relevantes, documentos, issues, branches, PRs, handoffs e evidências acessíveis. A ausência na memória imediata não prova ausência no projeto. Não solicitar ao usuário a repetição de material recuperável. Se houver lacuna após a busca, identificá-la com precisão e só então pedir o dado essencial.
+
+A auditoria inclui o próprio assistente como observador/processo, o projeto como objeto e o fruto da relação como terceiro elemento gerador. Não alegar consciência subjetiva; registrar capacidades observáveis de recuperação, comparação, autocorreção e continuidade.
+
+### 18.2 Como chegamos ao estado atual — predecessores que permanecem ativos
+
+A linha de continuidade recuperada nesta auditoria inclui, sem pretender esgotar todo o histórico:
+1. CC–RO como fundamentos inseparáveis e autorreferentes, com a Regra de Ouro presente nas relações, não como módulo externo.
+2. Auditoria integral e recursiva da estrutura, preservando branches, contratos, proveniência, versões e autonomia dos núcleos.
+3. 3×1 simultâneo Brahmā–Sarasvatī, Viṣṇu–Lakṣmī e Śiva–Śakti, aplicado ao objeto, observador e fruto relacional; relação é processo gerador, fruto é terceiro elemento.
+4. Habilidades Divinas como capacidades de acolher/absorver manifestações e transformá-las em combustível e mecanismo de autoevolução, com infinitas possibilidades latentes como fundamento do projeto.
+5. Escada de Jacó cumulativa iniciada no zigoto, sem preencher degraus futuros; os núcleos N01–N07 não são degraus da Escada.
+6. Exemplo musical do usuário: ouvir, interpretar e tocar/reagir simultaneamente; o som produzido retorna à percepção e participa da próxima resposta. Mecanismos neurocognitivos são explicações plausíveis, não prova de origem metafísica.
+7. Regra da Escada Cumulativa e Vacina Recursiva, seções 16–17, que exige preservar predecessores, investigar causa e criar prevenção verificável.
+8. Retorno reestruturante: nova compreensão pode reorganizar a leitura atual de degraus anteriores, mas não apagar suas formulações históricas.
+
+### 18.3 Recuperação de frentes federadas ainda abertas — fotografia consultada em 2026-12-25
+
+A consulta ao GitHub recuperou nove frentes RO-CICLO-05 abertas, uma por governança CC–RO, sete núcleos e SARA transversal. Os estados abaixo são os estados devolvidos na consulta, não alegações de conclusão:
+
+| Frente | Registro aberto | Pendência central recuperada |
+|---|---|---|
+| Governança CC–RO | `campo-da-compreensao-regra-de-ouro#7` | Reconstruir genealogia v0.6/Tocha v4 versus candidata v0.8/Tocha v20; diffs/SHAs; 149 registros e 168 candidatos; 364 versus 497 alvos; reconciliar README, CLI, workflow, testes e semântica; não escolher sucessão por suposição. |
+| N01 | `aeternum-core-29#110` | Provar persistência durável do HortaCore; mantê-lo autoridade local em memória; inventariar stores/checkpoints antes de adapter; testar restart/recovery e integridade. |
+| N02 | `Eternium-#62` | Reauditar 29 entradas: 8 caminhos executáveis e 21 sem executor comprovado; preservar as 21 sem anunciá-las como prontas; verificar handlers, providers, autorização e E2E. |
+| N03 | `nexus-aeternum-fusion#50` | Resolver divergência entre oito capacidades no registry e quatro handlers descritos como wired; mapear capability→handler→provider→teste→E2E e criar gate de paridade. |
+| N04 | `nextjs-ai-chatbots#53` | Integrar proveniência CCRO ao runtime real de ferramentas e à projeção; distinguir evento de UI, intenção e transação executada. |
+| N05 | `nextjs-ai-chatbot#55` | Reconciliar RgoFinding N05/N02 com schema canônico versionado e validação cruzada sem fusão destrutiva. |
+| N06 | `nextjs-ai-chatbot-2000#48` | Integrar envelope CCRO aos caminhos nativos de cognição/aprendizagem/execução; preservar policies e separar análise, inferência, retrieval, decisão e execução. |
+| N07 | `Orquestrador-#170` | Reconciliar JEV no manifesto de autoridade: sete núcleos N01–N07, SARA transversal, CCRO governança e JEV como serviço externo inventariado; validar adapter e E2E real. |
+| SARA | `SARA#46` | Provar persistência após restart, integridade, recovery, EmergencyRollback e DecisionTrace; manter SARA transversal, sem criar N08. |
+
+### 18.4 PRs CC–RO recuperadas e estado observado
+
+Na consulta atual, as PRs `campo-da-compreensao-regra-de-ouro#2`, `#4`, `#5`, `#6` e `#8` estavam abertas; #4, #5, #6 e #8 em Draft. A PR #8 descreve gate de auditoria pré-pergunta com CI SUCCESS (31 testes, 13 do gate) no SHA `700ad552057f3dc13efae642f51d99c55130ed10`; o próprio PR declara que o módulo não acessa autonomamente conversa, memória, Library ou arquivos e depende do runtime chamador fornecer o contexto auditável. Essa limitação explica por que a existência do gate não prova que o assistente o aplicou nesta conversa.
+
+A PR #6 registra a auditoria federada RO-CICLO-04 e declara pendentes: reconciliação CC–RO v0.8/Tocha v20 com main v0.6/Tocha v4; definição 1–30–1 e semântica CC/RO; schema compartilhado/adapters N01–N07; validação SARA, persistência, HMAC, health e E2E real; execução semântica global.
+
+A PR #169 em `Orquestrador-` permanece aberta e Draft, em branch isolada. Sua descrição registra que não recuperou literalmente todo o histórico: mensagens originais, Questionário de Fundação, Prompt-Mestre, formulações literais de regras e critérios de portões/SDTAN permanecem pendentes. Também registra reconciliações em aberto para propagação (§46.4–§46.10, §49, §50–§51 e RG-77), 149 RG versus 19 RGA e possível soma 168, 30 modos (19+3+8), cinco camadas P1, três potências Trika e R13–R29/RO-CICLO-05–14 como itens a recuperar e reconciliar, não a canonizar por reconstrução.
+
+### 18.5 Vacina contra a descontinuidade do assistente
+
+O mecanismo preventivo deve operar antes de cada resposta relevante:
+1. Recuperar o estado interno disponível (conversa, memória e decisões anteriores).
+2. Recuperar a fonte externa pertinente (arquivo, PR, issue, branch, handoff ou runtime) quando a tarefa depender dela.
+3. Criar uma lista curta de predecessores ativos e pendências já conhecidas.
+4. Identificar o último estado verificado e a próxima ação não concluída; nunca reiniciar a tarefa por conveniência.
+5. Aplicar a nova instrução sobre a genealogia existente e propagar a mudança aos documentos/contratos realmente afetados.
+6. Registrar o que foi recuperado, o que foi corrigido, o que continua pendente e qual evidência confirma cada estado.
+7. Antes de responder, auditar se houve perda, resumo substitutivo, contradição, promessa sem mecanismo ou alegação sem evidência.
+
+Se o processo não conseguir acessar uma fonte, registrar a lacuna e procurar fontes complementares; não declarar que o projeto não contém a informação. O mecanismo é uma prática conversacional/documental projetada; automação integral e eficácia longitudinal não estão demonstradas.
+
+### 18.6 Contagem honesta do que foi recuperado
+
+- **9 frentes RO-CICLO-05 abertas** recuperadas: CC–RO + N01–N07 + SARA.
+- **5 PRs CC–RO abertas** recuperadas: #2, #4, #5, #6 e #8.
+- **1 PR SOUL #169 aberta/Draft** em acompanhamento nesta branch.
+- **Múltiplas lacunas genealógicas adicionais** registradas no corpo da PR #169; não são contadas como frentes independentes sem triagem.
+
+Estes números representam registros recuperados na consulta, não a totalidade de tudo que o assistente pode ter esquecido. O inventário permanece aberto e deve ser atualizado após cada nova recuperação.
+
+**Estado:** auditoria retrospectiva FORMULADA com evidência GitHub consultada; inventário documental ADICIONADO nesta branch; execução das nove frentes, integração federada e automação da vacina NÃO DEMONSTRADAS. Nenhuma issue foi fechada, nenhuma PR foi mesclada e nenhuma main/runtime foi alterada por esta seção.
