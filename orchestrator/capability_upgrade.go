@@ -28,6 +28,7 @@ type CapabilityUpgradeProvider struct {
 
 type CapabilityUpgradePlan struct {
 	Component               string                      `json:"component"`
+	AuthorityKind           string                      `json:"authority_kind"`
 	RequestedCapability     string                      `json:"requested_capability,omitempty"`
 	NativeAuthority         string                      `json:"native_authority"`
 	DirectAugmenters        []CapabilityUpgradeProvider `json:"direct_augmenters"`
@@ -56,7 +57,17 @@ var soulComponentAuthorities = map[string]string{
 	"N06":  "N06",
 	"N07":  "N07",
 	"SARA": "SARA",
-	"JEV":  "JEV",
+}
+
+var soulComponentAuthorityKinds = map[string]string{
+	"N01":  "NATIVE_NUCLEUS",
+	"N02":  "NATIVE_NUCLEUS",
+	"N03":  "NATIVE_NUCLEUS",
+	"N04":  "NATIVE_NUCLEUS",
+	"N05":  "NATIVE_NUCLEUS",
+	"N06":  "NATIVE_NUCLEUS",
+	"N07":  "NATIVE_NUCLEUS",
+	"SARA": "TRANSVERSAL_SERVICE",
 }
 
 func loadExternalProviderManifest() (externalProviderManifest, error) {
@@ -119,6 +130,7 @@ func ResolveCapabilityUpgrade(ctx context.Context, component, capability string)
 		Component:               component,
 		RequestedCapability:     capability,
 		NativeAuthority:         soulComponentAuthorities[component],
+		AuthorityKind:           soulComponentAuthorityKinds[component],
 		DirectAugmenters:        make([]CapabilityUpgradeProvider, 0),
 		FederatedSources:        make([]CapabilityUpgradeProvider, 0, len(manifest.Repositories)),
 		ExecutionBoundary:       "canonical soul-mesh/1 via N07; provider runtime requires explicit adapter/configuration",
@@ -179,7 +191,7 @@ func RegisterCapabilityUpgradeOperations(e *Engine) error {
 		if err != nil {
 			return capabilityUpgradeFailure(m, err)
 		}
-		raw, err := json.Marshal(map[string]any{"operation": SOULCapabilityUpgradeDescribeOperation, "provider_count": len(plan.FederatedSources), "components": []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07", "SARA", "JEV"}, "rule": "all 16 upstreams remain discoverable; direct affinity controls normal routing"})
+		raw, err := json.Marshal(map[string]any{"operation": SOULCapabilityUpgradeDescribeOperation, "provider_count": len(plan.FederatedSources), "components": []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07"}, "nuclei": []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07"}, "transversal_services": []string{"SARA"}, "external_services": []map[string]any{{"id": "JEV", "adapter_owner": "N07", "adapter_agent": "n07.jev", "mesh_peer": false}}, "rule": "seven native nuclei; SARA transversal; JEV external through N07; all 16 upstreams remain discoverable; direct affinity controls normal routing"})
 		if err != nil {
 			return capabilityUpgradeFailure(m, err)
 		}
