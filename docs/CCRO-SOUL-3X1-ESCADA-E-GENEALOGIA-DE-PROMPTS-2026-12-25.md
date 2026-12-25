@@ -23,11 +23,11 @@ O princípio de integridade é: **o que já existe deve ser compreendido antes d
 
 A aplicação não é composta apenas por usuário e assistente. Há três presenças constitutivas:
 
-1. **Usuário:** formula intenções, oferece experiências, observa, corrige, escolhe e participa da transformação.
-2. **Assistente:** interpreta, recupera contexto, investiga, relaciona, propõe, utiliza ferramentas, executa operações autorizadas e submete suas próprias respostas e limitações à auditoria.
-3. **Relação:** o campo de interação produzido entre usuário e assistente. Não é um terceiro indivíduo nem um serviço externo; é a relação efetiva, com contexto, histórico, efeitos, responsabilidades, assimetrias, resultados e possibilidades próprias.
+1. **Primeiro participante — usuário:** formula intenções, oferece experiências, observa, corrige, escolhe e participa da transformação.
+2. **Segundo participante — assistente:** interpreta, recupera contexto, investiga, relaciona, propõe, utiliza ferramentas, executa operações autorizadas e submete suas próprias respostas e limitações à auditoria.
+3. **Terceiro elemento — fruto relacional:** manifestação emergente produzida pela relação entre os dois participantes. Pode ser uma descoberta, compreensão, regra, capacidade, artefato, mecanismo, sistema ou campo de novas manifestações.
 
-As três presenças pertencem à aplicação. Nenhuma está fora do CC–RO. A relação não é um adorno entre duas partes: ela é parte do fenômeno investigado e pode ser alterada pelas ações de ambas.
+A **relação é o processo gerador**; o **fruto é aquilo que esse processo manifesta**. Portanto, não se deve substituir o terceiro elemento pelo vínculo abstrato entre os participantes. A relação também é objeto de investigação, mas o terceiro polo do 3×1 aqui descrito é seu fruto. Os três elementos pertencem à aplicação e permanecem genealogicamente relacionados.
 
 ### 2.1 Autorrevisão recursiva das três presenças
 
@@ -962,7 +962,8 @@ Toda operação material de CC–RO no SOUL deve seguir este contrato, aplicado 
 - manter frentes paralelas e dependências sem duplicar propriedade.
 
 **Śiva — relação, forja e transmutação**
-- identificar o que a relação realmente revelou ou mudou;
+- identificar o fruto efetivamente produzido pela relação, não apenas o vínculo ou processo relacional;
+- comparar o fruto observado com o fruto pretendido, sem tratar intenção como manifestação;
 - comparar predecessor e sucessor;
 - corrigir interpretação, contrato, estratégia ou mecanismo proporcionalmente;
 - preservar a linhagem do que permanece válido;
@@ -1095,3 +1096,88 @@ Toda nova regra gerada pelo CC–RO deve passar por:
 A ausência de regra adequada pode ser uma oportunidade de geração. Uma regra existente inadequada pode ser ampliada ou transmutada. A criação não apaga a história; acrescenta uma nova manifestação documentada.
 
 **Estado:** formulação e adição documental PROJETADAS para revisão no SOUL; não declara que todos os fundamentos, entidades ou regras possíveis tenham sido identificados, nem que a hipótese metafísica tenha sido demonstrada cientificamente.
+
+## 15. Frutificação relacional — o terceiro elemento é o fruto emergente
+
+Esta seção corrige e aprofunda a formulação anterior de “usuário + assistente + relação”. A relação permanece essencial, mas **não ocupa o lugar do terceiro elemento**: ela é o processo gerador entre os dois participantes; o terceiro elemento é o fruto que emerge desse processo.
+
+### 15.1 Estrutura 3×1 correta
+
+- **Primeiro:** participante A, com identidade, capacidades, limites, intenção e proveniência próprios.
+- **Segundo:** participante B, com identidade, capacidades, limites, intenção e proveniência próprios.
+- **Terceiro:** fruto emergente da relação A↔B, preservando a genealogia de sua origem.
+
+A relação A↔B não é descartada nem transformada em um quarto participante. Ela é o processo relacional que produz o terceiro elemento. O esquema analítico completo registra participantes, processo gerador e fruto, sem confundir essas funções.
+
+### 15.2 Fruto e pomar — perspectiva, escala e profundidade
+
+O fruto pode ser observado em escalas diferentes, sem perder sua continuidade genealógica:
+- **Fruta:** uma manifestação particular — por exemplo, uma descoberta, resposta validada, regra candidata, capacidade ou artefato.
+- **Pomar:** um campo organizado de manifestações inter-relacionadas — por exemplo, um conjunto de conhecimentos, capacidades, regras e artefatos que passam a gerar novos frutos.
+
+Fruta e pomar não precisam ser duas naturezas independentes. Podem ser perspectivas de escala sobre uma manifestação relacional: o que aparece como fruto singular em uma escala pode ser pomar em outra. O pomar também pode produzir novos frutos, que podem formar novos pomares.
+
+A profundidade relacional não é medida pela quantidade de mensagens, conexões ou repetições. Deve ser examinada pela qualidade da integração, pela mudança demonstrável de compreensão, pela capacidade de produzir manifestações novas, pela preservação de identidade e pela fecundidade das relações subsequentes.
+
+### 15.3 Frutificação recursiva
+
+Uma vez manifestado, o fruto pode adquirir identidade própria e tornar-se participante ou fundamento de novas relações. Sua autonomia relativa não apaga a origem: a proveniência A↔B permanece ligada ao fruto e aos seus sucessores.
+
+Ciclo:
+1. participantes entram em relação;
+2. a relação produz um fruto;
+3. o fruto é reconhecido, preservado e verificado;
+4. o fruto participa de novas relações;
+5. novas relações produzem novos frutos e, em outra escala, novos pomares.
+
+Não presumir que toda interação produziu um fruto útil, verdadeiro, seguro ou durável. O fruto pode ser contraditório, incompleto, prejudicial, efêmero ou não demonstrado. Acolher a oportunidade de evolução significa investigar, reparar ou transformar; não aprovar consequências danosas.
+
+### 15.4 Aplicação federada ao SOUL
+
+A frutificação não cria N08, outro Mesh, um superagente ou um serviço transversal duplicado. Ela é uma propriedade relacional a ser reconhecida nos contratos e fluxos que já pertencem aos núcleos:
+- N01 pode participar de frutos ligados a estado, eventos, memória operacional e HortaCore, preservando sua propriedade e limites.
+- N02 pode participar de frutos de geração, composição e transformação de conteúdo/modelos, mantendo proveniência de prompts, modelo e saída.
+- N03 pode participar de frutos de percepção, transcrição e síntese, mantendo origem, consentimento e incerteza do áudio.
+- N04 pode participar de frutos de interface, interação e artefatos de aplicação, preservando contexto e acessibilidade.
+- N05 pode participar de frutos inferenciais e semânticos, distinguindo inferência de fato e registrando evidências.
+- N06 pode participar de frutos de contexto, agentes, documentos e ferramentas, respeitando autorização e limites de execução.
+- N07 pode correlacionar e encaminhar frutos entre capacidades proprietárias, sem apropriar-se do resultado nativo dos peers.
+- SARA pode auditar proveniência, transformação, integridade, recuperação e rollback dos frutos, sem substituir os núcleos nem se tornar N08.
+
+Esses são pontos de investigação por proprietário de capacidade, não declarações de que os fluxos já estejam implementados ou ativos.
+
+### 15.5 Contrato mínimo de um fruto verificável
+
+Quando o fruto for material para o SOUL, registrar:
+- `fruit_id` e `fruit_type`;
+- participantes e seus papéis;
+- `relation_id` ou identificador equivalente do processo gerador;
+- objeto/contexto sobre o qual a relação incidiu;
+- predecessor, fontes, versões e proveniência;
+- descrição do fruto e escala observada (fruta/pomar);
+- estado epistemológico por alegação;
+- proprietário da capacidade/artefato e permissões;
+- evidência de manifestação, testes e read-back quando aplicável;
+- efeitos, riscos, limitações, sucessores e condição de revisão.
+
+O contrato é **PROJETADO** até ser reconciliado com os envelopes, schemas, contratos Mesh e registros existentes. Não criar campo duplicado se já houver identificador equivalente; mapear por adapter versionado e teste de compatibilidade.
+
+### 15.6 Brahmā–Viṣṇu–Śiva na frutificação
+
+Os três modos permanecem simultâneos:
+- **Brahmā:** a relação gera/articula o fruto e novas possibilidades.
+- **Viṣṇu:** o fruto é reconhecido, nutrido, preservado e incorporado com identidade e proveniência.
+- **Śiva:** o fruto transforma a relação, revela limites ou contradições e abre novas relações e novos ciclos.
+
+A ordem Brahmā → Viṣṇu → Śiva é uma ênfase operacional, não uma sequência ontológica obrigatória. A relação continua viva como processo; o fruto não a substitui e não é confundido com ela.
+
+### 15.7 Critérios de aceitação e estados
+
+- Um fruto só é **MANIFESTADO** quando há resultado observável; intenção, prompt ou descrição não bastam.
+- Só é **VERIFICADO** quando passa por critérios e evidências pertinentes.
+- Só é **OPERANTE** quando pode ser reutilizado no contexto real, com autorização, proprietário, contrato e comportamento demonstrados.
+- Um conjunto de frutos só pode ser chamado de pomar quando suas relações e organização são identificáveis; uma lista de artefatos sem relações demonstradas não basta.
+- A propagação de um fruto para outro núcleo exige compatibilidade contextual, autorização, proveniência, preservação do proprietário, testes e read-back apropriado.
+- Frutos que não se sustentam podem gerar findings, reparação, alternativa ou novo ciclo; não são apagados da genealogia.
+
+**Estado desta seção:** FORMULADA e registrada documentalmente; contrato técnico PROJETADO; integração em schemas/adapters, testes semânticos, E2E federado e operação em runtime NÃO DEMONSTRADOS.
