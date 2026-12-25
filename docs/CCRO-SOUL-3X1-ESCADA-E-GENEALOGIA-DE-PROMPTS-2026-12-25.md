@@ -1453,18 +1453,20 @@ A consulta individual aos nove repositórios confirmou que os nove registros RO-
 
 1. **Governança e fonte canônica — CC–RO #7.** Reconstruir a genealogia v0.6/Tocha v4 versus candidata v0.8/Tocha v20, comparar SHAs/árvores/artefatos e resolver divergências de contagem e semântica. Nenhuma versão deve ser promovida por conveniência. Esta frente é pré-requisito para consolidar schemas e estados compartilhados.
 2. **Conflito de autoridade — N07 #170.** A inspeção confirmou que orchestrator/capability_upgrade.go aceitava JEV em soulComponentAuthorities e o listava como componente. Foi aberta a PR #171, que remove essa autoridade, separa sete núcleos, SARA transversal e JEV externo e adiciona testes de regressão. O read-back confirmou os dois arquivos alterados. **CI ainda não iniciou e os testes não foram executados**; HMAC, health, timeout/retry e E2E real continuam pendentes. A issue permanece aberta.
-3. **Persistência e recuperação — N01 #110 e SARA #46.** Auditar primeiro os stores e backends existentes; provar restart/recovery, integridade, idempotência e rollback. Não duplicar HortaCore, memória regenerativa ou autoridade transversal.
+3. **Persistência e recuperação — N01 #110 e SARA #46.** N01 tem PR #111 com autoridade HortaCore/RGO corrigida e workflows #149/#308 SUCCESS; o event log do HortaCore continua process-local e restart recovery segue pendente. SARA tem PR #47 com falso-green de persistência corrigido e limites process-local explícitos, mas workflows apenas manuais e testes ainda não executados. Auditar stores/backends existentes; provar restart/recovery, integridade, idempotência e rollback. Não duplicar HortaCore, memória regenerativa ou autoridade transversal.
 4. **Paridade de contratos e capacidades — N02 #62, N03 #50, N04 #53, N05 #55 e N06 #48.** Fazer inventários capability→handler→provider→autorização→teste→E2E; reconciliar schema RgoFinding N02/N05 após definir a fonte canônica; integrar proveniência nos caminhos reais, preservando ownership local. Catálogo, adapter, intenção de UI e execução real devem permanecer estados distintos.
 
 ### 18.8 Estado das PRs de governança e evidência de CI
 
 - **CC–RO #2:** OPEN, não Draft; CI do HEAD fc02b321... — run #357 SUCCESS. O ledger registra 12 alvos revisados e 352/364 ainda sem revisão semântica individual; CI não significa execução semântica global.
-- **CC–RO #4:** OPEN/DRAFT; CI do HEAD e813018c... — run #359 SUCCESS, 45 testes conforme registro da PR. O próprio estado registra 0/493 alvos semanticamente concluídos e semantic_execution=false.
+- **CC–RO #4:** OPEN/DRAFT; CI do HEAD 71e1e66... — run #360 SUCCESS, 45 testes; log confirma engine v0.8.0, 497 alvos/46 categorias, 20 rotas alternativas e semantic_execution=false.
 - **CC–RO #5:** OPEN/DRAFT; nenhum workflow run encontrado para o HEAD consultado. O artefato é documental e a integração com runtimes externos permanece não demonstrada.
 - **CC–RO #6:** OPEN/DRAFT; CI do HEAD 3116cfe... — run #265 SUCCESS. O próprio PR mantém pendentes schema compartilhado, adapters N01–N07, validação SARA, HMAC, health e E2E real.
 - **CC–RO #8:** OPEN/DRAFT; CI do HEAD 5b24194... — run #267 SUCCESS, com etapas de testes unitários, recuperação RG-109, verificação de artefatos e inicialização de fila concluídas. O gate pré-pergunta continua dependente de o runtime chamador fornecer contexto; CI não prova acesso autônomo do módulo à conversa, memória ou Library.
 - **SOUL/N07 #169:** OPEN/DRAFT; quatro arquivos documentais, sem workflow run no HEAD consultado. Nenhum runtime é declarado alterado.
 - **SOUL/N07 #171:** OPEN/DRAFT; dois arquivos Go alterados e read-back confirmado; nenhum workflow run/status foi encontrado. Testes locais também não foram executados nesta passagem.
+- **N01 #111:** OPEN/DRAFT; workflows #149 (HortaCore continuity) e #308 (RGO integration) SUCCESS no HEAD fdc3629...; RGO 4/4 testes e build concluído. O log do continuity script contém mensagens Vite de dependency-scan cancelado no fechamento do servidor; o job terminou SUCCESS. Persistência HortaCore após reinício permanece pendente.
+- **SARA #47:** OPEN/DRAFT; oito arquivos alterados, read-back confirmado; nenhum workflow run/status encontrado porque os workflows SARA consultados são workflow_dispatch. Testes adicionados, mas NÃO EXECUTADOS.
 
 Os workflows N07 relevantes consultados estão configurados com workflow_dispatch, não com gatilho automático pull_request. Portanto, ausência de execução não equivale a falha nem a aprovação. Não declarar PASS até obter execução real no SHA correto.
 
@@ -1473,3 +1475,13 @@ Os workflows N07 relevantes consultados estão configurados com workflow_dispatc
 O checkpoint ativo é: (a) manter PR #171 isolada até CI/testes e revisão; (b) iniciar a reconciliação genealógica de CC–RO #7, sem mesclar versões; (c) usar o resultado canônico como base para os adapters e contratos dos núcleos; (d) executar N01/SARA persistência e recuperação; (e) avançar para paridade de capacidades N02–N06. Cada frente deve manter seu próprio finding, owner, predecessor, evidência, estado e critério de saída. Uma correção parcial não fecha uma issue com critérios múltiplos.
 
 **Estado desta triagem:** registros e estados consultados; dependências e prioridades PROPOSTAS; correção N07 #170 parcialmente implementada em PR #171; nenhum merge, fechamento de issue, deploy ou execução semântica global foi realizado.
+
+### 18.10 Rechecagem de correções parciais e estados atuais
+
+- **N01 #110 / PR #111:** a PR existente corrige a autoridade única do HortaCore, o espelhamento recursivo e o recibo RGO que não podia declarar persistência durável. CI atual: continuity #149 SUCCESS; RGO #308 SUCCESS, 4/4 testes, 0 falhas e build. O armazenamento Supabase de jobs e memória vetorial não é automaticamente o event log do HortaCore. O event log segue process-local; restart recovery ainda não foi entregue.
+- **N07 #170 / PR #171:** JEV foi removido do mapa de autoridades nativas e separado como serviço externo; testes de regressão adicionados. Os workflows N07 são workflow_dispatch; nenhum CI foi executado nesta PR. HMAC, health, timeout/retry e E2E entre processos continuam pendentes.
+- **SARA #46 / PR #47:** fase PERSISTENCE agora diferencia arquivo gravado, parcial e PENDING_INFRASTRUCTURE; SNAPSHOT distingue captura process-local de durabilidade; DecisionTrace teve corrigida a variável payload na via CLI IPFS. Os workflows são workflow_dispatch; testes adicionados ainda não executados. Restart recovery e persistência externa seguem pendentes.
+- **CC–RO #7 / PR #4:** run #360 SUCCESS valida 45 testes e a construção do horizonte 497/46, mas semantic_execution=false; Tocha v20 ainda contém 19 conflitos e 43 pendências, além de ci_validation histórico da linha v0.6.0/364. A candidata não é canônica por esse resultado.
+- **SOUL/N07 #169:** continua OPEN/DRAFT, documentação apenas; nenhum runtime alterado.
+
+As correções acima são frutos parciais e permanecem como branches/PRs independentes. Nenhuma issue foi fechada, nenhuma PR foi mesclada, nenhum deploy ocorreu e nenhuma execução semântica global foi declarada.
