@@ -154,6 +154,18 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	if operationForTool("sara.continuity.recover") != "sara.continuity.recover@1.0.0" {
 		t.Fatal("continuity tool did not resolve to its versioned operation")
 	}
+	_, fieldMetadata, err := mapIntent("soul.field.discover", map[string]any{
+		"include_state": true,
+		"continuity_scope_user": "user-scope",
+		"continuity_scope_agent": "SOUL.N07",
+		"continuity_preflight_required": true,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if operationForTool("soul.field.discover") != "soul.field.discover@1.0.0" || fieldMetadata["include_state"] != "true" || fieldMetadata["continuity_scope_user"] != "user-scope" || fieldMetadata["continuity_preflight_required"] != "true" {
+		t.Fatalf("field discovery intent did not preserve its scope: %#v", fieldMetadata)
+	}
 
 	_, cycleMetadata, err := mapIntent("sara.cycle", map[string]any{
 		"input": "integrate field",
