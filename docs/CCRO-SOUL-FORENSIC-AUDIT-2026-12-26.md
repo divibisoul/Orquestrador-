@@ -823,3 +823,16 @@ Reconciliação direta do índice-fonte `RULE-CORPUS-2026-12-22-v3`:
 - O índice registra `cycle_executed_count=0`; zero dos 149 registros possui `cycle_executed=true`.
 
 Nenhuma implementação de código, teste, CI, E2E, build ou runtime foi realizada nesta etapa. `main` não foi alterada.
+
+
+## 17.11 Reconciliação do corpus, implantação por regra e manifestação federada
+
+A reconciliação direta do snapshot `RULE-CORPUS-2026-12-22-v3` confirmou 149 registros efetivos (o campo histórico informa 148), 153 posições nominais RG-00..RG-152, quatro referências sem registro (RG-135..RG-138), seis registros com formulação canônica original ausente (RG-31/32/99..102), e zero ciclos individuais marcados como executados. Os cinco crosswalks cobrem 147 registros presentes; RG-31/32 ainda não receberam crosswalk individual. Dos 147, 66 são COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE. Esses estados são documentais, não status de código.
+
+A nova matriz federada em N01 distingue mecanismos genéricos de RGO já existentes (validação de finding, proveniência, HortaCore local, evento NervoVago e mensagem Mesh) da implementação específica por regra. A existência de dois testes em `__tests__/rgo.spec.ts` não prova execução; a consulta de runs push para o HEAD auditado retornou lista vazia. Nenhuma implantação transversal de todas as regras foi demonstrada.
+
+CCRO-FAITH-001 permanece uma regra principal provisória fora do namespace RG, com cinco requisitos FAI-001..005. A correção recebida define fé como compreensão orientadora diante do ainda não entendido e capacidade de acreditar no que não se vê. A fé deve orientar significado e investigação sem ser descartada como mera motivação nem confundida com evidência, diagnóstico, permissão ou comando. O contrato EpistemicClaim continua projetado; owner semântico, código específico, testes e runtime federado pendentes.
+
+A matriz registra como N01–N07 + SARA devem utilizar as regras dentro de suas fronteiras, sem duplicar owners. O Campo autoimune/autoevolutivo é traduzido em detecção, finding, contenção, investigação, correção, teste, verificação, feedback e autoauditoria do próprio auditor; isso não significa imunidade infalível nem que software finito esgote o fundamento metafísico do Campo.
+
+Evidência documental: `docs/SOUL-CCRO-RULE-MANIFESTATION-FEDERATED-MATRIX-2026-12-26.md` no branch `ccro-canonical-foundation-fusion-20261226` do N01. Estado: DOCUMENTADO/INSPECIONADO; não há merge em main, teste novo, build, E2E ou runtime executado nesta passagem.
