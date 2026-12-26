@@ -262,3 +262,64 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 		t.Fatalf("trace reference missing from checkpoint: %#v", stored)
 	}
 }
+
+
+func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+	t.Setenv("SOUL_FIELD_DISCOVERY_REQUIRED", "false")
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	fieldCalls := 0
+	if err := e.Register(orchestrator.FieldDiscoveryOperation, func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		fieldCalls++
+		if message.Metadata["continuity_preflight_skip"] != "true" {
+			t.Fatalf("internal field discovery did not carry recursion guard: %#v", message.Metadata)
+		}
+		return protocol.Result{
+			Status: "ok",
+			Metadata: map[string]string{
+				"field_overall_state": "COMPLETE",
+				"field_report_json":   `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
+			},
+		}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.field.preflight@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		if message.Metadata["soul_field_discovery_state"] != "COMPLETE" {
+			t.Fatalf("field discovery state was not injected before routing: %#v", message.Metadata)
+		}
+		var report map[string]any
+		if err := json.Unmarshal([]byte(message.Metadata["soul_field_snapshot_json"]), &report); err != nil {
+			t.Fatalf("field snapshot missing: %v", err)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	message := protocol.NewMessage("N04", "N07", "command", "test.field.preflight@1.0.0", nil)
+	message.Metadata["field_discovery_required"] = "true"
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fieldCalls != 1 || result.Metadata["soul_field_discovery_state"] != "COMPLETE" {
+		t.Fatalf("field preflight did not execute exactly once: calls=%d metadata=%#v", fieldCalls, result.Metadata)
+	}
+
+	// A direct field-discovery request must run its own handler, not recursively
+	// submit another field-discovery operation from the preflight hook.
+	direct := protocol.NewMessage("N04", "N07", "command", orchestrator.FieldDiscoveryOperation, nil)
+	if _, err := e.Submit(context.Background(), direct); err != nil {
+		t.Fatal(err)
+	}
+	if fieldCalls != 2 {
+		t.Fatalf("direct field discovery recursed unexpectedly: calls=%d", fieldCalls)
+	}
+}
