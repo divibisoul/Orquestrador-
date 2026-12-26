@@ -153,7 +153,7 @@ func TestRegisterTrinityOperationDoesNotTrustLegacyPersistedFlag(t *testing.T) {
 	if err == nil || result.Status != "blocked" {
 		t.Fatalf("legacy persisted=true without durable receipt must not pass: %#v err=%v", result, err)
 	}
-	decoded := decodeTrinityResult(t, result)
+	decoded := decodeTrinityResult(t, result.Metadata)
 	if decoded["hortacore_storage_scope"] != "UNCONFIRMED" || decoded["integration_status"] != "VALIDATED_HORTA_DURABILITY_UNCONFIRMED" {
 		t.Fatalf("legacy receipt was promoted without durable evidence: %#v", decoded)
 	}
