@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -19,6 +20,44 @@ import (
 
 // SARAProxy is the N07 -> SARA service boundary.
 // It does not reproduce SARA internals; it transports requests/results.
+// trustedContinuityScope binds user/agent isolation to deployment-owned
+// configuration. The N07 application bearer authenticates the service, not
+// an end user, so request metadata must never choose another user's scope.
+func trustedContinuityScope() (string, string, error) {
+	scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+	if scopeUser == "" {
+		return "", "", errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required")
+	}
+	scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+	if scopeAgent == "" {
+		scopeAgent = "SOUL.N07"
+	}
+	return scopeUser, scopeAgent, nil
+}
+
+func enforceTrustedContinuityRecordScope(record map[string]any) error {
+	if record == nil {
+		return errors.New("continuity record is required")
+	}
+	scopeUser, scopeAgent, err := trustedContinuityScope()
+	if err != nil {
+		return err
+	}
+	for key, expected := range map[string]string{
+		"scope_user": scopeUser,
+		"scope_agent": scopeAgent,
+	} {
+		if supplied, exists := record[key]; exists && supplied != nil {
+			value, ok := supplied.(string)
+			if !ok || strings.TrimSpace(value) != expected {
+				return fmt.Errorf("CONTINUITY_%s_MISMATCH: caller-supplied scope is not trusted", strings.ToUpper(key))
+			}
+		}
+		record[key] = expected
+	}
+	return nil
+}
+
 type SARAProxy struct {
 	BaseURL string
 	Token   string
@@ -413,6 +452,9 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			if err := json.Unmarshal([]byte(raw), &record); err != nil {
 				return protocol.Result{}, fmt.Errorf("metadata.sara_record_json: %w", err)
 			}
+			if err := enforceTrustedContinuityRecordScope(record); err != nil {
+				return protocol.Result{}, err
+			}
 			requireDurable := true
 			if rawDurable := strings.TrimSpace(message.Metadata["sara_require_durable"]); rawDurable != "" {
 				parsed, err := strconv.ParseBool(rawDurable)
@@ -425,8 +467,10 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			return saraResult(message, out, err)
 		}},
 		{"sara.continuity.recover@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
-			scopeUser := strings.TrimSpace(message.Metadata["sara_scope_user"])
-			scopeAgent := strings.TrimSpace(message.Metadata["sara_scope_agent"])
+			scopeUser, scopeAgent, scopeErr := trustedContinuityScope()
+			if scopeErr != nil {
+				return protocol.Result{}, scopeErr
+			}
 			includeClosed := false
 			if raw := strings.TrimSpace(message.Metadata["sara_include_closed"]); raw != "" {
 				parsed, err := strconv.ParseBool(raw)
