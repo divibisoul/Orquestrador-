@@ -222,7 +222,7 @@ func operationForTool(tool string) string {
 		return "jev.systemone@1.0.0"
 	case "supergpu.parallel":
 		return "supergpu.parallel@1.0.0"
-	case "sara.cycle", "sara.audit", "sara.regenerate", "sara.state", "sara.capabilities", "sara.trace":
+	case "sara.cycle", "sara.audit", "sara.regenerate", "sara.state", "sara.capabilities", "sara.trace", "sara.continuity.record", "sara.continuity.recover", "sara.continuity.status":
 		return strings.ToLower(strings.TrimSpace(tool)) + "@1.0.0"
 	default:
 		return tool
@@ -314,6 +314,13 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		if reqID, ok := input["request_id"].(string); ok && strings.TrimSpace(reqID) != "" {
 			metadata["sara_request_id"] = strings.TrimSpace(reqID)
 		}
+		if federatedContext, ok := input["context"].(map[string]any); ok {
+			raw, err := json.Marshal(federatedContext)
+			if err != nil {
+				return nil, nil, errors.New("SARA context cannot be serialized")
+			}
+			metadata["sara_context_json"] = string(raw)
+		}
 		return []float64{0}, metadata, nil
 	case "sara.state", "sara.capabilities":
 		return []float64{0}, metadata, nil
@@ -323,6 +330,52 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 			return nil, nil, errors.New("SARA trace intent requires cycle_id string")
 		}
 		metadata["sara_cycle_id"] = strings.TrimSpace(cycleID)
+		return []float64{0}, metadata, nil
+	case "sara.continuity.record":
+		record, ok := input["record"].(map[string]any)
+		if !ok || len(record) == 0 {
+			return nil, nil, errors.New("SARA continuity record intent requires record object")
+		}
+		raw, err := json.Marshal(record)
+		if err != nil {
+			return nil, nil, errors.New("SARA continuity record cannot be serialized")
+		}
+		metadata["sara_record_json"] = string(raw)
+		requireDurable := true
+		if value, exists := input["require_durable"]; exists {
+			parsed, ok := value.(bool)
+			if !ok {
+				return nil, nil, errors.New("require_durable must be boolean")
+			}
+			requireDurable = parsed
+		}
+		metadata["sara_require_durable"] = strconv.FormatBool(requireDurable)
+		return []float64{0}, metadata, nil
+	case "sara.continuity.recover":
+		scopeUser, okUser := input["scope_user"].(string)
+		scopeAgent, okAgent := input["scope_agent"].(string)
+		if !okUser || strings.TrimSpace(scopeUser) == "" || !okAgent || strings.TrimSpace(scopeAgent) == "" {
+			return nil, nil, errors.New("SARA continuity recovery requires scope_user and scope_agent")
+		}
+		metadata["sara_scope_user"] = strings.TrimSpace(scopeUser)
+		metadata["sara_scope_agent"] = strings.TrimSpace(scopeAgent)
+		if includeClosed, exists := input["include_closed"]; exists {
+			parsed, ok := includeClosed.(bool)
+			if !ok {
+				return nil, nil, errors.New("include_closed must be boolean")
+			}
+			metadata["sara_include_closed"] = strconv.FormatBool(parsed)
+		}
+		if query, ok := input["query"].(string); ok {
+			metadata["sara_query"] = query
+		}
+		if limit, ok := input["limit"].(float64); ok {
+			metadata["sara_limit"] = strconv.Itoa(int(limit))
+		} else if limit, ok := input["limit"].(int); ok {
+			metadata["sara_limit"] = strconv.Itoa(limit)
+		}
+		return []float64{0}, metadata, nil
+	case "sara.continuity.status":
 		return []float64{0}, metadata, nil
 	default:
 		return nil, nil, fmt.Errorf("unsupported tool: %s", tool)
