@@ -152,6 +152,24 @@ func main() {
 		log.Fatal(err)
 	}
 
+	if err := registerContinuityLifecycle(e, saraProxy); err != nil {
+		log.Fatal(err)
+	}
+
+	// External adapters are registered as bounded N07-owned adapters. Their
+	// execution remains disabled unless each provider is explicitly enabled.
+	externalRegistryReady := false
+	externalRegistry, externalRegistryErr := orchestrator.NewExternalAdapterRegistry()
+	if externalRegistryErr != nil {
+		log.Printf("external adapter registry unavailable: %v", externalRegistryErr)
+	} else {
+		if err := orchestrator.RegisterExternalAdapterOperations(e, externalRegistry); err != nil {
+			log.Fatal(err)
+		}
+		externalRegistryReady = true
+		log.Printf("external adapter registry loaded")
+	}
+
 	peerClient, err := mesh.NewPeerClient(nil)
 	if err != nil {
 		log.Fatal(err)
@@ -285,6 +303,41 @@ func main() {
 		log.Fatal(err)
 	}
 	if err := octacoreFusion.Register(); err != nil {
+		log.Fatal(err)
+	}
+
+	fieldSources := orchestrator.FieldDiscoverySources{
+		PeerNuclei: []string{protocol.N01, protocol.N02, protocol.N03, protocol.N04, protocol.N05, protocol.N06},
+		PeerConfigured: func(nucleus string) bool {
+			for _, peer := range peerClient.ConfiguredPeers() {
+				if peer.Nucleus == nucleus {
+					return true
+				}
+			}
+			return false
+		},
+		DiscoverPeer:     peerClient.Discover,
+		SARAConfigured:   saraProxy.Configured(),
+		SARACapabilities: saraProxy.Capabilities,
+		SARAState:        saraProxy.State,
+	}
+	if externalRegistryReady {
+		fieldSources.ExternalDescribe = func(ctx context.Context, correlation string) (map[string]any, error) {
+			request := protocol.NewMessage(protocol.N07, protocol.N07, "command", orchestrator.ExternalFederationDescribeOperation, nil)
+			request.CorrelationID = correlation
+			request.Metadata["continuity_preflight_skip"] = "true"
+			response, err := e.Submit(ctx, request)
+			if err != nil {
+				return nil, err
+			}
+			var inventory map[string]any
+			if err := json.Unmarshal([]byte(response.Metadata["federation_json"]), &inventory); err != nil {
+				return nil, fmt.Errorf("decode external provider inventory: %w", err)
+			}
+			return inventory, nil
+		}
+	}
+	if err := orchestrator.RegisterFieldDiscoveryOperation(e, fieldSources); err != nil {
 		log.Fatal(err)
 	}
 

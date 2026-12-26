@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"encoding/json"
 	"github.com/divibisoul/Orquestrador-/neural"
 	"github.com/divibisoul/Orquestrador-/prefrontal"
 	"github.com/divibisoul/Orquestrador-/supergpu"
@@ -48,5 +49,50 @@ func TestExternalAdapterProbeRegistered(t *testing.T) {
 	e, _ := newExternalTestEngine(t)
 	if _, err := e.Execute(context.Background(), "external.langgraph.probe@1.0.0", nil, nil); err != nil {
 		t.Fatalf("probe failed: %v", err)
+	}
+}
+
+func TestExternalAdapterOperationsRespectPrimaryOwner(t *testing.T) {
+	e, registry := newExternalTestEngine(t)
+	defer e.Shutdown(context.Background())
+
+	for _, operation := range e.Operations() {
+		if operation == "external.openhands.execute@1.0.0" || operation == "external.openhands.probe@1.0.0" {
+			t.Fatalf("N07 must not register an adapter owned by N06: %s", operation)
+		}
+	}
+
+	_, err := e.Execute(context.Background(), ExternalFederationExecuteOperation, nil, map[string]string{
+		"provider": "openhands", "external_operation": "agent.execute",
+	})
+	if err == nil || !strings.Contains(err.Error(), "EXTERNAL_PROVIDER_OWNER_MISMATCH:N06") {
+		t.Fatalf("non-owner execution must fail at the ownership boundary: %v", err)
+	}
+
+	result, err := e.Execute(context.Background(), ExternalFederationDescribeOperation, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var inventory map[string]any
+	if err := json.Unmarshal([]byte(result.Metadata["federation_json"]), &inventory); err != nil {
+		t.Fatal(err)
+	}
+	providers, ok := inventory["providers"].([]any)
+	if !ok || len(providers) != len(registry.byID) {
+		t.Fatalf("discovery must preserve the complete provider inventory: %#v", inventory)
+	}
+	foundOpenHands := false
+	for _, raw := range providers {
+		provider, ok := raw.(map[string]any)
+		if !ok || provider["id"] != "openhands" {
+			continue
+		}
+		foundOpenHands = true
+		if provider["owner"] != "N06" || provider["ownedHere"] != false || provider["executionEnabled"] != false {
+			t.Fatalf("external inventory transferred N06 ownership to N07: %#v", provider)
+		}
+	}
+	if !foundOpenHands {
+		t.Fatal("the external field inventory must not hide providers owned by other nuclei")
 	}
 }

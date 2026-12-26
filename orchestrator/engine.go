@@ -23,6 +23,9 @@ import (
 
 type Handler func(context.Context, protocol.Message) (protocol.Result, error)
 
+type SubmitPreflight func(context.Context, *protocol.Message) error
+type SubmitPostflight func(context.Context, protocol.Message, *protocol.Result, error) error
+
 type OperationRegistration struct {
 	Name      string
 	Version   string
@@ -67,6 +70,8 @@ type Engine struct {
 	failures         atomic.Uint64
 	metrics          *observability.Metrics
 	logger           *observability.Logger
+	preflight        SubmitPreflight
+	postflight       SubmitPostflight
 	rateLimit        int
 	routeTTL         time.Duration
 	failureThreshold uint64
@@ -353,6 +358,26 @@ func (e *Engine) registration(operation string) (OperationRegistration, error) {
 	return registration, nil
 }
 
+func (e *Engine) SetSubmitPreflight(preflight SubmitPreflight) error {
+	if e == nil {
+		return errors.New("orchestrator engine is required")
+	}
+	e.mu.Lock()
+	e.preflight = preflight
+	e.mu.Unlock()
+	return nil
+}
+
+func (e *Engine) SetSubmitPostflight(postflight SubmitPostflight) error {
+	if e == nil {
+		return errors.New("orchestrator engine is required")
+	}
+	e.mu.Lock()
+	e.postflight = postflight
+	e.mu.Unlock()
+	return nil
+}
+
 func (e *Engine) allow(source string) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -412,6 +437,20 @@ func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol
 		return reject("rate_limited", errors.New("rate limit exceeded"))
 	}
 
+	e.mu.RLock()
+	preflight := e.preflight
+	e.mu.RUnlock()
+	if preflight != nil {
+		if err := preflight(ctx, &message); err != nil {
+			e.recordFailure()
+			return reject("blocked", fmt.Errorf("submit preflight: %w", err))
+		}
+		if err := message.Validate(); err != nil {
+			e.recordFailure()
+			return reject("rejected", fmt.Errorf("preflight produced invalid message: %w", err))
+		}
+	}
+
 	handler, err := e.Route(message)
 	if err != nil {
 		e.recordFailure()
@@ -454,6 +493,38 @@ func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol
 	}()
 
 	result, err := handler(runCtx, message)
+	e.mu.RLock()
+	postflight := e.postflight
+	e.mu.RUnlock()
+	if postflight != nil {
+		if postErr := postflight(runCtx, message, &result, err); postErr != nil {
+			if result.Metadata == nil {
+				result.Metadata = make(map[string]string)
+			}
+			result.Metadata["continuity_record_state"] = "FAILED"
+			result.Metadata["continuity_record_error"] = postErr.Error()
+			if err == nil {
+				err = fmt.Errorf("submit postflight: %w", postErr)
+				result.Status = "partial"
+				result.Error = err.Error()
+			}
+		}
+	}
+	if result.Metadata == nil {
+		result.Metadata = make(map[string]string)
+	}
+	if state := strings.TrimSpace(message.Metadata["continuity_preflight_state"]); state != "" {
+		result.Metadata["continuity_preflight_state"] = state
+	}
+	if recovered := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); recovered != "" {
+		result.Metadata["continuity_recovery_json"] = recovered
+	}
+	if fieldState := strings.TrimSpace(message.Metadata["soul_field_discovery_state"]); fieldState != "" {
+		result.Metadata["soul_field_discovery_state"] = fieldState
+	}
+	if fieldSnapshot := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); fieldSnapshot != "" {
+		result.Metadata["soul_field_snapshot_json"] = fieldSnapshot
+	}
 	result.TraceID = message.TraceID
 	result.CorrelationID = message.CorrelationID
 	if result.Source == "" {

@@ -222,7 +222,7 @@ func operationForTool(tool string) string {
 		return "jev.systemone@1.0.0"
 	case "supergpu.parallel":
 		return "supergpu.parallel@1.0.0"
-	case "sara.cycle", "sara.audit", "sara.regenerate", "sara.state", "sara.capabilities", "sara.trace":
+	case "sara.cycle", "sara.audit", "sara.regenerate", "sara.state", "sara.capabilities", "sara.trace", "sara.continuity.record", "sara.continuity.recover", "sara.continuity.status", "soul.field.discover":
 		return strings.ToLower(strings.TrimSpace(tool)) + "@1.0.0"
 	default:
 		return tool
@@ -231,6 +231,43 @@ func operationForTool(tool string) string {
 
 func mapIntent(tool string, input map[string]any) ([]float64, map[string]string, error) {
 	metadata := map[string]string{}
+	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent", "continuity_relation_id"} {
+		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
+			metadata[key] = strings.TrimSpace(value)
+		}
+	}
+	if required, exists := input["continuity_preflight_required"]; exists {
+		parsed, ok := required.(bool)
+		if !ok {
+			return nil, nil, errors.New("continuity_preflight_required must be boolean")
+		}
+		metadata["continuity_preflight_required"] = strconv.FormatBool(parsed)
+	}
+	if required, exists := input["field_discovery_required"]; exists {
+		parsed, ok := required.(bool)
+		if !ok {
+			return nil, nil, errors.New("field_discovery_required must be boolean")
+		}
+		metadata["field_discovery_required"] = strconv.FormatBool(parsed)
+	}
+	if record, exists := input["continuity_record"]; exists {
+		checkpoint, ok := record.(map[string]any)
+		if !ok || len(checkpoint) == 0 {
+			return nil, nil, errors.New("continuity_record must be a non-empty object")
+		}
+		raw, err := json.Marshal(checkpoint)
+		if err != nil {
+			return nil, nil, errors.New("continuity_record cannot be serialized")
+		}
+		metadata["continuity_record_json"] = string(raw)
+	}
+	if requireDurable, exists := input["continuity_record_require_durable"]; exists {
+		parsed, ok := requireDurable.(bool)
+		if !ok {
+			return nil, nil, errors.New("continuity_record_require_durable must be boolean")
+		}
+		metadata["continuity_record_require_durable"] = strconv.FormatBool(parsed)
+	}
 	switch strings.ToLower(strings.TrimSpace(tool)) {
 	case "neural.forward":
 		return numberArray(input["values"])
@@ -314,6 +351,13 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		if reqID, ok := input["request_id"].(string); ok && strings.TrimSpace(reqID) != "" {
 			metadata["sara_request_id"] = strings.TrimSpace(reqID)
 		}
+		if federatedContext, ok := input["context"].(map[string]any); ok {
+			raw, err := json.Marshal(federatedContext)
+			if err != nil {
+				return nil, nil, errors.New("SARA context cannot be serialized")
+			}
+			metadata["sara_context_json"] = string(raw)
+		}
 		return []float64{0}, metadata, nil
 	case "sara.state", "sara.capabilities":
 		return []float64{0}, metadata, nil
@@ -323,6 +367,82 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 			return nil, nil, errors.New("SARA trace intent requires cycle_id string")
 		}
 		metadata["sara_cycle_id"] = strings.TrimSpace(cycleID)
+		return []float64{0}, metadata, nil
+	case "sara.continuity.record":
+		record, ok := input["record"].(map[string]any)
+		if !ok || len(record) == 0 {
+			return nil, nil, errors.New("SARA continuity record intent requires record object")
+		}
+		raw, err := json.Marshal(record)
+		if err != nil {
+			return nil, nil, errors.New("SARA continuity record cannot be serialized")
+		}
+		metadata["sara_record_json"] = string(raw)
+		requireDurable := true
+		if value, exists := input["require_durable"]; exists {
+			parsed, ok := value.(bool)
+			if !ok {
+				return nil, nil, errors.New("require_durable must be boolean")
+			}
+			requireDurable = parsed
+		}
+		metadata["sara_require_durable"] = strconv.FormatBool(requireDurable)
+		return []float64{0}, metadata, nil
+	case "sara.continuity.recover":
+		scopeUser, okUser := input["scope_user"].(string)
+		scopeAgent, okAgent := input["scope_agent"].(string)
+		if !okUser || strings.TrimSpace(scopeUser) == "" || !okAgent || strings.TrimSpace(scopeAgent) == "" {
+			return nil, nil, errors.New("SARA continuity recovery requires scope_user and scope_agent")
+		}
+		metadata["sara_scope_user"] = strings.TrimSpace(scopeUser)
+		metadata["sara_scope_agent"] = strings.TrimSpace(scopeAgent)
+		if includeClosed, exists := input["include_closed"]; exists {
+			parsed, ok := includeClosed.(bool)
+			if !ok {
+				return nil, nil, errors.New("include_closed must be boolean")
+			}
+			metadata["sara_include_closed"] = strconv.FormatBool(parsed)
+		}
+		if query, ok := input["query"].(string); ok {
+			metadata["sara_query"] = query
+		}
+		if limit, ok := input["limit"].(float64); ok {
+			metadata["sara_limit"] = strconv.Itoa(int(limit))
+		} else if limit, ok := input["limit"].(int); ok {
+			metadata["sara_limit"] = strconv.Itoa(limit)
+		}
+		if offset, ok := input["offset"].(float64); ok {
+			metadata["sara_offset"] = strconv.Itoa(int(offset))
+		} else if offset, ok := input["offset"].(int); ok {
+			metadata["sara_offset"] = strconv.Itoa(offset)
+		}
+		if snapshotAt, ok := input["snapshot_at"].(string); ok && strings.TrimSpace(snapshotAt) != "" {
+			metadata["sara_snapshot_at"] = strings.TrimSpace(snapshotAt)
+		}
+		return []float64{0}, metadata, nil
+	case "sara.continuity.status":
+		return []float64{0}, metadata, nil
+	case "soul.field.discover":
+		if includeState, exists := input["include_state"]; exists {
+			parsed, ok := includeState.(bool)
+			if !ok {
+				return nil, nil, errors.New("include_state must be boolean")
+			}
+			metadata["include_state"] = strconv.FormatBool(parsed)
+		}
+		if scopeUser, ok := input["continuity_scope_user"].(string); ok {
+			metadata["continuity_scope_user"] = strings.TrimSpace(scopeUser)
+		}
+		if scopeAgent, ok := input["continuity_scope_agent"].(string); ok {
+			metadata["continuity_scope_agent"] = strings.TrimSpace(scopeAgent)
+		}
+		if required, exists := input["continuity_preflight_required"]; exists {
+			parsed, ok := required.(bool)
+			if !ok {
+				return nil, nil, errors.New("continuity_preflight_required must be boolean")
+			}
+			metadata["continuity_preflight_required"] = strconv.FormatBool(parsed)
+		}
 		return []float64{0}, metadata, nil
 	default:
 		return nil, nil, fmt.Errorf("unsupported tool: %s", tool)
@@ -380,6 +500,9 @@ func (s *Server) capabilities(w http.ResponseWriter, r *http.Request) {
 				"sara.state@1.0.0",
 				"sara.capabilities@1.0.0",
 				"sara.trace@1.0.0",
+				"sara.continuity.record@1.0.0",
+				"sara.continuity.recover@1.0.0",
+				"sara.continuity.status@1.0.0",
 			},
 		},
 	})

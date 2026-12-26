@@ -1,0 +1,344 @@
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"github.com/divibisoul/Orquestrador-/backend"
+	"github.com/divibisoul/Orquestrador-/neural"
+	"github.com/divibisoul/Orquestrador-/orchestrator"
+	"github.com/divibisoul/Orquestrador-/prefrontal"
+	"github.com/divibisoul/Orquestrador-/protocol"
+	"github.com/divibisoul/Orquestrador-/supergpu"
+)
+
+func newContinuityPreflightEngine(t *testing.T) *orchestrator.Engine {
+	t.Helper()
+	n, err := neural.New(4, 0.01)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := prefrontal.New(0.1, 4)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := orchestrator.New(n, c, supergpu.New(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func continuitySARAProxy(serverURL string) *backend.SARAProxy {
+	return backend.NewSARAProxy(backend.Config{
+		SARAServiceURL:   serverURL,
+		SARAServiceToken: "continuity-test-token",
+	})
+}
+
+func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+
+	var gotScope map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/continuity/recover" {
+			http.NotFound(w, r)
+			return
+		}
+		if r.Header.Get("Authorization") != "Bearer continuity-test-token" {
+			t.Errorf("SARA bearer token not propagated")
+		}
+		if r.Header.Get("X-Correlation-ID") != "corr-preflight-1" {
+			t.Errorf("correlation id not propagated: %q", r.Header.Get("X-Correlation-ID"))
+		}
+		if err := json.NewDecoder(r.Body).Decode(&gotScope); err != nil {
+			t.Errorf("decode recovery request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":2,"total_count":2,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.continuity.work@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		if message.Metadata["continuity_preflight_state"] != "RECOVERED" {
+			t.Fatalf("handler did not receive recovered state: %#v", message.Metadata)
+		}
+		var recovered map[string]any
+		if err := json.Unmarshal([]byte(message.Metadata["continuity_recovery_json"]), &recovered); err != nil {
+			t.Fatalf("recovered context missing or invalid: %v", err)
+		}
+		if recovered["recovered_count"] != float64(2) {
+			t.Fatalf("unexpected recovered task count: %#v", recovered)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.work@1.0.0", nil)
+	message.CorrelationID = "corr-preflight-1"
+	message.Metadata["continuity_scope_user"] = "trusted-user-scope"
+	message.Metadata["continuity_scope_agent"] = "SOUL.N07"
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Metadata["continuity_preflight_state"] != "RECOVERED" {
+		t.Fatalf("preflight state missing from result: %#v", result.Metadata)
+	}
+	if gotScope["scope_user"] != "trusted-user-scope" || gotScope["scope_agent"] != "SOUL.N07" {
+		t.Fatalf("recovery scope was not preserved: %#v", gotScope)
+	}
+}
+
+func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	handlerCalled := false
+	if err := e.Register("test.continuity.durable@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		handlerCalled = true
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.durable@1.0.0", nil)
+	message.Metadata["continuity_scope_user"] = "trusted-user-scope"
+	message.Metadata["continuity_scope_agent"] = "SOUL.N07"
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" {
+		t.Fatalf("non-durable memory must block required preflight: result=%+v err=%v", result, err)
+	}
+	if handlerCalled {
+		t.Fatal("handler executed without durable continuity")
+	}
+}
+
+func TestContinuityPreflightMarksUnscopedRequestsWithoutInventingIdentity(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		http.Error(w, "unexpected", http.StatusInternalServerError)
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.continuity.unscoped@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		if message.Metadata["continuity_preflight_state"] != "UNSCOPED" {
+			t.Fatalf("unscoped state not visible to handler: %#v", message.Metadata)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.unscoped@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if requests != 0 || result.Metadata["continuity_preflight_state"] != "UNSCOPED" {
+		t.Fatalf("unscoped request must not query or invent a user: requests=%d metadata=%#v", requests, result.Metadata)
+	}
+}
+
+func TestContinuityPreflightBlocksRequiredUnscopedRequest(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.scope-required@1.0.0", nil)
+	if err := e.Register("test.continuity.scope-required@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		t.Fatal("handler must not execute without required scope")
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" {
+		t.Fatalf("required unscoped request must be blocked: result=%+v err=%v", result, err)
+	}
+}
+
+func TestContinuityOperationsBypassRecursivePreflight(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("sara.continuity.recover@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		if message.Metadata["continuity_preflight_state"] != "SKIPPED_INTERNAL_CONTINUITY_OPERATION" {
+			t.Fatalf("internal recovery did not bypass recursive preflight: %#v", message.Metadata)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N07", "N07", "command", "sara.continuity.recover@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Metadata["continuity_preflight_state"] != "SKIPPED_INTERNAL_CONTINUITY_OPERATION" {
+		t.Fatalf("skip evidence missing: %#v", result.Metadata)
+	}
+}
+
+func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+
+	var storedBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/continuity/record" {
+			http.NotFound(w, r)
+			return
+		}
+		if err := json.NewDecoder(r.Body).Decode(&storedBody); err != nil {
+			t.Errorf("decode continuity checkpoint: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"record":{"record_id":"task-checkpoint","revision":1},"durability_state":"FILE_PERSISTED_NOT_RESTART_VERIFIED"}`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.continuity.checkpoint@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.checkpoint@1.0.0", nil)
+	message.CorrelationID = "corr-checkpoint-1"
+	message.Metadata["continuity_preflight_skip"] = "true"
+	message.Metadata["continuity_scope_user"] = "user-scope"
+	message.Metadata["continuity_scope_agent"] = "SOUL.N07"
+	message.Metadata["continuity_relation_id"] = "relation-user-agent-field-1"
+	message.Metadata["soul_field_snapshot_json"] = `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`
+	message.Metadata["continuity_recovery_json"] = `{"recovered_count":1,"records":[]}`
+	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Metadata["continuity_record_state"] != "RECORDED" {
+		t.Fatalf("checkpoint was not recorded: %#v", result.Metadata)
+	}
+	stored := storedBody["record"].(map[string]any)
+	if stored["source"] != "N07:test.continuity.checkpoint@1.0.0" || stored["correlation_id"] != "corr-checkpoint-1" {
+		t.Fatalf("checkpoint provenance was not enriched from the executed message: %#v", stored)
+	}
+	if stored["scope_user"] != "user-scope" || stored["scope_agent"] != "SOUL.N07" || stored["relation_id"] != "relation-user-agent-field-1" {
+		t.Fatalf("user, assistant and relation identities were not preserved: %#v", stored)
+	}
+	relationContext := stored["relation_context"].(map[string]any)
+	if relationContext["soul_field_snapshot"] == nil || relationContext["continuity_recovery"] == nil || relationContext["n07_operation"] != message.Operation {
+		t.Fatalf("three-field relation context was not reintegrated: %#v", relationContext)
+	}
+	participants := relationContext["participants"].([]any)
+	if len(participants) != 2 {
+		t.Fatalf("user and assistant participants were not represented: %#v", participants)
+	}
+	if stored["source_ref"] != message.TraceID {
+		t.Fatalf("trace reference missing from checkpoint: %#v", stored)
+	}
+}
+
+func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+	t.Setenv("SOUL_FIELD_DISCOVERY_REQUIRED", "false")
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	fieldCalls := 0
+	if err := e.Register(orchestrator.FieldDiscoveryOperation, func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		fieldCalls++
+		if fieldCalls == 1 && message.Metadata["continuity_preflight_skip"] != "true" {
+			t.Fatalf("internal field discovery did not carry recursion guard: %#v", message.Metadata)
+		}
+		if fieldCalls > 1 && message.Metadata["continuity_preflight_skip"] == "true" {
+			t.Fatalf("direct field discovery was incorrectly marked as internal: %#v", message.Metadata)
+		}
+		return protocol.Result{
+			Status: "ok",
+			Metadata: map[string]string{
+				"field_overall_state": "COMPLETE",
+				"field_report_json":   `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
+			},
+		}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.field.preflight@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		if message.Metadata["soul_field_discovery_state"] != "COMPLETE" {
+			t.Fatalf("field discovery state was not injected before routing: %#v", message.Metadata)
+		}
+		var report map[string]any
+		if err := json.Unmarshal([]byte(message.Metadata["soul_field_snapshot_json"]), &report); err != nil {
+			t.Fatalf("field snapshot missing: %v", err)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	message := protocol.NewMessage("N04", "N07", "command", "test.field.preflight@1.0.0", nil)
+	message.Metadata["field_discovery_required"] = "true"
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fieldCalls != 1 || result.Metadata["soul_field_discovery_state"] != "COMPLETE" || result.Metadata["soul_field_snapshot_json"] == "" {
+		t.Fatalf("field preflight did not execute exactly once and propagate its snapshot: calls=%d metadata=%#v", fieldCalls, result.Metadata)
+	}
+
+	// A direct field-discovery request must run its own handler, not recursively
+	// submit another field-discovery operation from the preflight hook.
+	direct := protocol.NewMessage("N04", "N07", "command", orchestrator.FieldDiscoveryOperation, nil)
+	if _, err := e.Submit(context.Background(), direct); err != nil {
+		t.Fatal(err)
+	}
+	if fieldCalls != 2 {
+		t.Fatalf("direct field discovery recursed unexpectedly: calls=%d", fieldCalls)
+	}
+}
