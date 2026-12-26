@@ -191,31 +191,40 @@ func (p *SARAProxy) ContinuityRecoverAll(ctx context.Context, scopeUser, scopeAg
 	var allRecords []any
 	var lastPage map[string]any
 	offset := 0
-	totalCount := 0
+	totalCount := -1
+	pagesFetched := 0
 	for pageNumber := 0; pageNumber < maxPages; pageNumber++ {
 		page, err := p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, pageSize, offset, correlationID)
 		if err != nil {
 			return nil, err
 		}
 		lastPage = page
+		pagesFetched++
 		pageRecords, ok := page["records"].([]any)
 		if !ok {
 			return nil, errors.New("continuity recovery response records must be an array")
 		}
 		allRecords = append(allRecords, pageRecords...)
-		if rawTotal, ok := page["total_count"].(float64); ok {
+		rawTotal, hasTotal := page["total_count"].(float64)
+		if !hasTotal {
+			if rawInt, okInt := page["total_count"].(int); okInt {
+				rawTotal, hasTotal = float64(rawInt), true
+			}
+		}
+		if !hasTotal {
+			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: SARA response omitted total_count")
+		}
+		if totalCount < 0 {
 			totalCount = int(rawTotal)
-		} else if rawTotal, ok := page["total_count"].(int); ok {
-			totalCount = rawTotal
-		} else if totalCount == 0 {
-			totalCount = len(allRecords)
+		} else if totalCount != int(rawTotal) {
+			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: total_count changed between pages")
 		}
 		if totalCount > pageSize*maxPages {
 			return nil, fmt.Errorf("CONTINUITY_RECOVERY_INCOMPLETE: %d open records exceed the safe preflight ceiling", totalCount)
 		}
-		truncated, _ := page["truncated"].(bool)
-		if !truncated && totalCount > len(allRecords) {
-			truncated = true
+		truncated, hasTruncated := page["truncated"].(bool)
+		if !hasTruncated {
+			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: SARA response omitted truncation state")
 		}
 		if !truncated {
 			break
@@ -243,7 +252,7 @@ func (p *SARAProxy) ContinuityRecoverAll(ctx context.Context, scopeUser, scopeAg
 	lastPage["total_count"] = totalCount
 	lastPage["truncated"] = false
 	lastPage["next_offset"] = nil
-	lastPage["pages_fetched"] = (len(allRecords) + pageSize - 1) / pageSize
+	lastPage["pages_fetched"] = pagesFetched
 	lastPage["recovery_complete"] = len(allRecords) == totalCount
 	if !lastPage["recovery_complete"].(bool) {
 		return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: recovered count does not match total count")
