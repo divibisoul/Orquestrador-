@@ -312,10 +312,10 @@ func main() {
 			}
 			return false
 		},
-		DiscoverPeer: peerClient.Discover,
-		SARAConfigured: saraProxy.Configured(),
+		DiscoverPeer:     peerClient.Discover,
+		SARAConfigured:   saraProxy.Configured(),
 		SARACapabilities: saraProxy.Capabilities,
-		SARAState: saraProxy.State,
+		SARAState:        saraProxy.State,
 	}
 	if externalRegistryReady {
 		fieldSources.ExternalDescribe = func(ctx context.Context, correlation string) (map[string]any, error) {
