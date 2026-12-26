@@ -52,7 +52,6 @@ func TestExternalAdapterProbeRegistered(t *testing.T) {
 	}
 }
 
-
 func TestExternalAdapterOperationsRespectPrimaryOwner(t *testing.T) {
 	e, registry := newExternalTestEngine(t)
 	defer e.Shutdown(context.Background())
