@@ -214,11 +214,11 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
-		"sara_input":                "revisar o campo federado",
-		"sara_context_json":         `{"request_context":{"purpose":"field integration"}}`,
-		"continuity_recovery_json":   `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
-		"soul_field_snapshot_json":   `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
-		"correlation_id":             "corr-cycle-field-1",
+		"sara_input":               "revisar o campo federado",
+		"sara_context_json":        `{"request_context":{"purpose":"field integration"}}`,
+		"continuity_recovery_json": `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
+		"soul_field_snapshot_json": `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
+		"correlation_id":           "corr-cycle-field-1",
 	})
 	if err != nil {
 		t.Fatal(err)
