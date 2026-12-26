@@ -60,7 +60,7 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 			t.Errorf("decode recovery request: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"recovered_count":2,"records":[{"record_id":"task-1"}],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+		_, _ = w.Write([]byte(`{"recovered_count":2,"total_count":2,"offset":0,"limit":100,"truncated":false,"next_offset":null,"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 	}))
 	defer server.Close()
 
@@ -105,7 +105,7 @@ func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) 
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"recovered_count":0,"records":[],"integrity_verified":true,"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
+		_, _ = w.Write([]byte(`{"recovered_count":0,"total_count":0,"offset":0,"limit":100,"truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
 	}))
 	defer server.Close()
 
