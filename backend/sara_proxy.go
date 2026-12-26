@@ -227,11 +227,20 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			}
 			var out map[string]any
 			var err error
+			federatedContext := make(map[string]any)
 			if rawContext := strings.TrimSpace(message.Metadata["sara_context_json"]); rawContext != "" {
-				var federatedContext map[string]any
 				if err := json.Unmarshal([]byte(rawContext), &federatedContext); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.sara_context_json: %w", err)
 				}
+			}
+			if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
+				var recovery map[string]any
+				if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
+					return protocol.Result{}, fmt.Errorf("metadata.continuity_recovery_json: %w", err)
+				}
+				federatedContext["continuity_recovery"] = recovery
+			}
+			if len(federatedContext) > 0 {
 				out, err = proxy.CycleWithContext(ctx, input, cycleID, message.CorrelationID, federatedContext)
 			} else {
 				out, err = proxy.Cycle(ctx, input, cycleID, message.CorrelationID)
