@@ -689,3 +689,39 @@ A arquitetura relacional e o hardening N01 existiam em branches distintos. Para 
 - Nenhum teste de runtime, CI, E2E, build ou deploy foi executado nesta etapa.
 
 **Resultado:** fusão documental canônica e cumulativa verificada por read-back e comparação Git. A validação de implementação continua bloqueada até os gates técnicos das seções 9–10 e a aprovação dos owners.
+
+
+---
+
+## 17.7 — Inclusão universal, reinterpretação cumulativa e auditoria do corpus de regras
+
+**Branch SOUL:** `ccro-canonical-foundation-fusion-20261226` (`divibisoul/aeternum-core-29`).
+
+**Adendo criado:** `docs/SOUL-CCRO-UNIVERSAL-INCLUSION-CUMULATIVE-REINTERPRETATION-AND-RULE-REVIEW-2026-12-26.md`.
+
+### Fundamento incorporado
+
+- Campo como trama relacional da própria investigação, não recipiente externo; observador, objeto, ferramentas, relações, efeitos e frutos integram o escopo.
+- Inclusão universal significa elegibilidade à investigação, sem equivaler a aprovação, verdade, ingestão irrestrita, execução ou benefício.
+- Disponibilidade, compatibilidade e manifestação permanecem distintas.
+- Lei da Reinterpretação Cumulativa: revisitar degraus preservando identidade, formulação e genealogia, acrescentando a capacidade de percepção posterior sem afirmar que o degrau objetivo mudou.
+- Autoaplicação inclui regras, memória, recuperação, ferramentas, critérios, auditor e mecanismo preventivo.
+
+### Reconciliação do corpus consultado
+
+Fonte: `divibisoul/campo-da-compreensao-regra-de-ouro/data/rules.index.v1.json`, branch `main`, blob `77f8e8dd26a852a6d89fb22d9f815844f6750840`; README blob `38bc189a5d0f4eea968fed1ffda36c8387de641a`.
+
+- 149 registros RG presentes no índice; 153 posições possíveis no intervalo RG-00..RG-152.
+- RG-135..RG-138 aparecem como quatro referências não registradas.
+- Formulações originais ausentes: RG-31, RG-32, RG-99, RG-100, RG-101 e RG-102.
+- 121 registros são classificados apenas como `RESUMO_DE_UMA_LINHA`.
+- Seis registros têm rotas alternativas ativas para formulações originais ausentes.
+- 22 registros estão recebidos/auditados/ativos, mas não executados.
+- `cycle_executed_count: 0`; todos os 149 itens consultados têm `cycle_executed: false`.
+- O README declara 364 alvos em 38 categorias pendentes de execução semântica. CI do motor não equivale à execução individual dos alvos.
+
+### Resultado comparativo
+
+A–J e CCRO-CAN-001..025 já existem documentalmente no fundamento SOUL. A nova ampliação explicita quatro pontos ainda não formalizados com precisão suficiente: Campo como inclusão relacional da investigação; inclusão sem ingestão/aprovação/execução automática; tríade disponibilidade/compatibilidade/manifestação; Lei da Reinterpretação Cumulativa como protocolo de revisão.
+
+O crosswalk individual das 149 regras para documentos, capabilities, owners, contratos, testes e runtime **não está concluído**. Não se declara cobertura integral, aprovação de owners, implementação, teste ou execução. Main permanece intocada; nenhuma merge ou PR criada nesta etapa.
