@@ -270,7 +270,7 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/v1/continuity/recover":
-			_, _ = w.Write([]byte(`{"records":[{"record_id":"recovered-task"}],"recovered_count":1,"total_count":1,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_PERSISTED_NOT_DURABLE"}`))
+			_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-postflight-user","scope_agent":"trusted-postflight-agent"},"records":[{"record_id":"recovered-task"}],"recovered_count":1,"total_count":1,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_PERSISTED_NOT_DURABLE"}`))
 		case "/v1/continuity/record":
 			if err := json.NewDecoder(r.Body).Decode(&storedBody); err != nil {
 				t.Errorf("decode continuity checkpoint: %v", err)
