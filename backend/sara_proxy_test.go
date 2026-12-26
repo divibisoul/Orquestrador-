@@ -264,10 +264,10 @@ func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 		offsets = append(offsets, offset)
 		w.Header().Set("Content-Type", "application/json")
 		if offset == 0 {
-			_, _ = w.Write([]byte(`{"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"recovered_count":2,"total_count":3,"offset":0,"limit":100,"truncated":true,"next_offset":2,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+			_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"recovered_count":2,"total_count":3,"offset":0,"limit":100,"truncated":true,"next_offset":2,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"records":[{"record_id":"task-3"}],"recovered_count":1,"total_count":3,"offset":2,"limit":100,"truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-3"}],"recovered_count":1,"total_count":3,"offset":2,"limit":100,"truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 	}))
 	defer server.Close()
 
