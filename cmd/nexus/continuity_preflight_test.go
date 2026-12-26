@@ -60,7 +60,7 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 			t.Errorf("decode recovery request: %v", err)
 		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":2,"total_count":2,"offset":0,"limit":100,"truncated":false,"next_offset":null,"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":2,"total_count":2,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 	}))
 	defer server.Close()
 
