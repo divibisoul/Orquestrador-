@@ -34,7 +34,7 @@ func newContinuityPreflightEngine(t *testing.T) *orchestrator.Engine {
 
 func continuitySARAProxy(serverURL string) *backend.SARAProxy {
 	return backend.NewSARAProxy(backend.Config{
-		SARAServiceURL: serverURL,
+		SARAServiceURL:   serverURL,
 		SARAServiceToken: "continuity-test-token",
 	})
 }
