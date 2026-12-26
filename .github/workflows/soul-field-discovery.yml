@@ -39,13 +39,14 @@ jobs:
         with:
           go-version: '1.25.x'
           cache: true
-      - name: Format and report Go changes
+      - name: Verify formatting
         run: |
           set -euo pipefail
-          gofmt -w cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go
-          git diff --check
-          git diff --unified=3 -- cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go
-          test -z "$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go)"
+          files="$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go)"
+          if [ -n "$files" ]; then
+            printf '%s\\n' "$files"
+            exit 1
+          fi
       - name: Test complete N07 module
         run: go test ./...
       - name: Vet complete N07 module
