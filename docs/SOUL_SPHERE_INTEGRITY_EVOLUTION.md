@@ -197,7 +197,7 @@ O SOUL deve compor a visão do Campo a partir dos mecanismos já existentes, sem
 | Ambiente local | Runtime/host que executa o componente | Telemetria e configuração observáveis | Não inferir hardware, identidade do usuário ou conectividade não observados. |
 | Fontes/artefatos | Repositório ou serviço proprietário | APIs, arquivos, branches, commits, logs e registros | Preservar SHA, versão, autoria, permissão e proveniência. |
 
-O manifesto `integrations/external-adapters.json` declara 16 provedores: Superpowers, SuperAGI, LangGraph, CrewAI, Microsoft Agent Framework, OpenHands, MetaGPT, AgentScope, Letta Code, Browser Use, SmolAgents, Pydantic AI, LlamaIndex, DSPy, Whisper e Kokoro. O inventário deve preservar owner, adapter boundary, fonte, operações, estado de ativação e evidência. Os adapters permanecem desabilitados por padrão e só podem executar quando sua configuração explícita permitir.
+O manifesto `integrations/external-adapters.json` declara 16 provedores: Superpowers, SuperAGI, LangGraph, CrewAI, Microsoft Agent Framework, OpenHands, MetaGPT, AgentScope, Letta Code, Browser Use, SmolAgents, Pydantic AI, LlamaIndex, DSPy, Whisper e Kokoro. O inventário deve preservar owner, adapter boundary, fonte, operações, estado de ativação e evidência. O inventário federado pode enumerar os 16 provedores, mas o N07 só registra operações individuais para provedores cujo `primaryOwner` é N07. Provedores de propriedade N01, N03, N04, N05 ou N06 permanecem visíveis no inventário e devem ser descobertos/executados pelo núcleo proprietário; o N07 não pode registrar uma rota executável que contorne essa autoridade. A operação global de execução também deve rejeitar `owner` diferente de N07. Os adapters do N07 permanecem desabilitados por padrão e só podem executar quando sua configuração explícita permitir.
 
 Os conectores de aplicativos, serviços e plugins que não possuam adapter no SOUL permanecem fontes potenciais a integrar, não capacidades que o SOUL possa presumir instaladas ou acessíveis. A integração futura deve respeitar o contrato e a permissão de cada serviço.
 
@@ -276,3 +276,22 @@ O documento original das seções 1–12 permanece preservado. As seções 13–
 **Ainda não declarado:** CI aprovado; integração real com peers; SARA operacional; execução externa; recuperação automática de tarefas; persistência federada; propagação para N01–N06/SARA; operação global do SOUL.
 
 **Dependência seguinte:** depois da validação do discovery, integrar a recuperação preventiva de tarefas e memória através das autoridades proprietárias, começando pelo contrato SARA de continuidade, e então adicionar os adapters locais em N01–N06 sem duplicar memória, identidade, proveniência ou execução.
+
+
+## 22. Invariante de propriedade dos provedores externos
+
+A federação deve preservar o princípio de autoridade única por fatia de capacidade. O N07 pode manter o plano de controle e um inventário federado, mas não se torna proprietário de todas as capacidades externas só porque consegue descrevê-las ou porque existe código de adapter no repositório do N07.
+
+O campo `primaryOwner` em `integrations/external-capability-ownership.json` e o campo `owner` em `integrations/external-adapters.json` determinam a fronteira de execução. O runtime de cada núcleo registra apenas as operações que pertencem à sua própria autoridade. Os demais núcleos podem consumir essas capacidades por Mesh, sem apropriar-se da implementação nem duplicar o adapter.
+
+Para o N07:
+- `external.federation.describe@1.0.0` pode enumerar os 16 provedores, seus proprietários, presença de fonte e estado de habilitação.
+- `registered_provider_count` informa quantos provedores têm adapter de propriedade N07.
+- Cada entrada informa `ownedHere`; `executionEnabled` só pode ser verdadeiro quando `ownedHere=true` e a habilitação explícita estiver ativa.
+- `external.federation.execute@1.0.0` rejeita provedor cujo owner não seja N07.
+- Operações individuais `external.<provider>.probe/execute` são registradas somente para providers com owner N07.
+- Provedores de propriedade de outros núcleos continuam visíveis no inventário e devem ser acessados através do núcleo proprietário.
+
+O teste de regressão deve demonstrar que OpenHands, cujo proprietário é N06, não recebe operação executável no N07 e que uma chamada global de execução é rejeitada com `EXTERNAL_PROVIDER_OWNER_MISMATCH:N06`. O inventário não pode ocultar esse provedor; a visibilidade federada permanece ampla enquanto a autoridade de execução permanece localizada.
+
+**Estado do invariante:** implementado no branch da PR #175 e sujeito à aprovação do CI. Não significa que os adapters dos demais proprietários já estejam ativados em seus respectivos núcleos.
