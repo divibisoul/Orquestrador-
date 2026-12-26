@@ -215,7 +215,7 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	}
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
 		"sara_input":               "revisar o campo federado",
-		"sara_context_json":        `{"request_context":{"purpose":"field integration"}}`,
+		"sara_context_json":        `{"request_context":{"purpose":"field integration"},"soul_field_snapshot":{"overall_state":"STALE"},"continuity_recovery":{"recovered_count":0}}`,
 		"continuity_recovery_json": `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
 		"soul_field_snapshot_json": `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
 		"correlation_id":           "corr-cycle-field-1",
@@ -231,9 +231,17 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	if fieldSnapshot["overall_state"] != "COMPLETE" {
 		t.Fatalf("field snapshot was not reintegrated into SARA context: %#v", fieldSnapshot)
 	}
+	fieldHistory := contextPayload["soul_field_snapshot_history"].([]any)
+	if len(fieldHistory) != 1 || fieldHistory[0].(map[string]any)["overall_state"] != "STALE" {
+		t.Fatalf("previous field snapshot was overwritten instead of preserved: %#v", fieldHistory)
+	}
 	continuity := contextPayload["continuity_recovery"].(map[string]any)
 	if continuity["recovered_count"] != float64(2) {
 		t.Fatalf("continuity recovery was not reintegrated into SARA context: %#v", continuity)
+	}
+	continuityHistory := contextPayload["continuity_recovery_history"].([]any)
+	if len(continuityHistory) != 1 || continuityHistory[0].(map[string]any)["recovered_count"] != float64(0) {
+		t.Fatalf("previous continuity recovery was overwritten instead of preserved: %#v", continuityHistory)
 	}
 	if result.Metadata["sara_transport"] != "HTTP" {
 		t.Fatalf("SARA operation result missing transport provenance: %#v", result)
