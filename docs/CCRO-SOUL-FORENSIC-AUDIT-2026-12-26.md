@@ -210,7 +210,7 @@ Cada finding abaixo preserva o defeito, sua causa, a relação afetada, o dual f
 - **Relação:** manifesto N07 ↔ source repo ↔ commit exato representado.
 - **Dual funcional:** `MAINLINE_SOURCE_REF_RECONCILIATION`.
 - **Hierarquia:** REUTILIZAR o workflow/script `soul-mainline-source-ref-integrity`; não criar um novo mecanismo.
-- **Correção realizada:** sete sourceRefs atualizados em branch N07 `ccro-soul-forensic-audit-20261226`, commit `f3e3967b77b40d438c82196f28e388791a701021`. N07 permanece `release-identity:self`.
+- **Correção realizada:** sete sourceRefs atualizados em branch N07 `ccro-soul-forensic-audit-20261226`, commit `f3e3967b77b40d438c82196f28e388791a701021`. Os sete valores anteriores foram preservados aditivamente em `sourceRefHistory.superseded`, commit `7424e2d3e0a4051c652d0d77d28f3b3473ad3e24`. N07 permanece `release-identity:self`.
 - **Prova:** valores escritos e validados no conteúdo JSON antes do commit; leitura de retorno ainda a completar.
 - **Fechamento:** DOCUMENTALMENTE CORRIGIDO; CI do verificador ainda não executada nesta sessão.
 
@@ -315,7 +315,7 @@ Cada finding abaixo preserva o defeito, sua causa, a relação afetada, o dual f
 ### 6.3 Branch N07 — governança
 
 - Branch: `ccro-soul-forensic-audit-20261226`
-- `soul-nuclei.json`: sete sourceRefs externos atualizados, commit `f3e3967b77b40d438c82196f28e388791a701021`.
+- `soul-nuclei.json`: sete sourceRefs externos atualizados em `f3e3967b77b40d438c82196f28e388791a701021`; os sete valores anteriores foram preservados em `sourceRefHistory`, commit `7424e2d3e0a4051c652d0d77d28f3b3473ad3e24`.
 - `soul-capability-authority.json`: 5 capabilities N04 reconciliadas como owners/evidence; as 7 declarações originais continuam presentes e foram preservadas em snapshot histórico; 4 adapters N03 estão em `ADAPTER_REQUIRED`; `currentExecutionStatus` foi adicionado sem substituir os registros antigos. Commits `eac0b85bc4943d176c06007c99bc2fab5749b058` e `05208e75d1e18a97449e8977ae7124bb8ee37c38`.
 - Estado: correções de fonte documental; scripts de integridade não executados nesta sessão; main intacto.
 
