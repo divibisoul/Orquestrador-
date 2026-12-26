@@ -34,3 +34,26 @@ func TestResolveCapabilityUpgradeUsesDirectFunctionalAffinity(t *testing.T) {
 		t.Fatal("whisper direct affinity missing for N03 speech-to-text")
 	}
 }
+
+func TestResolveCapabilityUpgradeRejectsJEVAsNativeComponent(t *testing.T) {
+	if _, err := ResolveCapabilityUpgrade(context.Background(), "JEV", ""); err == nil {
+		t.Fatal("JEV is an external service and must not be accepted as a native SOUL component")
+	} else if err.Error() != "unknown SOUL component: JEV" {
+		t.Fatalf("unexpected error for external JEV component: %v", err)
+	}
+}
+
+func TestSOULComponentAuthoritiesPreserveCanonicalOwnership(t *testing.T) {
+	want := []string{"N01", "N02", "N03", "N04", "N05", "N06", "N07", "SARA"}
+	if len(soulComponentAuthorities) != len(want) {
+		t.Fatalf("component authorities=%d want=%d", len(soulComponentAuthorities), len(want))
+	}
+	for _, component := range want {
+		if got, ok := soulComponentAuthorities[component]; !ok || got != component {
+			t.Errorf("authority %q missing or mismatched: got=%q present=%v", component, got, ok)
+		}
+	}
+	if _, ok := soulComponentAuthorities["JEV"]; ok {
+		t.Fatal("JEV must remain an external service, not a component authority")
+	}
+}
