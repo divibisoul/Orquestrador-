@@ -8,6 +8,8 @@ on:
       - 'cmd/nexus/main.go'
       - 'orchestrator/field_discovery.go'
       - 'orchestrator/field_discovery_test.go'
+      - 'orchestrator/external_adapters.go'
+      - 'orchestrator/external_adapters_test.go'
       - '.github/workflows/soul-field-discovery.yml'
   pull_request:
     branches:
@@ -16,6 +18,8 @@ on:
       - 'cmd/nexus/main.go'
       - 'orchestrator/field_discovery.go'
       - 'orchestrator/field_discovery_test.go'
+      - 'orchestrator/external_adapters.go'
+      - 'orchestrator/external_adapters_test.go'
       - '.github/workflows/soul-field-discovery.yml'
 
 permissions:
@@ -38,10 +42,10 @@ jobs:
       - name: Format and report Go changes
         run: |
           set -euo pipefail
-          gofmt -w cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go
+          gofmt -w cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go
           git diff --check
-          git diff --unified=3 -- cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go
-          test -z "$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go)"
+          git diff --unified=3 -- cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go
+          test -z "$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go orchestrator/external_adapters.go orchestrator/external_adapters_test.go)"
       - name: Test complete N07 module
         run: go test ./...
       - name: Vet complete N07 module
