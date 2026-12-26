@@ -55,7 +55,12 @@
       "context-orchestration",
       "tool.run",
       "document.create",
-      "document.edit"
+      "document.edit",
+      "artifact.analyze",
+      "batch.process",
+      "parallel.map",
+      "workflow.execute",
+      "schedule.task"
     ],
     "N05": [
       "ai.infer",
@@ -134,8 +139,10 @@
       "evidence": {
         "repository": "divibisoul/nexus-aeternum-fusion",
         "path": "src/mesh/N03AudioCapabilityRegistry.ts",
-        "ref": "main"
-      }
+        "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+      },
+      "executionState": "ADAPTER_REQUIRED",
+      "reason": "Continuous listening depends on a real browser/device audio stream adapter; current registry does not bind an executable handler."
     },
     {
       "id": "audio.denoise",
@@ -143,53 +150,32 @@
       "evidence": {
         "repository": "divibisoul/nexus-aeternum-fusion",
         "path": "src/mesh/N03AudioCapabilityRegistry.ts",
-        "ref": "main"
-      }
+        "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+      },
+      "executionState": "ADAPTER_REQUIRED",
+      "reason": "Denoising requires a real audio DSP/runtime adapter; the current registry explicitly marks it adapter-required."
     },
     {
-      "id": "artifact.analyze",
-      "owner": "N04",
+      "id": "audio.transcribe.whisper@1.0.0",
+      "owner": "N03",
       "evidence": {
-        "repository": "divibisoul/nextjs-ai-chatbots",
-        "path": "lib/soul-core/Nucleus04Capabilities.ts",
-        "ref": "main"
-      }
+        "repository": "divibisoul/nexus-aeternum-fusion",
+        "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+        "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+      },
+      "executionState": "ADAPTER_REQUIRED",
+      "reason": "Whisper adapter requires pinned source checkout and pre-provisioned model weights; no activation/runtime evidence in this audit."
     },
     {
-      "id": "batch.process",
-      "owner": "N04",
+      "id": "speech.synthesize.kokoro@1.0.0",
+      "owner": "N03",
       "evidence": {
-        "repository": "divibisoul/nextjs-ai-chatbots",
-        "path": "lib/soul-core/Nucleus04Capabilities.ts",
-        "ref": "main"
-      }
-    },
-    {
-      "id": "workflow.execute",
-      "owner": "N04",
-      "evidence": {
-        "repository": "divibisoul/nextjs-ai-chatbots",
-        "path": "lib/soul-core/Nucleus04Capabilities.ts",
-        "ref": "main"
-      }
-    },
-    {
-      "id": "schedule.task",
-      "owner": "N04",
-      "evidence": {
-        "repository": "divibisoul/nextjs-ai-chatbots",
-        "path": "lib/soul-core/Nucleus04Capabilities.ts",
-        "ref": "main"
-      }
-    },
-    {
-      "id": "parallel.map",
-      "owner": "N04",
-      "evidence": {
-        "repository": "divibisoul/nextjs-ai-chatbots",
-        "path": "lib/soul-core/Nucleus04Capabilities.ts",
-        "ref": "main"
-      }
+        "repository": "divibisoul/nexus-aeternum-fusion",
+        "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+        "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+      },
+      "executionState": "ADAPTER_REQUIRED",
+      "reason": "Kokoro adapter requires pinned source checkout, Python runtime and a real synthesis transaction before PASS."
     }
   ],
   "evidence": {
@@ -427,6 +413,66 @@
         "repository": "divibisoul/nextjs-ai-chatbots",
         "path": "lib/soul-core/Nucleus04Capabilities.ts",
         "ref": "main"
+      },
+      {
+        "id": "artifact.analyze",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.ts",
+        "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+      },
+      {
+        "id": "artifact.analyze",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+        "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+      },
+      {
+        "id": "batch.process",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.ts",
+        "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+      },
+      {
+        "id": "batch.process",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+        "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+      },
+      {
+        "id": "parallel.map",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.ts",
+        "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+      },
+      {
+        "id": "parallel.map",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+        "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+      },
+      {
+        "id": "workflow.execute",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.ts",
+        "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+      },
+      {
+        "id": "workflow.execute",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+        "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+      },
+      {
+        "id": "schedule.task",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.ts",
+        "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+      },
+      {
+        "id": "schedule.task",
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+        "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
       }
     ],
     "N05": [
@@ -904,5 +950,111 @@
     ],
     "stateRule": "provider attachment is structural; executable state requires explicit adapter, configuration and verification evidence",
     "failureRule": "missing infrastructure produces BLOCKED or UNMEASURABLE, never synthetic PASS"
+  },
+  "historicalDeclaredNotExecutable": [
+    {
+      "id": "audio.listen.continuous",
+      "owner": "N03",
+      "evidence": {
+        "repository": "divibisoul/nexus-aeternum-fusion",
+        "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "audio.denoise",
+      "owner": "N03",
+      "evidence": {
+        "repository": "divibisoul/nexus-aeternum-fusion",
+        "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "artifact.analyze",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "batch.process",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "workflow.execute",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "schedule.task",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "parallel.map",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    }
+  ],
+  "reconciliation": {
+    "sourceAudit": {
+      "date": "2026-12-26",
+      "state": "SOURCE_RECONCILED_CI_NOT_RUN",
+      "rule": "Preserve former declarations as historical records; active execution state is derived from exact mainline runtime and test sources, not from name presence alone.",
+      "n04": {
+        "capabilitiesReclassified": [
+          "artifact.analyze",
+          "batch.process",
+          "parallel.map",
+          "workflow.execute",
+          "schedule.task"
+        ],
+        "source": {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "runtimePath": "lib/soul-core/N04CompositionRuntime.ts",
+          "runtimeRef": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6",
+          "testPath": "lib/soul-core/N04CompositionRuntime.test.ts",
+          "testRef": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+        },
+        "limits": [
+          "schedule.task is process-local and reports durability:none",
+          "source/test presence does not prove live deployed execution",
+          "GitHub Actions verification not executed in this session"
+        ]
+      },
+      "n03": {
+        "adapterRequired": [
+          "audio.listen.continuous",
+          "audio.denoise",
+          "audio.transcribe.whisper@1.0.0",
+          "speech.synthesize.kokoro@1.0.0"
+        ],
+        "source": {
+          "repository": "divibisoul/nexus-aeternum-fusion",
+          "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+          "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+        }
+      }
+    }
   }
 }
