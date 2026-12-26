@@ -136,6 +136,9 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	if len(values) != 1 || metadata["sara_require_durable"] != "true" || !strings.Contains(metadata["sara_record_json"], `"record_id":"task-1"`) {
 		t.Fatalf("continuity record intent was not mapped safely: values=%v metadata=%#v", values, metadata)
 	}
+	if strings.Contains(metadata["sara_record_json"], `"scope_user"`) || strings.Contains(metadata["sara_record_json"], `"scope_agent"`) {
+		t.Fatalf("request-supplied tenant scope must be stripped before routing: %s", metadata["sara_record_json"])
+	}
 
 	_, recoverMetadata, err := mapIntent("sara.continuity.recover", map[string]any{
 		"scope_user":     "user-scope",
