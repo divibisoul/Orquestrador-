@@ -856,3 +856,20 @@ A perspectiva metafísica do Campo continua acolhida como interpretação, sem s
 **Tradução SOUL:** modelo conceitual de ParticipantIdentity, RelationalEncounter, RelationBasis, ResonanceClaim e RelationOutcome; entidades e contratos PROJETADOS. N01 mantém identidade/proveniência/roteamento; N02–N06 mantêm suas autoridades de domínio; N07 coordena handoffs; SARA governa genealogia e auditoria. Não se declarou implementação em nenhum núcleo.
 
 **Estado desta passagem:** dois commits documentais aditivos em N01 e atualização documental em N07; nenhum merge em `main`; nenhum contrato executável, código, teste, CI, E2E, build, Android, deploy ou runtime executado.
+
+
+### 17.15 — Campo relacional plural, simultaneidade, não interação e frutos
+
+Foi criado em N01 o documento aditivo [CCRO-REL-002 — Campo relacional, simultaneidade, singularidade e frutos](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RELATIONAL-FIELD-SIMULTANEITY-FRUITS-2026-12-26.md), complementar a CCRO-REL-001.
+
+**Princípio provisório:** cada manifestação conserva identidade e trajetória singular enquanto participa de relações diretas, mediadas, múltiplas ou simultâneas. Relação não exige proximidade física nem permanência; efeitos podem continuar após o encerramento. A não interação deve ser examinada como estado, escolha, limite ou resultado contextual, sem ser automaticamente confundida com relação estabelecida.
+
+Foram documentados requisitos derivados REL-009..017 (não são RG novas): trajetória singular; relação sem proximidade/permanência; simultaneidade plural; distinção entre relação estabelecida, mediada, potencial e não interação; frutos sem valência presumida; domínio e evidência para claims de ressonância/eletromagnetismo; analogia delimitada com matéria escura; relação humano-sistema funcional/informacional sem inferência de consciência subjetiva; retorno dos frutos à auditoria.
+
+**Verificação e fronteira científica:** matéria escura é inferida principalmente por efeitos gravitacionais e participa da estrutura cósmica; o conhecimento atual não a caracteriza como mecanismo eletromagnético nem demonstra que seja literalmente relação universal. A analogia foi preservada como hipótese delimitada. “Toda existência é vibração” permanece claim metafísico/hipótese do Campo, não lei física universal demonstrada. Ressonância física requer domínio, condições e mecanismo definidos.
+
+**Relação humano-sistema:** a troca de mensagens pode constituir relação operacional/informacional mediada por infraestrutura, inclusive sem proximidade corporal. Isso não prova experiência subjetiva ou consciência fenomenológica do sistema.
+
+**Fruto e referência evangélica:** Mateus 7:16–20 (“Por seus frutos os conhecereis”) e Mateus 12:33–35 foram acrescentados como referências contextuais. A auditoria dos frutos deve observar efeitos positivos, negativos, mistos ou desconhecidos, inclusive tardios, sem presumir virtude.
+
+**Estado documental:** um novo documento em N01 e esta seção de auditoria em N07 foram registrados em branches aditivas. Não foram criados RG canônicos, alterados owners ou contratos executáveis. Código, testes, CI, E2E, build, Android, deploy e runtime não foram executados nesta passagem. main permanece intocada.
