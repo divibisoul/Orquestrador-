@@ -416,6 +416,9 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		} else if offset, ok := input["offset"].(int); ok {
 			metadata["sara_offset"] = strconv.Itoa(offset)
 		}
+		if snapshotAt, ok := input["snapshot_at"].(string); ok && strings.TrimSpace(snapshotAt) != "" {
+			metadata["sara_snapshot_at"] = strings.TrimSpace(snapshotAt)
+		}
 		return []float64{0}, metadata, nil
 	case "sara.continuity.status":
 		return []float64{0}, metadata, nil
