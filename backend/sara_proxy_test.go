@@ -48,6 +48,9 @@ func TestSARAProxyRegistrationOnlyWhenConfigured(t *testing.T) {
 		"sara.state@1.0.0",
 		"sara.capabilities@1.0.0",
 		"sara.trace@1.0.0",
+		"sara.continuity.record@1.0.0",
+		"sara.continuity.recover@1.0.0",
+		"sara.continuity.status@1.0.0",
 	} {
 		// Registration itself is deterministic and independent of network reachability.
 		if !contains(e.Operations(), op) {
@@ -122,3 +125,108 @@ func contains(values []string, expected string) bool {
 }
 
 var _ = protocol.Message{}
+
+
+func TestSARAProxyContinuityEndpointsPreserveScopeAndCorrelation(t *testing.T) {
+	var recordBody map[string]any
+	var recoverBody map[string]any
+	var gotRecordCorrelation, gotRecoverCorrelation string
+	var gotAuthorization string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuthorization = r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/continuity/record":
+			gotRecordCorrelation = r.Header.Get("X-Correlation-ID")
+			if err := json.NewDecoder(r.Body).Decode(&recordBody); err != nil {
+				t.Fatalf("decode record request: %v", err)
+			}
+			_, _ = w.Write([]byte(`{"record":{"record_id":"task-1","revision":1},"durability_state":"FILE_PERSISTED_NOT_RESTART_VERIFIED"}`))
+		case "/v1/continuity/recover":
+			gotRecoverCorrelation = r.Header.Get("X-Correlation-ID")
+			if err := json.NewDecoder(r.Body).Decode(&recoverBody); err != nil {
+				t.Fatalf("decode recover request: %v", err)
+			}
+			_, _ = w.Write([]byte(`{"records":[{"record_id":"task-1"}],"recovered_count":1,"integrity_verified":true}`))
+		case "/v1/continuity/status":
+			_, _ = w.Write([]byte(`{"continuity":{"records":1,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "sara-token"})
+	record, err := proxy.ContinuityRecord(context.Background(), map[string]any{
+		"record_id": "task-1", "scope_user": "user-scope", "scope_agent": "SOUL.N07",
+	}, true, "corr-record-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if record["durability_state"] != "FILE_PERSISTED_NOT_RESTART_VERIFIED" {
+		t.Fatalf("unexpected record durability: %#v", record)
+	}
+	if gotRecordCorrelation != "corr-record-1" || gotAuthorization != "Bearer sara-token" {
+		t.Fatalf("record headers lost: correlation=%q authorization=%q", gotRecordCorrelation, gotAuthorization)
+	}
+	if recordBody["require_durable"] != true || recordBody["record"].(map[string]any)["record_id"] != "task-1" {
+		t.Fatalf("record body lost required scope or durability: %#v", recordBody)
+	}
+
+	recovered, err := proxy.ContinuityRecover(context.Background(), "user-scope", "SOUL.N07", false, "", 20, "corr-recover-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if gotRecoverCorrelation != "corr-recover-1" {
+		t.Fatalf("recover correlation lost: %q", gotRecoverCorrelation)
+	}
+	if recoverBody["scope_user"] != "user-scope" || recoverBody["scope_agent"] != "SOUL.N07" || recovered["integrity_verified"] != true {
+		t.Fatalf("recovery scope or integrity missing: body=%#v result=%#v", recoverBody, recovered)
+	}
+
+	status, err := proxy.ContinuityStatus(context.Background(), "corr-status-1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if status["continuity"] == nil {
+		t.Fatalf("continuity status payload missing: %#v", status)
+	}
+}
+
+func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
+	var gotBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/cycle" {
+			http.NotFound(w, r)
+			return
+		}
+		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+			t.Fatalf("decode cycle request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"cycle_id":"cycle-federated-1","federated_context_hash":"hash-1"}`))
+	}))
+	defer server.Close()
+
+	e := newSARARegistrationEngine(t)
+	defer e.Shutdown(context.Background())
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "sara-token"})
+	if err := RegisterSARAOperations(e, proxy); err != nil {
+		t.Fatal(err)
+	}
+	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
+		"sara_input": "revisar o campo federado",
+		"sara_context_json": `{"field_snapshot":{"peers":["N01","N02"]},"continuity_recovery":{"open_count":2}}`,
+		"correlation_id": "corr-cycle-field-1",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contextPayload, ok := gotBody["context"].(map[string]any)
+	if !ok || contextPayload["field_snapshot"] == nil || contextPayload["continuity_recovery"] == nil {
+		t.Fatalf("federated field and continuity context were not passed to SARA: %#v", gotBody)
+	}
+	if result.Metadata["sara_transport"] != "HTTP" {
+		t.Fatalf("SARA operation result missing transport provenance: %#v", result)
+	}
+}
