@@ -251,6 +251,7 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 
 func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 	var offsets []float64
+	var snapshots []string
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/continuity/recover" {
 			http.NotFound(w, r)
@@ -262,12 +263,14 @@ func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 		}
 		offset := body["offset"].(float64)
 		offsets = append(offsets, offset)
+		snapshot, _ := body["snapshot_at"].(string)
+		snapshots = append(snapshots, snapshot)
 		w.Header().Set("Content-Type", "application/json")
 		if offset == 0 {
-			_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"recovered_count":2,"total_count":3,"offset":0,"limit":100,"truncated":true,"next_offset":2,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+			_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"recovered_count":2,"total_count":3,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":true,"next_offset":2,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-3"}],"recovered_count":1,"total_count":3,"offset":2,"limit":100,"truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-3"}],"recovered_count":1,"total_count":3,"offset":2,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 	}))
 	defer server.Close()
 
@@ -278,6 +281,9 @@ func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 	}
 	if len(offsets) != 2 || offsets[0] != 0 || offsets[1] != 2 {
 		t.Fatalf("pagination did not follow next_offset: %#v", offsets)
+	}
+	if len(snapshots) != 2 || snapshots[0] != "" || snapshots[1] != "2026-12-26T01:00:00Z" {
+		t.Fatalf("pagination did not preserve the first-page snapshot cursor: %#v", snapshots)
 	}
 	records := result["records"].([]any)
 	if len(records) != 3 || result["recovered_count"] != 3 || result["total_count"] != 3 || result["truncated"] != false || result["recovery_complete"] != true {
