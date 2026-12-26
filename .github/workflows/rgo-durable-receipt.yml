@@ -1,0 +1,35 @@
+name: N07 RGO HortaCore durability receipt
+
+on:
+  pull_request:
+    paths:
+      - "rgo/trinity_operation.go"
+      - "rgo/trinity_operation_test.go"
+      - ".github/workflows/rgo-durable-receipt.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache: true
+      - name: Show gofmt diff
+        run: gofmt -d rgo/trinity_operation.go rgo/trinity_operation_test.go
+      - name: Go formatting
+        run: |
+          set -euo pipefail
+          test -z "$(gofmt -l rgo/trinity_operation.go rgo/trinity_operation_test.go)"
+      - name: Whitespace integrity
+        run: git diff --check
+      - name: RGO tests
+        run: go test ./rgo -count=1
+      - name: Orchestrator regression
+        run: go test ./orchestrator -count=1
