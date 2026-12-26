@@ -37,6 +37,8 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		// A shared N07 application bearer authenticates the application, not
 		// an individual end user. Until a verified principal adapter exists,
 		// only deployment configuration may select the continuity partition.
+		delete(message.Metadata, "continuity_scope_user")
+		delete(message.Metadata, "continuity_scope_agent")
 		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
 		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
 		if scopeAgent == "" {
