@@ -496,3 +496,82 @@ Esse desenho mantém a relação em três direções: ambiente, outros núcleos 
 A presente auditoria não substitui nem copia o documento anterior. Acrescenta findings e correções observadas em N02, N03 e N07, e atualiza o estado probatório. O documento N01 continua sendo proposta arquitetural; as guardas estáticas nele registradas não equivalem a testes executados. O ledger atual confirma essa distinção e adiciona a correção concreta de contadores de processamento nos branches N02/N03.
 
 **Regra de continuidade:** cada documento anterior permanece consultável com sua identidade e proveniência. O relatório atual herda suas relações e acrescenta a nova camada de evidências, sem reescrever a origem.
+
+
+---
+
+## 15. Nova frente N01 — segurança do transporte, registro de peers e superfície pública
+
+**Fonte observada:** `divibisoul/aeternum-core-29`, main HEAD `da36c41e080c7662b9c2db903c26795053df20eb`.  
+**Branch de correção:** `ccro-n01-security-hardening-20261226`.  
+**Estado:** alterações de fonte e testes de regressão adicionados; execução/CI/live security test ainda não realizada.
+
+### F-SEC-001 — Bind público também aplicado ao processo Mesh interno
+
+- **Observação na versão main:** `scripts/soul-mesh-server-entry.mjs` escuta na interface pública configurada e inicia `scripts/soul-mesh-server.mjs` na porta `publicPort + 1`, mas não sobrescrevia `SOUL_MESH_N01_HOST` no ambiente do child. O child herdava o default `0.0.0.0`, embora o wrapper já fizesse proxy para `127.0.0.1`.
+- **Relação:** listener público ↔ wrapper ↔ child interno ↔ host/namespace de rede.
+- **Risco:** o endpoint interno pode estar acessível diretamente em uma segunda porta quando o host publica a interface; bypass potencial das regras que deveriam viver no wrapper.
+- **Dual funcional:** `INTERNAL_LISTENER_ISOLATION` — manter apenas o wrapper na interface pública e prender o processo interno ao loopback, com teste de bind/porta.
+- **Hierarquia:** MELHORAR o entrypoint existente; não criar segundo gateway, proxy ou servidor.
+- **Correção em branch:** o child recebe `SOUL_MESH_N01_HOST: '127.0.0.1'`.
+- **Arquivos/commits:** `scripts/soul-mesh-server-entry.mjs`, commit `0c1372d2750e057183dd0566195e2e8ff9a45471`.
+- **Read-back:** a variável está presente na criação do processo child.
+- **Estado:** CÓDIGO-FONTE; teste de socket externo/interno ainda não executado.
+
+### F-SEC-002 — Mesh aceitava envelopes sem HMAC quando não havia segredo
+
+- **Observação na versão main:** `verifyProtocolEnvelope` retornava sem autenticar quando `SOUL_MESH_SECRET` era vazio; `verifyEnvelope` só verificava HMAC condicionalmente. O entrypoint aceitava `SOUL_MESH_HMAC_SECRET`, mas o child não o usava.
+- **Relação:** configuração de segredo ↔ wrapper ↔ child ↔ envelope/nonce ↔ peer autenticado.
+- **Risco:** implantação sem `SOUL_MESH_SECRET` podia aceitar request Mesh sem assinatura; configuração feita somente com `SOUL_MESH_HMAC_SECRET` não protegia o child.
+- **Dual funcional:** `MESH_AUTH_FAIL_CLOSED` — aceitar tráfego Mesh apenas se HMAC estiver configurado, assinatura e nonce forem válidos, e replay estiver rejeitado.
+- **Hierarquia:** MELHORAR verificador e alias de segredo existentes; não substituir protocolo nem relaxar compatibilidade assinada.
+- **Correção em branch:** o child aceita `SOUL_MESH_SECRET` ou `SOUL_MESH_HMAC_SECRET`; requests protocol e legacy falham fechados sem segredo. Teste local assina tráfego positivo e rejeita request sem assinatura.
+- **Arquivos/commits:** `scripts/soul-mesh-server.mjs`, commits `b42f20269d3b125ba2b798a746d76ccc3f4b97c1` e `d77b90fdb2a738883c1e8f2accf6d19810327978`; `scripts/soul-mesh-local-contract-check.mjs`, commit `8dc24e4566dc500daf76e4ac67187801ed775aa5`.
+- **Read-back:** fallback de segredo, erro fail-closed e assertions foram localizados.
+- **Estado:** CÓDIGO-FONTE; Node test/CI ainda não executados.
+
+### F-SEC-003 — Registro de peers não autenticado podia alterar o endpoint confiado
+
+- **Observação na versão main:** `POST /mesh/register` aceitava `nucleus` e `endpoint` sem autenticação, alterava o peer map e emitia token para heartbeat. `resolveOwner` prioriza peers que anunciam a capability antes das regras padrão de namespace. O wrapper encaminha `/api/soul-mesh/register` para essa rota.
+- **Relação:** registrante ↔ identidade N02–N07 ↔ endpoint de peer ↔ anúncios de capability ↔ roteamento.
+- **Risco:** registrante não autorizado poderia substituir endpoint/claims de peer e influenciar encaminhamento de capabilities, inclusive potencialmente interceptando tráfego do SOUL.
+- **Dual funcional:** `PEER_REGISTRATION_AUTHORIZATION` — token de provisionamento dedicado, comparação em tempo constante, registro desativado sem segredo e teste de token ausente/inválido/válido.
+- **Hierarquia:** REUTILIZAR `registrationTokens` para heartbeat e o endpoint atual; acrescentar portão de provisionamento, sem duplicar registry.
+- **Correção em branch:** token separado `SOUL_MESH_N01_REGISTRATION_TOKEN`, mínimo 32 caracteres; sem config, retorna 503 e desativa registro; sem bearer/inválido retorna 401; válido pode registrar. O token não é gravado em fonte.
+- **Arquivos/commits:** `scripts/soul-mesh-server.mjs`, commit `b42f20269d3b125ba2b798a746d76ccc3f4b97c1`; leitura/correção do parser Bearer, commit `d77b90fdb2a738883c1e8f2accf6d19810327978`; teste, commit `8dc24e4566dc500daf76e4ac67187801ed775aa5`.
+- **Teste adicionado:** rejeitar sem token; rejeitar token inválido; aceitar token correto.
+- **Estado:** CÓDIGO-FONTE; teste/CI e integração com processo de provisionamento externo ainda pendentes. Os tokens de heartbeat ficam em memória e exigem re-registro após restart; rotação/revogação durável não demonstrada.
+
+### F-SEC-004 — Intake de inferência sem autenticação/rate limit identificado
+
+- **Observação:** `POST /api/soul-intake` lê JSON e chama `inferInitialIntent` sem autenticação ou rate limiting visível no handler. A busca de código no repositório N01 encontrou o handler, mas não encontrou consumidor interno dessa rota.
+- **Relação:** cliente externo ↔ endpoint intake ↔ API key/provider ↔ orçamento/quota e contexto de inferência.
+- **Risco:** caso a interface pública esteja exposta à internet e a inferência use chave do servidor, requisições não autorizadas podem consumir quota/custo ou provocar abuso. A exposição efetiva e eventuais controles externos não foram observados.
+- **Dual funcional:** `INTAKE_AUTHORIZATION_AND_ABUSE_CONTROL` — definir owner/clientes legítimos, autenticação, rate limits, quotas, payload limits, logging sem dados sensíveis e teste de abuso; preservar correlation ID.
+- **Hierarquia:** REUTILIZAR auth gateway/provider boundary já existente, após mapear clientes e políticas; não introduzir token incompatível em endpoint sem resolver dependências.
+- **Correção nesta passagem:** nenhuma alteração ao intake, para não quebrar consumidores externos não inventariados.
+- **Estado:** FINDING ABERTO / EXPOSURE CONDITIONAL / CLIENT INVENTORY INCOMPLETE.
+
+### F-SEC-005 — Health/discovery/fusion expõem metadados sem autenticação
+
+- **Observação:** `GET /mesh/health`, `GET /mesh/discovery`, `GET /mesh/fusion` e `GET /api/soul-fusion` retornam identidade, capabilities, estado/endpoint dos peers, transports e snapshot federado sem auth no handler. Os probes e os documentos atuais assumem health/discovery acessíveis sem token.
+- **Relação:** observador/cliente ↔ estado do N01 ↔ topologia/endereços/claims dos peers.
+- **Risco:** disclosure de metadados de infraestrutura se o listener estiver acessível em rede não confiável. Não foi demonstrado segredo, payload sensível ou ataque efetivo nesta passagem.
+- **Dual funcional:** `DISCOVERY_VISIBILITY_POLICY` — definir campos públicos, campos autenticados e visibilidade somente interna, preservando o uso de health check e discovery necessários a peers.
+- **Hierarquia:** REUTILIZAR os probes e políticas de gateway; mapear consumidores antes de alterar contrato.
+- **Correção nesta passagem:** nenhuma alteração de rota; o limite foi documentado em `MESH_STATUS.md` no branch N01.
+- **Estado:** FINDING ABERTO / RISCO CONDICIONAL À EXPOSIÇÃO DA REDE.
+
+### F-ASST-007 — Escape incorreto no regex do bearer token durante a própria correção
+
+- **Observação:** a primeira gravação do helper de autenticação usou um escape excessivo no padrão de parsing do cabeçalho Bearer.
+- **Causa:** diferença de interpretação entre a string de geração do patch e o regex literal final.
+- **Correção:** leitura de retorno do arquivo identificou `/^Bearer\\\\s+/i`; o padrão foi corrigido para `/^Bearer\\s+/i` no fonte TypeScript/JavaScript literal esperado.
+- **Evidência:** o arquivo relido contém `replace(/^Bearer\\s+/i, '')`; commit `d77b90fdb2a738883c1e8f2accf6d19810327978`.
+- **Limite:** parsing validado por inspeção estática; teste Node não executado.
+
+### 15.1 Alteração documental complementar em N01
+
+No branch `ccro-n01-security-hardening-20261226`, `MESH_STATUS.md` foi atualizado para descrever o HMAC fail-closed, o token de registro, o loopback interno e os findings F-SEC-004/F-SEC-005; commit `d44b5e6ec861460b271542a2d5bf7b24fa27fbd1`. O `README.md` foi corrigido aditivamente para refletir sete núcleos N01–N07 e a configuração do peer N07; commits `237aa4fc31f28ba5f9f61ba2169cfc9d1bd3483b` e `128fb97bddb662ea2bf9f34282597cd28e1a5805`.
+
+**Estado geral desta frente:** branches e read-backs feitos; nenhuma main alterada; Node, CI, build, E2E e teste de penetração não executados.
