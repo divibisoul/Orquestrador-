@@ -14,9 +14,10 @@ import (
 	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
-// registerContinuityLifecycle installs recovery before routing and an optional
-// append-only checkpoint after execution. Scope values must come from a
-// trusted caller or deployment-owned configuration, never inferred identity.
+// registerContinuityLifecycle discovers the current field and recovers scoped
+// open work before routing; an optional append-only checkpoint is persisted
+// after execution. Scope values must come from trusted caller or deployment
+// configuration, never inferred identity.
 func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend.SARAProxy) error {
 	if engine == nil {
 		return errors.New("orchestrator engine is required")
@@ -44,41 +45,91 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if scopeAgent == "" {
 			scopeAgent = "SOUL.N07"
 		}
-		required := strings.EqualFold(message.Metadata["continuity_preflight_required"], "true") ||
+		continuityRequired := strings.EqualFold(message.Metadata["continuity_preflight_required"], "true") ||
 			strings.EqualFold(os.Getenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED"), "true")
+		fieldRequired := strings.EqualFold(message.Metadata["field_discovery_required"], "true") ||
+			strings.EqualFold(os.Getenv("SOUL_FIELD_DISCOVERY_REQUIRED"), "true")
 
 		if scopeUser == "" {
-			if required {
+			if continuityRequired {
 				return errors.New("CONTINUITY_SCOPE_REQUIRED: set trusted continuity_scope_user or SOUL_CONTINUITY_SCOPE_USER")
 			}
 			message.Metadata["continuity_preflight_state"] = "UNSCOPED"
+		} else {
+			message.Metadata["continuity_scope_user"] = scopeUser
+			message.Metadata["continuity_scope_agent"] = scopeAgent
+			preflightCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+			recovered, err := saraProxy.ContinuityRecover(
+				preflightCtx, scopeUser, scopeAgent, false, "", 20, message.CorrelationID,
+			)
+			cancel()
+			if err != nil {
+				return fmt.Errorf("CONTINUITY_PREFLIGHT_FAILED: %w", err)
+			}
+			durability, _ := recovered["durability_state"].(string)
+			if continuityRequired && durability == "PROCESS_LOCAL_NOT_DURABLE" {
+				return errors.New("CONTINUITY_DURABILITY_REQUIRED: SARA continuity memory is process-local")
+			}
+			raw, err := json.Marshal(recovered)
+			if err != nil {
+				return fmt.Errorf("encode continuity recovery: %w", err)
+			}
+			message.Metadata["continuity_recovery_json"] = string(raw)
+			message.Metadata["continuity_preflight_state"] = "RECOVERED"
+			if durability == "PROCESS_LOCAL_NOT_DURABLE" {
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
+			}
+			message.Metadata["continuity_recovery_count"] = fmt.Sprintf("%v", recovered["recovered_count"])
+		}
+
+		// A direct field-discovery request is already doing this work. For all
+		// other operations, discover the field once and attach its snapshot.
+		if message.Operation == orchestrator.FieldDiscoveryOperation {
 			return nil
 		}
-		message.Metadata["continuity_scope_user"] = scopeUser
-		message.Metadata["continuity_scope_agent"] = scopeAgent
+		registered := false
+		for _, operation := range engine.Operations() {
+			if operation == orchestrator.FieldDiscoveryOperation {
+				registered = true
+				break
+			}
+		}
+		if !registered {
+			message.Metadata["soul_field_discovery_state"] = "NOT_REGISTERED"
+			if fieldRequired {
+				return errors.New("SOUL_FIELD_DISCOVERY_REQUIRED: field discovery operation is not registered")
+			}
+			return nil
+		}
 
-		preflightCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		recovered, err := saraProxy.ContinuityRecover(
-			preflightCtx, scopeUser, scopeAgent, false, "", 20, message.CorrelationID,
+		fieldCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		fieldMessage := protocol.NewMessage(
+			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation,
+			map[string]string{"continuity_preflight_skip": "true"},
 		)
+		fieldMessage.CorrelationID = message.CorrelationID
+		fieldResult, err := engine.Submit(fieldCtx, fieldMessage)
+		cancel()
 		if err != nil {
-			return fmt.Errorf("CONTINUITY_PREFLIGHT_FAILED: %w", err)
+			message.Metadata["soul_field_discovery_state"] = "FAILED"
+			message.Metadata["soul_field_discovery_error"] = err.Error()
+			if fieldRequired {
+				return fmt.Errorf("SOUL_FIELD_DISCOVERY_REQUIRED: %w", err)
+			}
+			return nil
 		}
-		durability, _ := recovered["durability_state"].(string)
-		if required && durability == "PROCESS_LOCAL_NOT_DURABLE" {
-			return errors.New("CONTINUITY_DURABILITY_REQUIRED: SARA continuity memory is process-local")
+		fieldState := strings.TrimSpace(fieldResult.Metadata["field_overall_state"])
+		if fieldState == "" {
+			fieldState = "INDETERMINATE"
 		}
-		raw, err := json.Marshal(recovered)
-		if err != nil {
-			return fmt.Errorf("encode continuity recovery: %w", err)
+		fieldReport := strings.TrimSpace(fieldResult.Metadata["field_report_json"])
+		message.Metadata["soul_field_discovery_state"] = fieldState
+		if fieldReport != "" {
+			message.Metadata["soul_field_snapshot_json"] = fieldReport
 		}
-		message.Metadata["continuity_recovery_json"] = string(raw)
-		message.Metadata["continuity_preflight_state"] = "RECOVERED"
-		if durability == "PROCESS_LOCAL_NOT_DURABLE" {
-			message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
+		if fieldRequired && (fieldState != "COMPLETE" || fieldReport == "") {
+			return fmt.Errorf("SOUL_FIELD_DISCOVERY_REQUIRED: field snapshot state=%s", fieldState)
 		}
-		message.Metadata["continuity_recovery_count"] = fmt.Sprintf("%v", recovered["recovered_count"])
 		return nil
 	}); err != nil {
 		return err
