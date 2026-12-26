@@ -186,7 +186,7 @@ func RegisterExternalAdapterOperations(e *Engine, r ExternalAdapterRegistry) err
 			providers = append(providers, map[string]any{
 				"id": p.ID, "owner": p.Owner, "ownedHere": ownedHere,
 				"kind": p.Kind, "root": p.Root, "operations": p.Operations,
-				"sourcePresent": err == nil,
+				"sourcePresent":    err == nil,
 				"executionEnabled": ownedHere && externalEnabled(p.ID),
 			})
 		}
