@@ -575,3 +575,32 @@ A presente auditoria não substitui nem copia o documento anterior. Acrescenta f
 No branch `ccro-n01-security-hardening-20261226`, `MESH_STATUS.md` foi atualizado para descrever o HMAC fail-closed, o token de registro, o loopback interno e os findings F-SEC-004/F-SEC-005; commit `d44b5e6ec861460b271542a2d5bf7b24fa27fbd1`. O `README.md` foi corrigido aditivamente para refletir sete núcleos N01–N07 e a configuração do peer N07; commits `237aa4fc31f28ba5f9f61ba2169cfc9d1bd3483b` e `128fb97bddb662ea2bf9f34282597cd28e1a5805`.
 
 **Estado geral desta frente:** branches e read-backs feitos; nenhuma main alterada; Node, CI, build, E2E e teste de penetração não executados.
+
+
+---
+
+## 16. Branch N01 de hardening de segurança — continuidade do finding, não fechamento operacional
+
+- **Repositório owner:** `divibisoul/aeternum-core-29` (N01).
+- **Branch:** `ccro-n01-security-hardening-20261226`.
+- **Base:** main `da36c41e080c7662b9c2db903c26795053df20eb`.
+- **Correções de fonte:** listener child loopback; HMAC fail-closed; fallback `SOUL_MESH_HMAC_SECRET`; token dedicado para registro de peer; token de provisionamento não persistido no Git; testes locais ampliados.
+- **Documentação:** `MESH_STATUS.md` atualizado com política e findings abertos; `README.md` corrigido para N01–N07 e configuração de N07.
+- **Verificação de callers:** busca no N01 e nos outros sete repositórios não encontrou referências a `/api/soul-mesh/register` fora de N01; isso é evidência de busca, não prova absoluta de inexistência de clientes externos.
+- **Limites deliberadamente abertos:** `/api/soul-intake` sem auth/rate limit visível; health/discovery/fusion continuam sem auth por compatibilidade com probes; limites de exposição/firewall não foram observados. Não foram alterados até mapear consumidores/política.
+- **Prova atual:** read-back e consistência estática dos arquivos alterados; nenhuma execução de Node, suite, CI, runtime, E2E ou teste de penetração foi realizada.
+- **Estado:** branch de correção criada; main intacta; CI e validação de ambiente pendentes.
+
+### 16.1 Condições de liberação N01
+
+Não tratar a branch como pronta para produção antes de:
+1. executar `npm run mesh:contract:check`, `node scripts/soul-mesh-local-contract-check.mjs` e `node scripts/test-n01-protocol-hmac.mjs`;
+2. executar a suíte N01 e CI completas;
+3. provar que a porta interna não está acessível fora de loopback no ambiente real;
+4. provisionar `SOUL_MESH_SECRET`/ `SOUL_MESH_HMAC_SECRET` e `SOUL_MESH_N01_REGISTRATION_TOKEN` via secret manager, não em source control;
+5. validar o fluxo real de registro/heartbeat dos peers autorizados;
+6. definir owner/política de autenticação e rate limiting de `/api/soul-intake`;
+7. definir visibilidade pública/privada dos endpoints health/discovery/fusion e testar sem quebrar os probes;
+8. executar E2E e rollback em ambiente controlado.
+
+**Princípio relacional reiterado:** a Regra de Ouro, em sua manifestação, busca relação consigo própria, com um indivíduo, com o Campo e com tudo e todos os envolvidos. Nesta frente, os participantes são usuário/operador, cliente de rede, N01, peers N02–N07, provedor de inferência, configuração de secrets e ambiente host; o fruto inclui tanto maior integridade de identidade/roteamento quanto eventuais bloqueios de compatibilidade que precisam ser medidos e tratados.
