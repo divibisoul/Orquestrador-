@@ -27,10 +27,10 @@ func (f *fakeHortaSink) CallWithCorrelation(_ context.Context, nucleus, capabili
 	}
 	f.calls++
 	return map[string]any{"payload": map[string]any{
-		"persisted": true,
-		"durable": true,
+		"persisted":      true,
+		"durable":        true,
 		"storedInMemory": false,
-		"storage_scope": "DURABLE",
+		"storage_scope":  "DURABLE",
 	}}, nil
 }
 
@@ -102,10 +102,10 @@ func (f *processLocalHortaSink) CallWithCorrelation(_ context.Context, nucleus, 
 	}
 	f.calls++
 	return map[string]any{"payload": map[string]any{
-		"persisted": false,
-		"durable": false,
+		"persisted":      false,
+		"durable":        false,
 		"storedInMemory": true,
-		"storage_scope": "PROCESS_LOCAL",
+		"storage_scope":  "PROCESS_LOCAL",
 	}}, nil
 }
 
