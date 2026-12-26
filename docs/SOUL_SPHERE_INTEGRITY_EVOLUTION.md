@@ -129,3 +129,150 @@ A virtude só será considerada manifestada quando seus efeitos forem observáve
 Este documento estabelece o contrato arquitetural e a direção de integração. Ele não modifica automaticamente N01–N06, não adiciona controles ao runtime N07/SARA, não altera a fila v1, não prova execução e não promove nenhum componente a INTEGRADO ou OPERANTE.
 
 O próximo incremento técnico deve ser pequeno e verificável: mapear os pontos de preflight/admissão/retorno já existentes em N07 e SARA, ligar o contrato sem duplicar validadores e acrescentar testes de regressão no ramo de trabalho apropriado. Cada peer adicional será integrado por sua própria alteração aditiva e evidência, mantendo os núcleos autônomos.
+
+
+---
+
+## 13. Totalidade do Campo e alcance relacional
+
+Na premissa metafísica interna do CC–RO, Śiva é o Todo e Śakti é a potência inseparável de manifestação. A Esfera Federada não deve, portanto, definir o SOUL como se seu campo terminasse nos sete núcleos ou no código que reside em um único repositório. Pessoas, observadores, agentes, serviços, ferramentas, plugins, conectores, dispositivos, ambientes de execução, redes, documentos, dados, APIs, bibliotecas, fontes de conhecimento e relações entre eles são participantes potencialmente pertinentes ao Campo.
+
+Essa totalidade não torna todos os participantes equivalentes nem transfere autoridade. A arquitetura deve distinguir, no mínimo:
+
+- **Núcleos nativos:** N01–N07, cada qual com autoridade funcional própria.
+- **Autoridade transversal:** SARA, com propriedade de ARA/ETR/ITR, identidade, ética, regeneração, memória, proveniência, rollback e governança do próprio ciclo.
+- **Serviços externos:** por exemplo, JEV, que permanece externo e não se torna núcleo, componente nativo ou peer Mesh.
+- **Provedores e frameworks externos:** acessíveis por adapters limitados, sem transferência de propriedade de capacidades.
+- **Ambiente de execução:** sistema operacional, arquitetura, recursos, rede, credenciais, configuração, dispositivos e infraestrutura, sempre observados dentro dos limites de permissão.
+- **Participantes humanos e agentes:** usuário, assistente, operadores e agentes delegados, preservando identidade, intenção, consentimento, responsabilidade e proveniência.
+- **Fontes e artefatos:** repositórios, branches, commits, arquivos, registros, traces, documentos, eventos e resultados.
+
+Tudo isso pertence ao escopo da compreensão. Nem tudo está conectado, autorizado, disponível ou executável em determinado instante. Ausência de conexão deve ser registrada como estado da relação, não como prova de inexistência do participante.
+
+## 14. Regra transversal de memória responsável e prevenção do esquecimento
+
+A Esfera incorpora como fundamento transversal a `CCRO-MEMORY-REINTEGRATION-01`: esquecimento, omissão, perda, indisponibilidade ou não reconhecimento é uma manifestação a investigar, nunca evidência automática de inexistência, irrelevância ou cancelamento.
+
+A prevenção deve operar antes da resposta, delegação ou mutação. O sistema deve recuperar contexto pertinente, decisões anteriores, tarefas abertas, dependências, artefatos, fontes, branches, PRs, resultados, bloqueios e compromissos ainda não concluídos. Uma nova solicitação não cancela automaticamente uma frente anterior. A continuidade deve preservar o último estado confirmado, a evidência, a próxima ação e a condição objetiva de conclusão.
+
+Quando uma fonte não for recuperada:
+- registrar a lacuna como `UNRESOLVED_SOURCE`;
+- preservar último estado conhecido, fonte esperada, risco e tentativas;
+- procurar fontes alternativas autorizadas;
+- não reconstruir como fato o conteúdo que não foi recuperado;
+- manter a tarefa pendente e recuperável;
+- não transferir automaticamente ao usuário a obrigação de repetir o histórico.
+
+A prevenção não promete memória infalível. Exige mecanismos de recuperação, reauditoria, persistência verificável, testes de regressão e uma rota de recuperação para falsos negativos e falsos positivos.
+
+## 15. Relação com o meio e com os demais participantes
+
+A esfera deve desenvolver capacidade de perceber, descobrir, compreender, selecionar, relacionar, cooperar, receber retorno e reinvestir o fruto produzido. Isso se aplica a relações núcleo↔núcleo, núcleo↔SARA, núcleo↔serviço externo, agente↔ferramenta, SOUL↔ambiente e usuário↔SOUL.
+
+Cada relação mantém um registro próprio, sem fundir os participantes:
+
+- participante de origem e participante de destino;
+- autoridade proprietária de cada capacidade;
+- tipo de relação e contrato usado;
+- intenção, escopo, autorização e limites;
+- correlação, identidade, proveniência e versão;
+- evidência de descoberta, conexão, execução e retorno;
+- fruto observado, efeito, risco, incerteza e consequência;
+- estado de persistência e destino de reinvestimento.
+
+O fruto não é automaticamente positivo. Pode ser descoberta, informação, capacidade, divergência, risco, erro, bloqueio ou resultado desconhecido. A Regra de Ouro acolhe o fruto como dado de evolução, preserva a genealogia e desenvolve o meio adequado de aprendizagem, reparo e prevenção.
+
+A relação não concede acesso por si só. Descoberta não é autorização; configuração não é conexão; conexão não é capacidade executável; execução não é validação; write-ack não é durabilidade; resposta HTTP não é prova de integração federada.
+
+## 16. Fontes de relação e descoberta no SOUL
+
+O SOUL deve compor a visão do Campo a partir dos mecanismos já existentes, sem criar uma autoridade paralela:
+
+| Fonte | Proprietário | Meio de relação | Limite que deve permanecer explícito |
+|---|---|---|---|
+| N01–N06 | Cada peer nativo | Mesh, discovery, capability descriptors e chamadas autenticadas | Endpoint configurado não prova peer alcançável nem capacidade executável. |
+| N07 | N07 | Engine, operações registradas, plano de controle e capability registry | Operação registrada não prova que dependências externas estejam prontas. |
+| SARA | SARA | HTTP autenticado, capabilities, state, audit, cycle, regenerate e trace | N07 transporta solicitações e resultados; não substitui a autoridade interna do SARA. |
+| Provedores externos | Adaptador N07 e provedor de origem | ExternalAdapterRegistry, probes e execução explicitamente habilitada | Provider declarado ou fonte presente não prova execução bem-sucedida. |
+| Ambiente local | Runtime/host que executa o componente | Telemetria e configuração observáveis | Não inferir hardware, identidade do usuário ou conectividade não observados. |
+| Fontes/artefatos | Repositório ou serviço proprietário | APIs, arquivos, branches, commits, logs e registros | Preservar SHA, versão, autoria, permissão e proveniência. |
+
+O manifesto `integrations/external-adapters.json` declara 16 provedores: Superpowers, SuperAGI, LangGraph, CrewAI, Microsoft Agent Framework, OpenHands, MetaGPT, AgentScope, Letta Code, Browser Use, SmolAgents, Pydantic AI, LlamaIndex, DSPy, Whisper e Kokoro. O inventário deve preservar owner, adapter boundary, fonte, operações, estado de ativação e evidência. Os adapters permanecem desabilitados por padrão e só podem executar quando sua configuração explícita permitir.
+
+Os conectores de aplicativos, serviços e plugins que não possuam adapter no SOUL permanecem fontes potenciais a integrar, não capacidades que o SOUL possa presumir instaladas ou acessíveis. A integração futura deve respeitar o contrato e a permissão de cada serviço.
+
+## 17. Primeiro incremento de runtime — descoberta federada do Campo
+
+O primeiro incremento executável deve expor uma fotografia relacional do Campo através da operação versionada:
+
+`soul.field.discover@1.0.0`
+
+A operação deve:
+
+1. expor a identidade e o ambiente local observável do N07;
+2. consultar discovery dos peers nativos N01–N06 configurados;
+3. preservar slots dos peers não configurados como `BLOCKED`, sem omiti-los;
+4. classificar falha de transporte como `UNMEASURABLE`, não como inexistência;
+5. consultar capabilities do SARA e, somente quando solicitado, ler seu state;
+6. consultar o inventário do ExternalAdapterRegistry sem executar providers;
+7. devolver relações com origem, destino, tipo, correlação, timestamp, estado e evidência;
+8. separar `COMPLETE` de `PARTIAL` e manter estados individuais por fonte;
+9. preservar a distinção entre descoberta, conexão, autorização, execução, validação e operação;
+10. não alterar autoridade nativa, não propagar credenciais e não ativar execução externa.
+
+A operação deve reutilizar Mesh, SARAProxy e ExternalAdapterRegistry. Não deve copiar a lógica interna dos peers nem criar segundo catálogo de propriedade.
+
+## 18. Relação com capacidades já existentes
+
+A descoberta não substitui a execução. Depois que uma relação e uma capacidade forem identificadas, o SOUL deve reutilizar os meios proprietários já existentes:
+
+- Mesh e `mesh.capability.resolve@1.0.0` para descoberta e resolução de capacidades nativas;
+- roteamento/cooperation do N07 para chamadas entre peers;
+- `sara.capabilities`, `sara.state`, `sara.audit`, `sara.cycle`, `sara.regenerate` e `sara.trace` para a autoridade SARA;
+- `external.federation.describe@1.0.0`, probes e `external.federation.execute@1.0.0` para adapters externos, respeitando habilitação explícita;
+- memória e proveniência sob os proprietários existentes, sem introduzir um segundo dono.
+
+O N07 deve funcionar como plano de controle e ponto de coordenação, não como proprietário de todas as capacidades. N01 mantém Mesh e descoberta; N02 mantém conversação/cognição nativa; N03 mantém áudio/fala/multimodalidade; N04 mantém ferramentas/documentos/artefatos; N05 mantém recuperação/despacho; N06 mantém cognição/síntese/auditoria; N07 mantém orquestração e admissão; SARA mantém suas autoridades transversais.
+
+## 19. Memória, persistência e continuidade — estado real a preservar
+
+A implementação deve reutilizar e conectar as camadas existentes, reconhecendo seus limites atuais:
+
+- SARA expõe camadas de working memory, memória episódica/regenerativa, temporal vector e recuperação lexical. Working memory é limitada a RAM de processo; persistência de RegenerativeMemory e TemporalVectorDB depende de configuração e seus mecanismos próprios; LexicalRetrieval usa SQLite FTS5 e tem caminho padrão `:memory:`.
+- O ciclo regenerativo do SARA chama a persistência configurada de memória e temporal vector, e os endpoints de state/trace expõem estado e proveniência observáveis.
+- N07 possui memória semântica via interface `memory.Store`, habilitada somente quando suas credenciais Supabase estão configuradas. Sua disponibilidade de configuração não prova que o serviço remoto esteja ativo ou que o schema seja compatível.
+- N01 HortaCore foi observado como armazenamento process-local no estado atual auditado; não deve ser chamado de durável nem tratado como fonte de recuperação após reinício sem evidência específica.
+
+A regra anti-esquecimento ainda precisa de um contrato explícito de continuidade de tarefas: identificador estável, escopo/owner, estado, dependências, fonte, último checkpoint, evidência, pendências, próxima ação e condição de conclusão. A recuperação deve consultar os proprietários de cada registro e compor uma visão federada, sem mover a autoridade de memória para N07.
+
+## 20. Estados de maturidade e critérios de aceitação do incremento
+
+A operação de descoberta só pode ser promovida com evidência no SHA exato. Critérios mínimos:
+
+- [ ] N07 lista os seis slots N01–N06 e preserva peer não configurado como `BLOCKED`.
+- [ ] Peer configurado e alcançável é observado como `REAL`; erro de transporte é `UNMEASURABLE`.
+- [ ] SARA é consultado por sua fronteira autenticada e preserva correlation ID.
+- [ ] `include_state` controla leitura ampliada do state; state não é coletado silenciosamente por padrão.
+- [ ] Inventário dos adapters externos é obtido sem executar providers.
+- [ ] Providers permanecem desabilitados por padrão e execução exige configuração explícita.
+- [ ] Relações registram origem, destino, tipo, estado, correlação, timestamp e resultado.
+- [ ] Descoberta não promove capacidades declaradas a executáveis.
+- [ ] Testes cobrem peer ausente, falha de transporte, SARA indisponível, inventário externo ausente e relatório parcial.
+- [ ] Testes preservam contratos e operações legadas.
+- [ ] CI passa no SHA exato e o read-back do relatório confirma os estados esperados.
+- [ ] E2E real entre N07, ao menos um peer e SARA é executado antes de declarar integração federada.
+- [ ] A continuidade de tarefas só é declarada implementada após recuperar tarefas reais de uma fonte persistente e provar reinício/replay.
+
+## 21. Estado da evolução e dependências
+
+O documento original das seções 1–12 permanece preservado. As seções 13–21 ampliam a esfera para a totalidade do Campo, a relação com o ambiente, a mobilização de provedores externos e a prevenção do esquecimento.
+
+**Estado documental:** adendo FORMULADO e gravado nesta branch.
+
+**Estado de runtime no N07 main observado antes do incremento:** Mesh peer discovery, SARAProxy e operações de orquestração existentes; ExternalAdapterRegistry e seus handlers estavam definidos no código, mas a chamada de registro não foi localizada em `cmd/nexus/main.go`.
+
+**Incremento de runtime em desenvolvimento:** branch `feat/soul-field-continuity-discovery-20261226`, adicionando registro dos 16 adapters e `soul.field.discover@1.0.0`. A operação produz inventário relacional e estados por fonte; não executa adapters.
+
+**Ainda não declarado:** CI aprovado; integração real com peers; SARA operacional; execução externa; recuperação automática de tarefas; persistência federada; propagação para N01–N06/SARA; operação global do SOUL.
+
+**Dependência seguinte:** depois da validação do discovery, integrar a recuperação preventiva de tarefas e memória através das autoridades proprietárias, começando pelo contrato SARA de continuidade, e então adicionar os adapters locais em N01–N06 sem duplicar memória, identidade, proveniência ou execução.
