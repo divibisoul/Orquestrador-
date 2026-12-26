@@ -171,20 +171,46 @@ func RegisterExternalAdapterOperations(e *Engine, r ExternalAdapterRegistry) err
 	}
 	if err := e.Register(ExternalFederationDescribeOperation, func(ctx context.Context, m protocol.Message) (protocol.Result, error) {
 		providers := make([]map[string]any, 0, len(r.byID))
+		registeredHere := 0
+		rootDirectory := repositoryRoot()
 		for _, p := range r.byID {
-			_, err := os.Stat(filepath.Clean(p.Root))
-			providers = append(providers, map[string]any{"id": p.ID, "owner": p.Owner, "kind": p.Kind, "root": p.Root, "operations": p.Operations, "sourcePresent": err == nil, "executionEnabled": externalEnabled(p.ID)})
+			root := p.Root
+			if !filepath.IsAbs(root) {
+				root = filepath.Join(rootDirectory, root)
+			}
+			_, err := os.Stat(filepath.Clean(root))
+			ownedHere := p.Owner == protocol.N07
+			if ownedHere {
+				registeredHere++
+			}
+			providers = append(providers, map[string]any{
+				"id": p.ID, "owner": p.Owner, "ownedHere": ownedHere,
+				"kind": p.Kind, "root": p.Root, "operations": p.Operations,
+				"sourcePresent": err == nil,
+				"executionEnabled": ownedHere && externalEnabled(p.ID),
+			})
 		}
-		raw, _ := json.Marshal(map[string]any{"state": "PASS", "control_plane": "N07", "provider_count": len(providers), "manifest": r.manifestPath, "providers": providers})
+		raw, _ := json.Marshal(map[string]any{
+			"state": "PASS", "control_plane": protocol.N07,
+			"provider_count": len(providers), "registered_provider_count": registeredHere,
+			"manifest": r.manifestPath, "providers": providers,
+		})
 		return protocol.Result{TraceID: m.TraceID, CorrelationID: m.CorrelationID, Source: "N07.external-federation", Target: m.Source, Status: "ok", Metadata: map[string]string{"federation_json": string(raw)}}, nil
 	}); err != nil {
 		return err
 	}
 	if err := e.Register(ExternalFederationExecuteOperation, func(ctx context.Context, m protocol.Message) (protocol.Result, error) {
-		provider := strings.TrimSpace(m.Metadata["provider"])
+		provider := strings.ToLower(strings.TrimSpace(m.Metadata["provider"]))
 		op := strings.TrimSpace(m.Metadata["external_operation"])
 		if provider == "" || op == "" {
 			return externalAdapterFailure(m, "EXTERNAL_PROVIDER_AND_OPERATION_REQUIRED")
+		}
+		spec, ok := r.byID[provider]
+		if !ok {
+			return externalAdapterFailure(m, "EXTERNAL_PROVIDER_UNKNOWN:"+provider)
+		}
+		if spec.Owner != protocol.N07 {
+			return externalAdapterFailure(m, "EXTERNAL_PROVIDER_OWNER_MISMATCH:"+spec.Owner)
 		}
 		if !externalEnabled(provider) {
 			return externalAdapterFailure(m, "EXTERNAL_ADAPTER_DISABLED")
@@ -197,7 +223,10 @@ func RegisterExternalAdapterOperations(e *Engine, r ExternalAdapterRegistry) err
 	}); err != nil {
 		return err
 	}
-	for id := range r.byID {
+	for id, spec := range r.byID {
+		if spec.Owner != protocol.N07 {
+			continue
+		}
 		provider := id
 		if err := e.Register("external."+provider+".probe@1.0.0", func(ctx context.Context, m protocol.Message) (protocol.Result, error) {
 			result, err := r.run(ctx, provider, "probe", "probe", m.Metadata)
