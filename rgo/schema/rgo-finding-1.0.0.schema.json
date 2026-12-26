@@ -1,0 +1,309 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/divibisoul/Orquestrador-/blob/main/rgo/schema/rgo-finding-1.0.0.schema.json",
+  "title": "SOUL RGO Finding Envelope",
+  "description": "Wire contract for N07 rgo.Envelope. The Go implementation in rgo/contract.go is the semantic authority; this schema describes its version 1.0.0 JSON shape.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "finding_id",
+    "object_id",
+    "timestamp",
+    "correlation_id",
+    "trace_id",
+    "source",
+    "epistemic",
+    "actionability",
+    "failure",
+    "correction_boundary",
+    "dual",
+    "capability",
+    "evidence",
+    "provenance"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "finding_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "correlation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "trace_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "system",
+        "module",
+        "version"
+      ],
+      "properties": {
+        "system": {
+          "type": "string",
+          "minLength": 1
+        },
+        "module": {
+          "type": "string",
+          "minLength": 1
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "epistemic": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "verification_state"
+      ],
+      "properties": {
+        "mode": {
+          "enum": [
+            "EXECUTION",
+            "INSPECTION",
+            "INFERENCE",
+            "EXTERNAL"
+          ]
+        },
+        "verification_state": {
+          "enum": [
+            "VERIFIED",
+            "UNVERIFIED",
+            "INCONCLUSIVE"
+          ]
+        }
+      }
+    },
+    "actionability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "ACTIONABLE",
+            "NON_ACTIONABLE",
+            "INFORMATIONAL",
+            "DUPLICATE",
+            "INCONCLUSIVE",
+            "UNDEFINED"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "title",
+        "description",
+        "nature"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nature": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cause": {
+          "type": "string"
+        },
+        "impact": {
+          "type": "string"
+        }
+      }
+    },
+    "correction_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "problem_to_resolve",
+        "required_property"
+      ],
+      "properties": {
+        "problem_to_resolve": {
+          "type": "string"
+        },
+        "required_property": {
+          "type": "string"
+        }
+      }
+    },
+    "dual": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "DERIVED_FROM_CONTRACT",
+            "UNRESOLVED",
+            "NOT_APPLICABLE"
+          ]
+        },
+        "property": {
+          "type": "string"
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "capability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "DERIVED",
+            "IMPLEMENTED",
+            "TESTED",
+            "VALIDATED",
+            "PROMOTABLE",
+            "PROMOTED"
+          ]
+        }
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "ref"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "extensions": {
+      "type": "object"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "origin",
+        "input_hash"
+      ],
+      "properties": {
+        "origin": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parent_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "input_hash": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "dual": {
+            "properties": {
+              "status": {
+                "const": "DERIVED_FROM_CONTRACT"
+              }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "correction_boundary": {
+            "properties": {
+              "problem_to_resolve": {
+                "minLength": 1
+              },
+              "required_property": {
+                "minLength": 1
+              }
+            }
+          },
+          "dual": {
+            "required": [
+              "property",
+              "evidence_refs"
+            ],
+            "properties": {
+              "property": {
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
