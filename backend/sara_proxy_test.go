@@ -284,3 +284,17 @@ func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 		t.Fatalf("recovery was returned without complete pagination: %#v", result)
 	}
 }
+
+
+func TestSARAProxyContinuityRecoverAllRejectsMissingPaginationEvidence(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-1"}],"recovered_count":1,"offset":0,"limit":100,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+	}))
+	defer server.Close()
+
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "sara-token"})
+	if _, err := proxy.ContinuityRecoverAll(context.Background(), "user-scope", "SOUL.N07", false, "", "corr-incomplete-recovery"); err == nil {
+		t.Fatal("recovery must not treat a page without total_count/truncated as complete")
+	}
+}
