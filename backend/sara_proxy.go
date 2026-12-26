@@ -344,6 +344,89 @@ func trustedContinuityScope() (string, string, error) {
 	return user, agent, nil
 }
 
+func preserveContinuityRequestValue(target map[string]any, key string, value any) {
+	if value == nil {
+		return
+	}
+	historyKey := key + "_history"
+	history, _ := target[historyKey].([]any)
+	history = append(history, map[string]any{
+		"value":               value,
+		"source":              "REQUEST_PAYLOAD",
+		"verification_state":  "UNVERIFIED",
+	})
+	target[historyKey] = history
+}
+
+func setTrustedContinuityValue(target map[string]any, key string, value any, provenance string) {
+	if previous, exists := target[key]; exists {
+		preserveContinuityRequestValue(target, key, previous)
+	}
+	target[key] = value
+	target[key+"_provenance"] = provenance
+}
+
+func markContinuityRequestValueUnverified(target map[string]any, key string) {
+	if _, exists := target[key]; exists {
+		target[key+"_provenance"] = "REQUEST_PAYLOAD_UNVERIFIED"
+	}
+}
+
+// EnrichContinuityRecord preserves caller payloads as unverified history while
+// applying deployment-owned scope and execution-derived provenance.
+func EnrichContinuityRecord(
+	record map[string]any,
+	scopeUser, scopeAgent, operation, traceID, correlationID, relationID string,
+	fieldSnapshot, recovery map[string]any,
+) error {
+	if record == nil {
+		return errors.New("continuity record is required")
+	}
+	if strings.TrimSpace(scopeUser) == "" || strings.TrimSpace(scopeAgent) == "" {
+		return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: trusted deployment scope is required")
+	}
+
+	setTrustedContinuityValue(record, "scope_user", scopeUser, "TRUSTED_DEPLOYMENT_CONFIGURATION")
+	setTrustedContinuityValue(record, "scope_agent", scopeAgent, "TRUSTED_DEPLOYMENT_CONFIGURATION")
+	setTrustedContinuityValue(record, "source", "N07:"+operation, "N07_EXECUTION")
+	setTrustedContinuityValue(record, "source_ref", traceID, "N07_TRACE")
+	setTrustedContinuityValue(record, "correlation_id", correlationID, "N07_CORRELATION")
+
+	if strings.TrimSpace(relationID) != "" {
+		setTrustedContinuityValue(record, "relation_id", strings.TrimSpace(relationID), "REQUEST_RELATION_METADATA")
+	} else {
+		markContinuityRequestValueUnverified(record, "relation_id")
+	}
+
+	relationContext, ok := record["relation_context"].(map[string]any)
+	if !ok {
+		if existing, exists := record["relation_context"]; exists && existing != nil {
+			return errors.New("continuity record relation_context must be an object")
+		}
+		relationContext = make(map[string]any)
+	}
+	participants := []any{
+		map[string]any{"id": scopeUser, "role": "user", "provenance": "TRUSTED_DEPLOYMENT_CONFIGURATION"},
+		map[string]any{"id": scopeAgent, "role": "agent", "provenance": "TRUSTED_DEPLOYMENT_CONFIGURATION"},
+	}
+	setTrustedContinuityValue(relationContext, "participants", participants, "N07_EXECUTION_CONTEXT")
+	setTrustedContinuityValue(relationContext, "n07_operation", operation, "N07_EXECUTION")
+	setTrustedContinuityValue(relationContext, "correlation_id", correlationID, "N07_CORRELATION")
+
+	if fieldSnapshot != nil {
+		setTrustedContinuityValue(relationContext, "soul_field_snapshot", fieldSnapshot, "N07_PREFLIGHT_DISCOVERY")
+	} else {
+		markContinuityRequestValueUnverified(relationContext, "soul_field_snapshot")
+	}
+	if recovery != nil {
+		setTrustedContinuityValue(relationContext, "continuity_recovery", recovery, "N07_PREFLIGHT_RECOVERY")
+	} else {
+		markContinuityRequestValueUnverified(relationContext, "continuity_recovery")
+	}
+	record["relation_context"] = relationContext
+	return nil
+}
+
 func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
@@ -433,10 +516,14 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			if err != nil {
 				return protocol.Result{}, err
 			}
-			// The record payload is untrusted input; force the deployment-owned
-			// partition before crossing the N07 -> SARA service boundary.
-			record["scope_user"] = scopeUser
-			record["scope_agent"] = scopeAgent
+			// The record payload is untrusted input; preserve it as provenance
+			// history while applying deployment-owned scope and execution context.
+			if err := EnrichContinuityRecord(
+				record, scopeUser, scopeAgent, message.Operation, message.TraceID,
+				message.CorrelationID, message.Metadata["continuity_relation_id"], nil, nil,
+			); err != nil {
+				return protocol.Result{}, err
+			}
 			requireDurable := true
 			if rawDurable := strings.TrimSpace(message.Metadata["sara_require_durable"]); rawDurable != "" {
 				parsed, err := strconv.ParseBool(rawDurable)
