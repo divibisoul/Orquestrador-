@@ -477,3 +477,22 @@ Cada métrica precisa de identidade, origem, unidade, timestamp, freshness, mét
 
 **Regra da Escada Cumulativa:** as correções e descobertas aqui documentadas tornam-se uma nova camada de proveniência; não apagam snapshots, contratos, branches ou findings anteriores. A próxima auditoria deve começar deste estado, revalidar o que mudou e continuar a partir do primeiro portão ainda não satisfeito.
 
+
+
+---
+
+## 14. Relação com a arquitetura relacional anterior — continuidade, não substituição
+
+O desenho complementar já registrado no owner N01 permanece como camada anterior do trabalho:
+
+- Repositório: `divibisoul/aeternum-core-29`.
+- Branch: `ccro/relational-capability-integration-20261226`.
+- Artefato: `docs/SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE-2026-12-26.md`.
+- Blob SHA consultado: `588cda9c4e5c182955354b1119cf87b8a656cfb0`.
+- Estado declarado no próprio documento: DESIGN / PROPOSTA PARA REVISÃO — NÃO É IMPLEMENTAÇÃO EXECUTÁVEL.
+
+Esse desenho mantém a relação em três direções: ambiente, outros núcleos e autorrelação operacional. Também distingue recepção, aceitação, fila, processamento, execução e verificação, e contém critérios REL-001..REL-025.
+
+A presente auditoria não substitui nem copia o documento anterior. Acrescenta findings e correções observadas em N02, N03 e N07, e atualiza o estado probatório. O documento N01 continua sendo proposta arquitetural; as guardas estáticas nele registradas não equivalem a testes executados. O ledger atual confirma essa distinção e adiciona a correção concreta de contadores de processamento nos branches N02/N03.
+
+**Regra de continuidade:** cada documento anterior permanece consultável com sua identidade e proveniência. O relatório atual herda suas relações e acrescenta a nova camada de evidências, sem reescrever a origem.
