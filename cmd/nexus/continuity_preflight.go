@@ -16,8 +16,8 @@ import (
 
 // registerContinuityLifecycle discovers the current field and recovers scoped
 // open work before routing; an optional append-only checkpoint is persisted
-// after execution. Scope values must come from trusted caller or deployment
-// configuration, never inferred identity.
+// after execution. Until N07 has a verified per-user principal, continuity scope
+// is deployment-owned only. Client metadata must never select a tenant scope.
 func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend.SARAProxy) error {
 	if engine == nil {
 		return errors.New("orchestrator engine is required")
@@ -34,14 +34,11 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			return nil
 		}
 
-		scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"])
-		if scopeUser == "" {
-			scopeUser = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
-		}
-		scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"])
-		if scopeAgent == "" {
-			scopeAgent = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
-		}
+		// A shared N07 application bearer authenticates the application, not
+		// an individual end user. Until a verified principal adapter exists,
+		// only deployment configuration may select the continuity partition.
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
 		if scopeAgent == "" {
 			scopeAgent = "SOUL.N07"
 		}
@@ -52,7 +49,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 
 		if scopeUser == "" {
 			if continuityRequired {
-				return errors.New("CONTINUITY_SCOPE_REQUIRED: set trusted continuity_scope_user or SOUL_CONTINUITY_SCOPE_USER")
+				return errors.New("CONTINUITY_SCOPE_REQUIRED: set SOUL_CONTINUITY_SCOPE_USER in trusted deployment configuration")
 			}
 			message.Metadata["continuity_preflight_state"] = "UNSCOPED"
 		} else {
@@ -145,16 +142,18 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if err := json.Unmarshal([]byte(rawRecord), &record); err != nil {
 			return fmt.Errorf("CONTINUITY_RECORD_JSON_INVALID: %w", err)
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_user"])) == "" || record["scope_user"] == nil {
-			if scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"]); scopeUser != "" {
-				record["scope_user"] = scopeUser
-			}
+		// Postflight also enforces the deployment-owned scope. A caller may
+		// provide a record body, but may not write into another user's partition.
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		if scopeUser == "" {
+			return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required for checkpoint writes")
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_agent"])) == "" || record["scope_agent"] == nil {
-			if scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"]); scopeAgent != "" {
-				record["scope_agent"] = scopeAgent
-			}
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+		if scopeAgent == "" {
+			scopeAgent = "SOUL.N07"
 		}
+		record["scope_user"] = scopeUser
+		record["scope_agent"] = scopeAgent
 		if strings.TrimSpace(fmt.Sprint(record["relation_id"])) == "" || record["relation_id"] == nil {
 			if relationID := strings.TrimSpace(message.Metadata["continuity_relation_id"]); relationID != "" {
 				record["relation_id"] = relationID
