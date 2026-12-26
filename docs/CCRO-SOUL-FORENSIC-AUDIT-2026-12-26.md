@@ -223,7 +223,7 @@ Cada finding abaixo preserva o defeito, sua causa, a relação afetada, o dual f
 - **Hierarquia:** REUTILIZAR bridge e métricas existentes; MELHORAR sem alterar o contrato v1 ou criar outro Mesh.
 - **Correção N02:** branch `ccro-forensic-clareira-n02-20261226`, bridge atualizado, helper `isClareiraProcessingConfirmed`, teste de regressão e passo adicionado ao workflow manual. Commits: `b218a516cf0fc2daa64eb0355ea0e83367f75193`, `c847156ba4ab417e915bef29e16cf19192d168dd`, `29151ee3b11e7660bd83974725336a999d2d7fb2`.
 - **Correção N03:** branch `ccro-forensic-clareira-n03-20261226`, métricas `forwarded` e `processed` separados; `processed` exige confirmação explícita; `failed` incluído no retorno para cumprir a interface compartilhada; teste e passo no workflow manual. Commits: `48ba7f827a1660ae34d816567b5b2ab017fc55a4`, `fad9d54c70d630621dd261e059c7e4b3eade3366`, `a554da48b23a8d1782680de53a267d235c0423c0`.
-- **Prova:** arquivos relidos; assertions e steps presentes.
+- **Prova:** arquivos relidos; assertions e steps presentes. A regressão nova testa a função de classificação (accepted/queued versus processed), mas ainda não executa o bridge real nem verifica incremento de contadores contra um peer simulado; essa cobertura fica para o teste de integração/E2E.
 - **Fechamento:** CÓDIGO-FONTE ALTERADO; testes NÃO EXECUTADOS; E2E NÃO VALIDADO. O consumidor que drena a fila N01 continua não demonstrado no código N01 examinado.
 
 ### F-CLAREIRA-002 — Métricas diferentes sob o mesmo identificador de contrato
