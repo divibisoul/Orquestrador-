@@ -263,7 +263,6 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	}
 }
 
-
 func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *testing.T) {
 	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
