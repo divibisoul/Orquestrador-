@@ -222,7 +222,7 @@ func operationForTool(tool string) string {
 		return "jev.systemone@1.0.0"
 	case "supergpu.parallel":
 		return "supergpu.parallel@1.0.0"
-	case "sara.cycle", "sara.audit", "sara.regenerate", "sara.state", "sara.capabilities", "sara.trace", "sara.continuity.record", "sara.continuity.recover", "sara.continuity.status":
+	case "sara.cycle", "sara.audit", "sara.regenerate", "sara.state", "sara.capabilities", "sara.trace", "sara.continuity.record", "sara.continuity.recover", "sara.continuity.status", "soul.field.discover":
 		return strings.ToLower(strings.TrimSpace(tool)) + "@1.0.0"
 	default:
 		return tool
@@ -376,6 +376,28 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		}
 		return []float64{0}, metadata, nil
 	case "sara.continuity.status":
+		return []float64{0}, metadata, nil
+	case "soul.field.discover":
+		if includeState, exists := input["include_state"]; exists {
+			parsed, ok := includeState.(bool)
+			if !ok {
+				return nil, nil, errors.New("include_state must be boolean")
+			}
+			metadata["include_state"] = strconv.FormatBool(parsed)
+		}
+		if scopeUser, ok := input["continuity_scope_user"].(string); ok {
+			metadata["continuity_scope_user"] = strings.TrimSpace(scopeUser)
+		}
+		if scopeAgent, ok := input["continuity_scope_agent"].(string); ok {
+			metadata["continuity_scope_agent"] = strings.TrimSpace(scopeAgent)
+		}
+		if required, exists := input["continuity_preflight_required"]; exists {
+			parsed, ok := required.(bool)
+			if !ok {
+				return nil, nil, errors.New("continuity_preflight_required must be boolean")
+			}
+			metadata["continuity_preflight_required"] = strconv.FormatBool(parsed)
+		}
 		return []float64{0}, metadata, nil
 	default:
 		return nil, nil, fmt.Errorf("unsupported tool: %s", tool)
