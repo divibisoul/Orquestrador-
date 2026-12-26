@@ -177,6 +177,11 @@ func verifyN01HeaderHMAC(w canonicalWireEnvelope, r *http.Request, secret string
 	if w.Nonce != "" && w.Nonce != nonce {
 		return errors.New("Mesh nonce mismatch")
 	}
+	if w.Meta != nil {
+		if metaNonce, ok := w.Meta["nonce"].(string); ok && strings.TrimSpace(metaNonce) != "" && strings.TrimSpace(metaNonce) != nonce {
+			return errors.New("Mesh metadata nonce mismatch")
+		}
+	}
 	unsigned, err := canonicalN01Bytes(w, nonce)
 	if err != nil {
 		return err
@@ -242,6 +247,20 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&wire); err != nil {
 		writeMeshJSON(w, http.StatusBadRequest, map[string]any{"error": err.Error()})
 		return
+	}
+	if wire.Nonce == "" {
+		headerNonce := strings.TrimSpace(r.Header.Get("x-soul-mesh-nonce"))
+		metaNonce := ""
+		if wire.Meta != nil {
+			if value, ok := wire.Meta["nonce"].(string); ok {
+				metaNonce = strings.TrimSpace(value)
+			}
+		}
+		if headerNonce != "" {
+			wire.Nonce = headerNonce
+		} else if metaNonce != "" {
+			wire.Nonce = metaNonce
+		}
 	}
 	if wire.Protocol == "" || wire.ContractVersion == "" || canonicalID(wire) == "" || wire.CorrelationID == "" || wire.Source == "" || wire.Target == "" || canonicalKind(wire) == "" || wire.Timestamp <= 0 {
 		writeMeshJSON(w, http.StatusBadRequest, map[string]any{"error": "invalid canonical Mesh identity"})
