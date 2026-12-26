@@ -18,6 +18,29 @@ type HortaStageSink interface {
 	CallWithCorrelation(context.Context, string, string, map[string]any, string) (map[string]any, error)
 }
 
+
+func recordHortaStageFailure(stage map[string]any, status string, sinkErr error) map[string]any {
+	out := map[string]any{
+		"status": status,
+		"stage":  stage,
+	}
+	if sinkErr != nil {
+		out["error"] = sinkErr.Error()
+	}
+	for _, key := range []string{
+		"cycle_id",
+		"finding_id",
+		"output_hash",
+		"eru_snapshot_hash",
+		"rgo_evidence_chain_hash",
+	} {
+		if value, ok := stage[key]; ok {
+			out[key] = value
+		}
+	}
+	return out
+}
+
 type hortaStageReceipt struct {
 	Durable        bool
 	StoredInMemory bool
@@ -68,10 +91,10 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 
 		finalStatus, _ := out["final_status"].(string)
 		trinityValidated := finalStatus == "VALIDATED"
-		stages, _ := out["stages"].([]any)
+		stages, stagesOK := out["stages"].([]any)
 		hortaResults := make([]any, 0, len(stages))
 		hortaReceipts := make([]any, 0, len(stages))
-		hortaOK := horta != nil && len(stages) > 0
+		hortaOK := horta != nil && stagesOK && len(stages) > 0
 		allDurable := hortaOK
 		allStoredInMemory := hortaOK
 
@@ -89,8 +112,9 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 				hortaOK = false
 				allDurable = false
 				allStoredInMemory = false
-				hortaResults = append(hortaResults, map[string]any{"status": "BLOCKED_HORTA_SINK"})
-				hortaReceipts = append(hortaReceipts, map[string]any{"stage": stage["stage"], "finding_id": stage["finding_id"], "cycle_id": stage["cycle_id"], "status": "BLOCKED_HORTA_SINK"})
+				failure := recordHortaStageFailure(stage, "BLOCKED_HORTA_SINK", nil)
+				hortaResults = append(hortaResults, failure)
+				hortaReceipts = append(hortaReceipts, failure)
 				continue
 			}
 			result, sinkErr := horta.CallWithCorrelation(ctx, "N01", "rgo.hortacore.store", stage, message.CorrelationID)
@@ -98,8 +122,9 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 				hortaOK = false
 				allDurable = false
 				allStoredInMemory = false
-				hortaResults = append(hortaResults, map[string]any{"status": "BLOCKED_HORTA", "error": sinkErr.Error()})
-				hortaReceipts = append(hortaReceipts, map[string]any{"stage": stage["stage"], "finding_id": stage["finding_id"], "cycle_id": stage["cycle_id"], "status": "BLOCKED_HORTA", "error": sinkErr.Error()})
+				failure := recordHortaStageFailure(stage, "BLOCKED_HORTA", sinkErr)
+				hortaResults = append(hortaResults, failure)
+				hortaReceipts = append(hortaReceipts, failure)
 				continue
 			}
 			receipt := inspectHortaStageReceipt(result)
@@ -148,7 +173,14 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 			out["integration_status"] = "VALIDATED_HORTA_DURABILITY_UNCONFIRMED"
 		}
 
-		rawOut, _ := json.Marshal(out)
+		rawOut, marshalErr := json.Marshal(out)
+		if marshalErr != nil {
+			return protocol.Result{
+				TraceID: message.TraceID, CorrelationID: message.CorrelationID,
+				Source: "N07.rgo.trinity", Target: message.Source,
+				Status: "error", Error: "RGO_TRINITY_RESULT_SERIALIZATION_FAILED: " + marshalErr.Error(),
+			}, marshalErr
+		}
 		status := "ok"
 		if !trinityValidated || !hortaOK || !allDurable {
 			status = "blocked"
