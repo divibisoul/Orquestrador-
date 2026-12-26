@@ -671,3 +671,21 @@ A arquitetura relacional e o hardening N01 existiam em branches distintos. Para 
 - **Gate seguinte:** comparar o envelope relacional com os schemas reais; executar crosswalk por capability leaf e owner; criar testes para 3×1, estados ACK, provenance, acolhimento sem execução, prevenção e retroauditoria.
 
 **Estado:** FUNDAMENTO CANÔNICO DOCUMENTAL INCORPORADO EM BRANCH; MANIFESTAÇÃO EXECUTÁVEL AINDA PENDENTE.
+
+
+### 17.6 Reauditoria de retorno da fusão canônica
+
+- A–J: dez títulos e os enunciados fundamentais foram localizados no arquivo relido.
+- Critérios: CCRO-CAN-001..025 localizados.
+- Participantes: N01–N07 e SARA explicitamente mapeados.
+- Distinção epistemológica: categorias metafísico/espiritual, interpretação, hipótese, projeto, implementação e medição preservadas.
+- Arquitetura relacional anterior: SHA/blob relido `588cda9c4e5c182955354b1119cf87b8a656cfb0`, idêntico ao blob da fonte da branch anterior; cópia sem alteração textual.
+- Documento canônico: blob `77e903b4e2016197e52520c7dcf42dd4b031730c`, 399 linhas.
+- Mapa de capacidades: blob `0350bdbd2442529669ae8c33687da3fd263442f4`.
+- MESH_STATUS: blob `33c488e759c338e326a1cc7e2380a216611f2572`.
+- Branch N01 consolidada comparada com main: 17 commits à frente, 0 atrás; comparação contra a branch de hardening: 4 commits à frente, 0 atrás. Inclui os 13 commits anteriores de hardening sem reescrever o histórico.
+- Branch de auditoria central comparada com main: 15 commits à frente, 0 atrás.
+- Main não alterada; nenhum merge ou PR realizado.
+- Nenhum teste de runtime, CI, E2E, build ou deploy foi executado nesta etapa.
+
+**Resultado:** fusão documental canônica e cumulativa verificada por read-back e comparação Git. A validação de implementação continua bloqueada até os gates técnicos das seções 9–10 e a aprovação dos owners.
