@@ -380,12 +380,15 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 		return nil, errors.New("SOUL_MESH_HMAC_SECRET is not configured")
 	}
 
+	// A retry is another transport attempt for the same logical Mesh hop.
+	// Keep message identity stable; the signed nonce remains fresh per attempt
+	// so receiver-side replay protection continues to work.
+	messageID := protocol.NewTraceID()
 	var lastErr error
 	for attempt := 1; attempt <= p.maxRetry; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		messageID := protocol.NewTraceID()
 		nonce := protocol.NewTraceID()
 		wirePayload := payload
 		if wirePayload == nil {
