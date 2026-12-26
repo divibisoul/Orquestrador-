@@ -157,6 +157,7 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 		"include_state":                     true,
 		"continuity_scope_user":             "user-scope",
 		"continuity_scope_agent":            "SOUL.N07",
+		"continuity_relation_id":            "relation-user-agent-field-1",
 		"continuity_preflight_required":     true,
 		"field_discovery_required":          true,
 		"continuity_record":                 map[string]any{"record_id": "field-task-1", "last_confirmed_state": map[string]any{"stage": "discovery"}},
@@ -165,7 +166,7 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if operationForTool("soul.field.discover") != "soul.field.discover@1.0.0" || fieldMetadata["include_state"] != "true" || fieldMetadata["continuity_scope_user"] != "user-scope" || fieldMetadata["continuity_preflight_required"] != "true" || fieldMetadata["field_discovery_required"] != "true" || !strings.Contains(fieldMetadata["continuity_record_json"], "field-task-1") || fieldMetadata["continuity_record_require_durable"] != "true" {
+	if operationForTool("soul.field.discover") != "soul.field.discover@1.0.0" || fieldMetadata["include_state"] != "true" || fieldMetadata["continuity_scope_user"] != "user-scope" || fieldMetadata["continuity_relation_id"] != "relation-user-agent-field-1" || fieldMetadata["continuity_preflight_required"] != "true" || fieldMetadata["field_discovery_required"] != "true" || !strings.Contains(fieldMetadata["continuity_record_json"], "field-task-1") || fieldMetadata["continuity_record_require_durable"] != "true" {
 		t.Fatalf("field discovery intent did not preserve scope and checkpoint: %#v", fieldMetadata)
 	}
 
