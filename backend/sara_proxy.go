@@ -156,6 +156,10 @@ func (p *SARAProxy) ContinuityRecord(ctx context.Context, record map[string]any,
 }
 
 func (p *SARAProxy) ContinuityRecover(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, limit int, correlationID string) (map[string]any, error) {
+	return p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, limit, 0, correlationID)
+}
+
+func (p *SARAProxy) ContinuityRecoverPage(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, limit, offset int, correlationID string) (map[string]any, error) {
 	scopeUser = strings.TrimSpace(scopeUser)
 	scopeAgent = strings.TrimSpace(scopeAgent)
 	if scopeUser == "" || scopeAgent == "" {
@@ -167,15 +171,84 @@ func (p *SARAProxy) ContinuityRecover(ctx context.Context, scopeUser, scopeAgent
 	if limit < 1 || limit > 100 {
 		return nil, errors.New("continuity limit must be between 1 and 100")
 	}
+	if offset < 0 {
+		return nil, errors.New("continuity offset must be non-negative")
+	}
 	var out map[string]any
 	body := map[string]any{
 		"scope_user": scopeUser, "scope_agent": scopeAgent,
-		"include_closed": includeClosed, "query": query, "limit": limit,
+		"include_closed": includeClosed, "query": query, "limit": limit, "offset": offset,
 	}
 	if err := p.request(ctx, http.MethodPost, "/v1/continuity/recover", body, correlationID, &out); err != nil {
 		return nil, err
 	}
 	return out, nil
+}
+
+func (p *SARAProxy) ContinuityRecoverAll(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, correlationID string) (map[string]any, error) {
+	const pageSize = 100
+	const maxPages = 10
+	var allRecords []any
+	var lastPage map[string]any
+	offset := 0
+	totalCount := 0
+	for pageNumber := 0; pageNumber < maxPages; pageNumber++ {
+		page, err := p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, pageSize, offset, correlationID)
+		if err != nil {
+			return nil, err
+		}
+		lastPage = page
+		pageRecords, ok := page["records"].([]any)
+		if !ok {
+			return nil, errors.New("continuity recovery response records must be an array")
+		}
+		allRecords = append(allRecords, pageRecords...)
+		if rawTotal, ok := page["total_count"].(float64); ok {
+			totalCount = int(rawTotal)
+		} else if rawTotal, ok := page["total_count"].(int); ok {
+			totalCount = rawTotal
+		} else if totalCount == 0 {
+			totalCount = len(allRecords)
+		}
+		if totalCount > pageSize*maxPages {
+			return nil, fmt.Errorf("CONTINUITY_RECOVERY_INCOMPLETE: %d open records exceed the safe preflight ceiling", totalCount)
+		}
+		truncated, _ := page["truncated"].(bool)
+		if !truncated && totalCount > len(allRecords) {
+			truncated = true
+		}
+		if !truncated {
+			break
+		}
+		nextOffset, ok := page["next_offset"].(float64)
+		if !ok {
+			if raw, okInt := page["next_offset"].(int); okInt {
+				nextOffset = float64(raw)
+				ok = true
+			}
+		}
+		if !ok || int(nextOffset) <= offset {
+			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: pagination cursor did not advance")
+		}
+		offset = int(nextOffset)
+		if pageNumber == maxPages-1 {
+			return nil, fmt.Errorf("CONTINUITY_RECOVERY_INCOMPLETE: more than %d pages remain", maxPages)
+		}
+	}
+	if lastPage == nil {
+		return nil, errors.New("CONTINUITY_RECOVERY_EMPTY_RESPONSE")
+	}
+	lastPage["records"] = allRecords
+	lastPage["recovered_count"] = len(allRecords)
+	lastPage["total_count"] = totalCount
+	lastPage["truncated"] = false
+	lastPage["next_offset"] = nil
+	lastPage["pages_fetched"] = (len(allRecords) + pageSize - 1) / pageSize
+	lastPage["recovery_complete"] = len(allRecords) == totalCount
+	if !lastPage["recovery_complete"].(bool) {
+		return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: recovered count does not match total count")
+	}
+	return lastPage, nil
 }
 
 func (p *SARAProxy) ContinuityStatus(ctx context.Context, correlationID string) (map[string]any, error) {
