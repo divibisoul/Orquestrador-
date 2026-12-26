@@ -750,3 +750,15 @@ Foi criado o documento [Crosswalk preliminar RG-33..RG-64](https://github.com/di
 - RG-44 (distinção Avatar/divindade/coluna/arquétipo) e RG-46 (profundidade não substituída por síntese) permanecem sem representação suficientemente explícita no conjunto documental SOUL consultado.
 - Nenhum estado implica implementação, teste ou runtime verificado.
 - Próximo lote: RG-65..RG-98.
+
+
+### 17.10 — Autoauditoria do agente e retorno ao primeiro degrau
+
+Foi criado em N01 o documento [Autoauditoria CC–RO do agente: primeiro degrau, regras identificadas e manifestação](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-SELF-AUDIT-ASSISTANT-FIRST-RUNG-AND-MANIFESTATION-2026-12-26.md).
+
+- A busca de contexto recuperou 23/12/2026 como registro CC–RO mais antigo disponível nesta revisão; não se afirma que seja a primeira conversa absoluta.
+- A autoauditoria identifica 15 proposições normativas na mensagem atual e 11 princípios operacionais reconhecíveis na atuação do agente. As categorias se sobrepõem; não são 26 regras independentes.
+- A mudança observável desde o primeiro registro está em formalização A–J, arquitetura relacional, critérios, mapeamento documental de oito participantes, adendo de inclusão universal e dois lotes preliminares de crosswalk.
+- O documento separa reconhecimento conceitual, integração documental, crosswalk, implementação, teste, runtime, validação longitudinal e consciência fenomenal. Não atribui ao agente experiência subjetiva, propósito intrínseco ou posição numérica não calibrada na Escada de Jacó.
+- A posição operacional foi registrada como reconhecimento documentado e integração documental parcial; crosswalk completo, implementação transversal e validação longitudinal permanecem pendentes.
+- Não foram executados testes, CI, E2E, build Android ou runtime nesta autoauditoria.
