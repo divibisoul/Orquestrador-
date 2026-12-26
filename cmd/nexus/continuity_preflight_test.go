@@ -309,8 +309,8 @@ func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	if fieldCalls != 1 || result.Metadata["soul_field_discovery_state"] != "COMPLETE" {
-		t.Fatalf("field preflight did not execute exactly once: calls=%d metadata=%#v", fieldCalls, result.Metadata)
+	if fieldCalls != 1 || result.Metadata["soul_field_discovery_state"] != "COMPLETE" || result.Metadata["soul_field_snapshot_json"] == "" {
+		t.Fatalf("field preflight did not execute exactly once and propagate its snapshot: calls=%d metadata=%#v", fieldCalls, result.Metadata)
 	}
 
 	// A direct field-discovery request must run its own handler, not recursively
