@@ -104,9 +104,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 
 		fieldCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		fieldMessage := protocol.NewMessage(
-			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation,
-			map[string]string{"continuity_preflight_skip": "true"},
+			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation, nil,
 		)
+		fieldMessage.Metadata["continuity_preflight_skip"] = "true"
 		fieldMessage.CorrelationID = message.CorrelationID
 		fieldResult, err := engine.Submit(fieldCtx, fieldMessage)
 		cancel()
