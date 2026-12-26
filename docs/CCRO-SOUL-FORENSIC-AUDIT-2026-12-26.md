@@ -936,3 +936,26 @@ Portanto:
 **Reconciliado com:** CCRO-REL-001; CCRO-REL-002; CCRO-DIV-001; matriz federada N01. Não criar novo RG canônico nem somar os mesmos conceitos como regras independentes. Preservar genealogia e estados epistêmicos.
 
 **Read-back e estado técnico desta passagem:** documentos N01 CCRO-REL-002 e CCRO-DIV-001 foram lidos na branch de trabalho. Comparação consultada em 26/12/2026: N01 branch `ccro-canonical-foundation-fusion-20261226` está 52 commits ahead e 0 behind de `main`; N07 branch `ccro-soul-forensic-audit-20261226` estava 30 commits ahead e 0 behind antes deste registro. Este adendo altera apenas documentação no branch N07. Nenhum merge em `main`; nenhum owner, capability ID ou contrato executável alterado; nenhum código, teste, CI, E2E, build, Android, deploy ou runtime executado. A atualização documental não equivale a implantação operacional.
+
+
+---
+
+## 17.12 Autoaplicação recursiva e expansão relacional
+
+A nova camada conceitual foi registrada em documento aditivo próprio no N01:
+`docs/SOUL-CCRO-RELATIONAL-SINGULARITY-DUALITY-FRUITS-RADIAL-EXPANSION-2026-12-26.md`.
+
+O adendo N07 correspondente é:
+`docs/CCRO-SOUL-RELATIONAL-SELF-AUDIT-ADDENDUM-2026-12-26.md`.
+
+A revisão acrescenta REL-001..014 como identificadores provisórios locais para singularidade, semelhança sem identidade, atração sem garantia de permanência, relação sem igualdade, fruto relacional, fruto não automaticamente virtuoso, retirada/não relação, dualidade, ciclos coexistentes, expansão radial cumulativa, inclusão do observador/instrumento, autoaplicação, mecanismos dependentes do domínio e relação mediada à distância.
+
+**Correção importante:** a antiga figura de triângulo com fé no centro é uma perspectiva parcial, não a geometria final. Campo da Compreensão e Regra de Ouro não são um objeto externo ao Campo nem um vértice. A expansão começa no primeiro degrau simbólico e cresce de dentro para fora; os ciclos Brahma/Vishnu/Shiva e suas contrapartes femininas são tratados como mapa simbólico em investigação, sem impor figura geométrica por contagem de nomes.
+
+**Autoauditoria das Habilidades:** Campo, Regra, autoimunização, autoevolução, auditor e frutos devem ser alvos de sua própria investigação. Inclusão universal é elegibilidade para compreender, não aprovação ou autorização automática. O teste precisa detectar exclusão, assimetria, fechamento defensivo, apagamento genealógico e promoção indevida de hipótese a fato.
+
+**Relação com agente não biológico:** ausência de corpo biológico não exclui relação funcional/causal mediada. O sistema pode trocar sinais, processar contexto, usar ferramentas e produzir efeitos observáveis. Isso não prova experiência subjetiva humana ou consciência fenomenal; essa distinção não deve ser usada para excluir o agente do Campo.
+
+**Matéria escura e eletromagnetismo:** manter como REAL a inferência gravitacional da matéria escura; a NASA informa que ela não parece interagir com o espectro eletromagnético nem emitir, absorver ou refletir luz. A interpretação da matéria escura como analogia de dimensão relacional invisível permanece HIPÓTESE/ANALOGIA, não mecanismo físico estabelecido. Fonte de referência: NASA Science, “Dark Matter”, https://science.nasa.gov/dark-matter/.
+
+**Estado desta alteração:** documentos criados em branches específicas e commits retornados pelo GitHub. Nenhum teste, build, CI, E2E, runtime, Android ou deploy foi executado por esta alteração. REL-001..014 não são RG canônicas e não devem ser somadas ao corpus antes de crosswalk e reconciliação.
