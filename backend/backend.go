@@ -231,10 +231,13 @@ func operationForTool(tool string) string {
 
 func mapIntent(tool string, input map[string]any) ([]float64, map[string]string, error) {
 	metadata := map[string]string{}
-	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent", "continuity_relation_id"} {
-		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
-			metadata[key] = strings.TrimSpace(value)
+	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent"} {
+		if _, exists := input[key]; exists {
+			return nil, nil, fmt.Errorf("%s is deployment-derived and cannot be supplied by a caller", key)
 		}
+	}
+	if value, ok := input["continuity_relation_id"].(string); ok && strings.TrimSpace(value) != "" {
+		metadata["continuity_relation_id"] = strings.TrimSpace(value)
 	}
 	if required, exists := input["continuity_preflight_required"]; exists {
 		parsed, ok := required.(bool)
@@ -389,13 +392,12 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		metadata["sara_require_durable"] = strconv.FormatBool(requireDurable)
 		return []float64{0}, metadata, nil
 	case "sara.continuity.recover":
-		scopeUser, okUser := input["scope_user"].(string)
-		scopeAgent, okAgent := input["scope_agent"].(string)
-		if !okUser || strings.TrimSpace(scopeUser) == "" || !okAgent || strings.TrimSpace(scopeAgent) == "" {
-			return nil, nil, errors.New("SARA continuity recovery requires scope_user and scope_agent")
+		if _, exists := input["scope_user"]; exists {
+			return nil, nil, errors.New("scope_user is deployment-derived and cannot be supplied by a caller")
 		}
-		metadata["sara_scope_user"] = strings.TrimSpace(scopeUser)
-		metadata["sara_scope_agent"] = strings.TrimSpace(scopeAgent)
+		if _, exists := input["scope_agent"]; exists {
+			return nil, nil, errors.New("scope_agent is deployment-derived and cannot be supplied by a caller")
+		}
 		if includeClosed, exists := input["include_closed"]; exists {
 			parsed, ok := includeClosed.(bool)
 			if !ok {
@@ -429,12 +431,6 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 				return nil, nil, errors.New("include_state must be boolean")
 			}
 			metadata["include_state"] = strconv.FormatBool(parsed)
-		}
-		if scopeUser, ok := input["continuity_scope_user"].(string); ok {
-			metadata["continuity_scope_user"] = strings.TrimSpace(scopeUser)
-		}
-		if scopeAgent, ok := input["continuity_scope_agent"].(string); ok {
-			metadata["continuity_scope_agent"] = strings.TrimSpace(scopeAgent)
 		}
 		if required, exists := input["continuity_preflight_required"]; exists {
 			parsed, ok := required.(bool)
