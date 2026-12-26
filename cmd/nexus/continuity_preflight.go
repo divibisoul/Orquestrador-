@@ -41,7 +41,23 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			message.Metadata = make(map[string]string)
 		}
 		internalSkip := continuityPreflightSkipped(ctx)
-		delete(message.Metadata, "continuity_preflight_skip")
+		// Remove all caller-asserted preflight outputs before deriving fresh
+		// evidence. Only this hook may repopulate these fields as verified.
+		for _, key := range []string{
+			"continuity_preflight_skip",
+			"continuity_scope_user",
+			"continuity_scope_agent",
+			"continuity_preflight_state",
+			"continuity_recovery_json",
+			"continuity_recovery_count",
+			"continuity_recovery_complete",
+			"continuity_recovery_provenance",
+			"soul_field_snapshot_json",
+			"soul_field_discovery_state",
+			"soul_field_snapshot_provenance",
+		} {
+			delete(message.Metadata, key)
+		}
 		if strings.HasPrefix(message.Operation, "sara.continuity.") || internalSkip {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
@@ -87,6 +103,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 				return fmt.Errorf("encode continuity recovery: %w", err)
 			}
 			message.Metadata["continuity_recovery_json"] = string(raw)
+			message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
 			message.Metadata["continuity_preflight_state"] = "RECOVERED"
 			if durability == "PROCESS_LOCAL_NOT_DURABLE" {
 				message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
@@ -139,6 +156,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		message.Metadata["soul_field_discovery_state"] = fieldState
 		if fieldReport != "" {
 			message.Metadata["soul_field_snapshot_json"] = fieldReport
+			message.Metadata["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
 		}
 		if fieldRequired && (fieldState != "COMPLETE" || fieldReport == "") {
 			return fmt.Errorf("SOUL_FIELD_DISCOVERY_REQUIRED: field snapshot state=%s", fieldState)
@@ -169,13 +187,15 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			scopeAgent = "SOUL.N07"
 		}
 		var fieldSnapshot map[string]any
-		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
+		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" &&
+			message.Metadata["soul_field_snapshot_provenance"] == "N07_PREFLIGHT_DISCOVERY" {
 			if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 				return fmt.Errorf("CONTINUITY_FIELD_SNAPSHOT_INVALID: %w", err)
 			}
 		}
 		var recovery map[string]any
-		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
+		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" &&
+			message.Metadata["continuity_recovery_provenance"] == "N07_PREFLIGHT_RECOVERY" {
 			if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 				return fmt.Errorf("CONTINUITY_RECOVERY_SNAPSHOT_INVALID: %w", err)
 			}
