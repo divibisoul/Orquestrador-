@@ -93,7 +93,6 @@ func TestRegisterTrinityOperationBlocksUnvalidatedResult(t *testing.T) {
 	}
 }
 
-
 type processLocalHortaSink struct{ calls int }
 
 func (f *processLocalHortaSink) CallWithCorrelation(_ context.Context, nucleus, capability string, payload map[string]any, _ string) (map[string]any, error) {
