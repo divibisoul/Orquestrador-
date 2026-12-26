@@ -35,6 +35,7 @@ type canonicalWireEnvelope struct {
 	Capability      string            `json:"capability"`
 	Payload         map[string]any    `json:"payload"`
 	Timestamp       int64             `json:"timestamp"`
+	Transport       any               `json:"transport"`
 	Nonce           string            `json:"nonce"`
 	HMAC            string            `json:"hmac"`
 	Meta            map[string]any    `json:"meta,omitempty"`
@@ -128,8 +129,8 @@ func cloneMap(in map[string]any) map[string]any {
 	return out
 }
 func canonicalN01Bytes(w canonicalWireEnvelope, nonce string) ([]byte, error) {
-	var transport any
-	if w.Meta != nil {
+	transport := w.Transport
+	if transport == nil && w.Meta != nil {
 		transport = w.Meta["transport"]
 	}
 	canonical := struct {
