@@ -154,11 +154,11 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 		t.Fatal("continuity tool did not resolve to its versioned operation")
 	}
 	_, fieldMetadata, err := mapIntent("soul.field.discover", map[string]any{
-		"include_state":                 true,
-		"continuity_scope_user":         "user-scope",
-		"continuity_scope_agent":        "SOUL.N07",
-		"continuity_preflight_required": true,
-		"continuity_record":             map[string]any{"record_id": "field-task-1", "last_confirmed_state": map[string]any{"stage": "discovery"}},
+		"include_state":                     true,
+		"continuity_scope_user":             "user-scope",
+		"continuity_scope_agent":            "SOUL.N07",
+		"continuity_preflight_required":     true,
+		"continuity_record":                 map[string]any{"record_id": "field-task-1", "last_confirmed_state": map[string]any{"stage": "discovery"}},
 		"continuity_record_require_durable": true,
 	})
 	if err != nil {
