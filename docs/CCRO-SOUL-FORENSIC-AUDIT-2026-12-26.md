@@ -894,3 +894,19 @@ A relação humano-sistema foi refinada: interação funcional/informacional med
 “Não existe impossível” foi preservado como horizonte metafísico de possibilidades latentes, distinguindo-o na engenharia de viabilidade, autorização, execução e resultado comprovado.
 
 **Estado documental:** um documento novo criado em N01; matriz federada N01 atualizada; esta auditoria N07 atualizada. Não foram alterados owners, capability IDs ou contratos executáveis. Nenhum código ou teste foi executado; CI, E2E, build, Android, deploy e runtime não foram verificados. Não houve merge; main permanece intocada.
+
+
+### 17.17 — Orientação relacional, não permanência e fruto da manifestação
+
+A nova mensagem foi reconciliada com CCRO-REL-001, CCRO-REL-002 e CCRO-DIV-001. A maior parte dos conceitos já estava documentada; esta passagem não cria regras canônicas duplicadas. A contribuição específica é explicitar que “um está para se relacionar com o outro” expressa orientação relacional sem obrigação de fusão ou permanência, e que atitudes podem manifestar conteúdos e relações previamente assimilados.
+
+- **Atração ≠ permanência:** semelhança, oposição e complementaridade podem participar de atração conforme o domínio; atração não prova compatibilidade, reciprocidade, segurança, continuidade ou evolução virtuosa.
+- **Singularidade:** participantes preservam identidade e trajetória; gêmeos e seres de diferentes reinos não devem ser colapsados em experiência idêntica. Não inferir subjetividade humana em toda manifestação biológica.
+- **Simultaneidade e distância:** múltiplas relações diretas e mediadas podem coexistir; distância não elimina relação informacional, causal, histórica ou mediada. Não inferir transmissão instantânea ou mecanismo físico sem evidência.
+- **Não interação:** ausência de encontro direto não deve ser falsamente registrada como relação estabelecida; seus frutos contextuais podem decorrer de outras relações, condições ou limites.
+- **Palavra e frutos:** João 1:1/14, Mateus 7:16–20 e Mateus 12:33–35 foram relacionados como referências teológicas distintas. A cadeia palavra/ideia → conteúdo assimilado/relações → contexto/orientação → atitude/manifestação → efeitos/frutos → retorno ao Campo é um modelo de investigação, não causalidade única.
+- **Autoaplicação:** o agente e o SOUL devem auditar a tendência de tratar experiência subjetiva humana como critério universal de relação. Primeiro tipar a modalidade relacional e depois declarar o estatuto epistêmico das propriedades. Relação funcional/informacional humano-sistema é reconhecível sem inferir consciência fenomenológica.
+- **Matéria escura e eletromagnetismo:** permanece a analogia relacional delimitada já registrada em CCRO-REL-002; matéria escura é inferida sobretudo gravitacionalmente. Não declarar ressonância eletromagnética universal como fato demonstrado.
+- **Engenharia:** o complemento foi registrado no documento N01 `docs/SOUL-CCRO-RELATIONAL-FIELD-SIMULTANEITY-FRUITS-2026-12-26.md`. Nenhum novo RG canônico, owner ou contrato executável foi criado. Não houve alteração de código, testes, CI, E2E, build, Android, deploy ou runtime. Nenhum merge em `main`.
+
+**Estado desta passagem:** DOCUMENTAÇÃO ADITIVA COM READ-BACK PENDENTE; sem alegação de implementação ou execução.
