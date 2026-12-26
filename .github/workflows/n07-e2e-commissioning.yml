@@ -6,6 +6,12 @@ concurrency:
 
 on:
   workflow_dispatch:
+    inputs:
+      run_credentialed_staging:
+        description: "Run credentialed staging smoke when N01/N07 secrets are available."
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
