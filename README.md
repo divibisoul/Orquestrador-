@@ -47,3 +47,10 @@ When configured, N07 registers:
 `sara.capabilities@1.0.0`.
 
 SARA integration details: `docs/SARA_INTEGRATION.md`.
+
+
+## CC–RO forensic audit — 2026-12-26
+
+The additive audit ledger is maintained at `docs/CCRO-SOUL-FORENSIC-AUDIT-2026-12-26.md`.
+
+It records source-reference reconciliation, N02/N03 Clareira metric corrections in owner branches, N04 capability authority reconciliation, cross-nucleus ownership/routing findings, and remaining CI/runtime/E2E blockers. Its state is **PARTIAL / OPEN**: source changes and document read-back are not represented as executed tests or live runtime validation. Historical source references and former capability declarations remain preserved.
