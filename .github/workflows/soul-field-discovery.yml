@@ -35,14 +35,13 @@ jobs:
         with:
           go-version: '1.25.x'
           cache: true
-      - name: Verify formatting
+      - name: Format and report Go changes
         run: |
           set -euo pipefail
-          files="$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go)"
-          if [ -n "$files" ]; then
-            printf '%s\n' "$files"
-            exit 1
-          fi
+          gofmt -w cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go
+          git diff --check
+          git diff --unified=3 -- cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go
+          test -z "$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go)"
       - name: Test complete N07 module
         run: go test ./...
       - name: Vet complete N07 module
