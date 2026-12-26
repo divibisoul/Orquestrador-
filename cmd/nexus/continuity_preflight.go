@@ -58,9 +58,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		} else {
 			message.Metadata["continuity_scope_user"] = scopeUser
 			message.Metadata["continuity_scope_agent"] = scopeAgent
-			preflightCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-			recovered, err := saraProxy.ContinuityRecover(
-				preflightCtx, scopeUser, scopeAgent, false, "", 20, message.CorrelationID,
+			preflightCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+			recovered, err := saraProxy.ContinuityRecoverAll(
+				preflightCtx, scopeUser, scopeAgent, false, "", message.CorrelationID,
 			)
 			cancel()
 			if err != nil {
@@ -80,6 +80,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 				message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
 			}
 			message.Metadata["continuity_recovery_count"] = fmt.Sprintf("%v", recovered["recovered_count"])
+			message.Metadata["continuity_recovery_complete"] = fmt.Sprintf("%v", recovered["recovery_complete"])
 		}
 
 		// A direct field-discovery request is already doing this work. For all
