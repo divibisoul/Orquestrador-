@@ -725,3 +725,17 @@ Fonte: `divibisoul/campo-da-compreensao-regra-de-ouro/data/rules.index.v1.json`,
 A–J e CCRO-CAN-001..025 já existem documentalmente no fundamento SOUL. A nova ampliação explicita quatro pontos ainda não formalizados com precisão suficiente: Campo como inclusão relacional da investigação; inclusão sem ingestão/aprovação/execução automática; tríade disponibilidade/compatibilidade/manifestação; Lei da Reinterpretação Cumulativa como protocolo de revisão.
 
 O crosswalk individual das 149 regras para documentos, capabilities, owners, contratos, testes e runtime **não está concluído**. Não se declara cobertura integral, aprovação de owners, implementação, teste ou execução. Main permanece intocada; nenhuma merge ou PR criada nesta etapa.
+
+
+### 17.8 — Primeiro lote do crosswalk individual de regras RG
+
+Foi criado em N01 o documento [Crosswalk preliminar RG-00..RG-30](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RG-CROSSWALK-BATCH-00-30-2026-12-26.md).
+
+- 31 IDs avaliados a partir dos resumos de uma linha disponíveis no índice-fonte.
+- Resultado: 15 COBERTA_DOCUMENTAL, 14 PARCIAL, 2 LACUNA.
+- RG-13 (reprodução não equivale a atribuição) e RG-19 (comparação contextualizada e reproduzível) não possuem representação suficientemente explícita no conjunto documental SOUL consultado.
+- Nenhuma classificação significa implementação, teste ou runtime verificado.
+- As formulações literais originais ainda precisam ser recuperadas; este lote não substitui fontes ausentes nem encerra o crosswalk dos 149 registros.
+- Próximo lote planejado: RG-33..RG-64.
+
+**Correção de autoauditoria:** a primeira contagem textual do documento foi recontada e corrigida antes do encerramento: 15 + 14 + 2 = 31. O ajuste foi aditivo e preservou o histórico do commit anterior.
