@@ -33,9 +33,9 @@ func inspectHortaStageReceipt(result map[string]any) hortaStageReceipt {
 	storedInMemory, _ := payload["storedInMemory"].(bool)
 	scope, _ := payload["storage_scope"].(string)
 	return hortaStageReceipt{
-		Durable: durable,
+		Durable:        durable,
 		StoredInMemory: storedInMemory || scope == "PROCESS_LOCAL",
-		StorageScope: scope,
+		StorageScope:   scope,
 	}
 }
 
@@ -111,12 +111,12 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 			}
 			hortaResults = append(hortaResults, result)
 			hortaReceipts = append(hortaReceipts, map[string]any{
-				"stage": stage["stage"],
-				"finding_id": stage["finding_id"],
-				"cycle_id": stage["cycle_id"],
-				"durable": receipt.Durable,
+				"stage":            stage["stage"],
+				"finding_id":       stage["finding_id"],
+				"cycle_id":         stage["cycle_id"],
+				"durable":          receipt.Durable,
 				"stored_in_memory": receipt.StoredInMemory,
-				"storage_scope": receipt.StorageScope,
+				"storage_scope":    receipt.StorageScope,
 			})
 		}
 
