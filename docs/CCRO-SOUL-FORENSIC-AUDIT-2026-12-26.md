@@ -1,0 +1,475 @@
+# Auditoria Forense Federada SOUL — aplicação recíproca CC–RO
+
+**Data de referência:** 2026-12-26  
+**Versão do registro:** 1.0 — primeira passagem técnica federada, com reauditoria documental das correções executadas nesta sessão  
+**Estado global:** `PARTIAL / OPEN / NON-OPERATIONAL-UNTIL-RUNTIME-VALIDATED`  
+**Branch:** `ccro-soul-forensic-audit-20261226`  
+**Natureza:** auditoria aditiva, não destrutiva, com evidências de fonte, findings, correções por branch e transições ainda bloqueadas por execução/validação.
+
+> **Princípio relacional reiterado:** a Regra de Ouro deve buscar a relação consigo própria, com um indivíduo, com o Campo e com tudo e todos os envolvidos. Cada aplicação deve examinar a identidade da regra, sua relação com cada participante, o contexto que os envolve e os efeitos no conjunto. A relação não é um apêndice: é parte constitutiva do objeto auditado. O fruto não é automaticamente bom nem promovido; ele é preservado, compreendido, verificado e só então pode retornar como nova condição de trabalho.
+
+---
+
+## 0. Contrato de integridade desta auditoria
+
+Esta auditoria não declara que todo o SOUL foi lido linha por linha, caractere por caractere. O inventário dos oito repositórios identificou **2.382 arquivos** na árvore de referência consultada. A inspeção desta passagem foi seletiva e rastreável: identidade dos repositórios e seus HEADs, árvores completas, manifests, contratos, arquivos de ownership, entrypoints, bridges, rotas, registries, testes relacionados, workflows, logs e documentos de governança. Os 2.382 arquivos não foram todos abertos individualmente nesta passagem.
+
+Isso não reduz o dever de completar a auditoria. Estabelece a fronteira verdadeira entre inventário estrutural, inspeção de fonte, alteração, teste e operação. A continuação deve consumir o mapa de arquivos e as dependências sem reinterpretar esta primeira passagem como fechamento global.
+
+### 0.1 Invariantes de preservação
+
+1. Nenhum núcleo é excluído, renomeado, absorvido ou substituído.
+2. Nenhum owner canônico é duplicado para facilitar uma integração.
+3. Nenhum contrato histórico é apagado para fazer o atual parecer coerente.
+4. Nenhum estado é promovido sem a evidência correspondente.
+5. Nenhum item ausente é preenchido por imaginação.
+6. Nenhuma capacidade é criada antes de pesquisar reutilização, melhoria e fusão.
+7. Nenhuma fila é descrita como execução.
+8. Nenhum ACK de transporte é descrito como processamento ou validação.
+9. Nenhuma proximidade, afinidade ou semelhança é tratada automaticamente como causalidade.
+10. Nenhuma correção local é confundida com correção global.
+
+### 0.2 Estados usados
+
+- **OBSERVADO:** conteúdo localizado em branch/commit e lido.
+- **DOCUMENTADO:** requisito, contrato ou desenho existe em fonte.
+- **CÓDIGO-FONTE:** implementação está presente, sem inferir que foi executada.
+- **EXECUTADO:** existe evento efetivo de execução com evidência bruta.
+- **VALIDADO:** critério de aceitação satisfeitos por evidência apropriada.
+- **OPERACIONAL:** comportamento observado no ambiente declarado e no escopo declarado.
+- **PROJETADO:** proposta ou desenho ainda sem execução demonstrada.
+- **BLOQUEADO:** dependência ou evidência necessária não disponível.
+- **NÃO MENSURÁVEL:** falta unidade, sensor, instrumento ou referência para medir legitimamente.
+- **NÃO AVALIADO:** a inspeção correspondente ainda não ocorreu.
+
+Documentação, código, teste existente, teste executado, CI verde, integração entre processos, persistência durável, execução Android e operação online são provas diferentes.
+
+---
+
+## 1. Auditoria da própria ferramenta auditora
+
+O assistente e os conectores usados nesta investigação são participantes do processo. A participação não comprova consciência subjetiva da ferramenta; a autoaplicação é operacional: entradas, seleção de fontes, decisões, limites, ações, erros, resultados, proveniência e efeitos observáveis.
+
+### 1.1 Findings do executor desta passagem
+
+| ID | Falha / risco encontrado no próprio trabalho | Causa operacional | Correção realizada nesta passagem | Evidência e limite |
+|---|---|---|---|---|
+| F-ASST-001 | Uma checagem estática de texto em script foi descrita anteriormente como avanço de critérios de contrato, sem execução do comando. | Confusão entre localizar/inspecionar código e executar teste. | Reclassificação explícita: inspeção estática não equivale a teste; o status foi rebaixado para DOCUMENTADO/OBSERVADO, não PASS. | Declaração corrigida nesta conversa; nenhuma execução retroativa foi fabricada. |
+| F-ASST-002 | O desenho relacional produzido antes foi descrito como incorporado ao SOUL, embora a alteração estivesse em branch e fosse documental. | Uso impreciso de “incorporado” para significar documentado em branch. | Estado corrigido: proposta documental em branch N01; não é integração runtime nem merge em main. | O documento de arquitetura N01 permanece em branch própria. |
+| F-ASST-003 | Foi levantada uma suspeita inicial de que N04 `artifact.analyze` não possuía executor antes de localizar o runtime e os testes. | Auditoria inicial de capacidade centrada no manifesto e na declaração, sem busca cruzada suficiente no owner. | O finding foi corrigido: o N04 atual contém `N04CompositionRuntime`, registro pelo `Nucleus04Runtime` e testes correspondentes. O desvio está no manifesto N07, não na ausência do executor. | Fontes N04 e teste lidos; os testes não foram executados nesta sessão. |
+| F-ASST-004 | A contagem inicial de refs externas obsoletas foi anunciada como seis. | Erro de contagem durante a reconciliação. | Contagem corrigida para **sete**: N01–N06 e SARA. | Oito HEADs foram consultados; N07 permanece `release-identity:self`. |
+| F-ASST-005 | Uma formulação preliminar poderia confundir confirmação HTTP com processamento final. | Semântica de ACK não havia sido conferida contra o handler N01. | A resposta real do N01 foi lida; as métricas de N02 e N03 foram corrigidas em branches para separar encaminhamento de processamento confirmado. | Código alterado e relido; testes foram adicionados, não executados. |
+| F-ASST-006 | A solicitação “usar todos os plugins” poderia gerar ativações irrelevantes. | Confundir simultaneidade de investigação com acionamento de ferramentas sem pertinência. | Foram usados GitHub, Empirical e a busca Cortex por relevância; plugins sem relação técnica com o alvo não foram acionados artificialmente. | Cortex retornou que está conectado, mas a memória Cortex não está ativada nesta conta; Empirical foi consultado com sucesso. |
+
+### 1.2 Relação recíproca da ferramenta com o trabalho
+
+| Relação | O que deve ser inspecionado | Evidência observada nesta passagem | Limite atual |
+|---|---|---|---|
+| Ferramenta ↔ própria identidade operacional | O que a ferramenta pode consultar, alterar, executar e provar. | GitHub permite ler e alterar arquivos/branches; nesta sessão não foi identificada ação para disparar workflows manuais. | Não há acesso direto ao runtime dos núcleos nem aos ambientes Android de produção. |
+| Ferramenta ↔ indivíduo/operador | Intenção, autorização, contexto, limites e prestação de contas. | A instrução de não exclusão e a preferência por correções cumulativas orientaram branches e arquivos aditivos. | A ação humana de aprovar/mesclar PRs permanece externa a esta sessão. |
+| Ferramenta ↔ Campo/contexto | Repositórios, memória, contracts, protocolos, ambiente e temporalidade. | O inventário de oito repositórios, as fontes CC–RO e o estado dos HEADs foram consultados. | As árvores foram inventariadas, não todos os arquivos lidos integralmente. |
+| Ferramenta ↔ sistema/totalidade | Efeitos em owners, consumidores, interfaces, outros núcleos e estados futuros. | As correções foram limitadas a owners N02/N03 e governança N07; impactos documentados. | A propagação completa requer CI, cross-process E2E e revisão dos owners. |
+
+### 1.3 Autoaplicação da Regra de Ouro
+
+A regra que exige evidência também se aplica à frase que a descreve. A correção de uma classificação errada é um fruto documental; ainda não é prova de que o mecanismo automático de autoauditoria esteja implementado no runtime. A ferramenta deve continuar registrando: o que recebeu, o que consultou, o que executou, o que observou, o que não conseguiu observar e qual é a próxima transição permitida.
+
+---
+
+## 2. Ordem de governança CC–RO recuperada e estado real do motor
+
+A ordem de execução desta auditoria não foi inventada para caber na narrativa. Ela foi recuperada do protocolo NOU-RGO documentado no repositório CC–RO.
+
+### 2.1 RGO-00..RGO-12 — estado desta passagem
+
+| Fase | Responsabilidade documentada | Aplicação nesta auditoria | Estado desta passagem |
+|---|---|---|---|
+| RGO-00 | Receber e identificar o alvo. | Identificados SOUL, N01–N07, SARA, owners, contratos, branches e alvos CC–RO relacionados. | OBSERVADO no escopo inventariado. |
+| RGO-01 | Auditoria inicial e definição de escopo/critério. | Escopo de oito repositórios, HEADs, manifestos, interfaces, flows, métricas, testes e workflows. | EXECUTADA como primeira passagem estrutural/documental. |
+| RGO-02 | Inventário de objetos, componentes e relações. | Árvores, núcleos, contratos, bridges, capabilities, referências, testes e workflows inventariados. | PARCIAL; inventário de árvore completo para os oito repos, leitura de fonte seletiva. |
+| RGO-03 | Classificar natureza, tipo e estatuto. | Separados owner, consumidor, fallback, declarado, executável em fonte, aceitação, enfileiramento, processamento, CI, runtime e hipótese. | EXECUTADA nos alvos inspecionados. |
+| RGO-04 | Diagnóstico e dual funcional fundamentado. | Para cada finding, identificada função ausente ou insuficiente e capacidade existente que deve ser reutilizada. | EXECUTADA em findings desta passagem; causas de alguns riscos de rota ainda exigem E2E. |
+| RGO-05 | Definir capacidade necessária e sua fronteira. | Criados guardas semânticos para confirmação explícita de processamento; reconciliado manifesto N07 sem perder histórico. | DOCUMENTADO/CÓDIGO-FONTE em branches; não equivale a validação. |
+| RGO-06 | Aplicar capacidade dentro do escopo autorizado. | Alterados N02, N03 e N07 em branches isoladas, sem alterar main. | EXECUTADA em alterações de branch. |
+| RGO-07 | Testar e validar. | Testes de regressão adicionados e vinculados aos workflows; read-back dos arquivos efetuado. | TESTE ADICIONADO; EXECUÇÃO/CI PENDENTES. |
+| RGO-08 | Persistir com proveniência e histórico. | Commits e hashes preservados; refs exatas atualizadas; documento aditivo preparado no N07. | EXECUTADA documentalmente. |
+| RGO-09 | Reauditar alvo e relações afetadas. | Read-back das seis alterações de Clareira, refs e manifesto de autoridade. | REAUDITORIA DOCUMENTAL EXECUTADA; runtime ainda pendente. |
+| RGO-10 | Autoaplicar ao executor, regra, validador e meios. | Findings F-ASST-001..006 registrados e correções de classificação explicitadas. | EXECUTADA como autoauditoria documental; não prova mecanismo automático global. |
+| RGO-11 | Encerrar somente quando as guardas forem satisfeitas. | Os findings com CI/E2E pendentes permanecem abertos. | NÃO ENCERRADA GLOBALMENTE. |
+| RGO-12 | Abrir o próximo alvo sem apagar a genealogia anterior. | Próximos alvos foram registrados ao fim deste dossiê; fila CC–RO preservada. | TRANSIÇÃO DOCUMENTADA; execução futura não alegada. |
+
+### 2.2 Limite importante do motor CC–RO
+
+O protocolo RGO-00..RGO-12 consultado está marcado como PROPOSTA, com evidências de execução e validação nulas. O motor `engine_v2.py` v0.6.0 constrói manifesto/fila, valida artefatos e persiste uma solicitação de reaplicação global; ele não executa sozinho a auditoria semântica integral de cada alvo nem demonstra a máquina RGO-00..12 em runtime.
+
+O horizonte v2 observado contém 364 alvos únicos em 38 categorias e permanece `PERSISTED_QUEUE_PENDING_SEMANTIC_EXECUTION`, com `cycle_executed:false`. A lista atual não contém IDs individuais N01–N07 nem SARA. Portanto, ela não pode ser usada como prova de que os oito participantes do SOUL passaram por aplicação semântica individual do CC–RO.
+
+As lacunas de 19 órgãos, 3 portões, 8 estados, 9 fases SDTAN, 6 classes e schemas ENR/MRO/RE permanecem bloqueios de fonte/definição. Não foram preenchidos por inferência. As 14 dimensões de auditoria têm nomes candidatos recuperados, mas critérios/métodos/evidências ainda não estão integralmente definidos no engine-config.
+
+---
+
+## 3. Inventário federado do SOUL — identidade, responsabilidade e forma de expansão
+
+HEADs observados em 2026-12-26:
+
+| Participante | Repositório | HEAD observado | Identidade funcional registrada |
+|---|---|---|---|
+| N01 | `divibisoul/aeternum-core-29` | `da36c41e080c7662b9c2db903c26795053df20eb` | Gateway de referência, contexto de host/dispositivo, Mesh, entrada e coordenação de capacidades. |
+| N02 | `divibisoul/Eternium-` | `1fec2ee2682fa962afb746d0cdc8fbcf398abf35` | Linguagem, conversação, geração e contexto cognitivo. |
+| N03 | `divibisoul/nexus-aeternum-fusion` | `3325cfa8960f4624a5e00d691edb6e0e92f4b3ef` | Percepção auditiva, fala, sinais e multimodalidade. |
+| N04 | `divibisoul/nextjs-ai-chatbots` | `34bf30c707d7e384fe4bfd4efc60533cadb0a007` | Ferramentas, documentos, artefatos e execução de composição limitada. |
+| N05 | `divibisoul/nextjs-ai-chatbot` | `b631a010f70663958b93fd9bb265f53493e7f971` | Inferência, conversação, despacho e execução de capacidades próprias/delegadas. |
+| N06 | `divibisoul/nextjs-ai-chatbot-2000` | `8ea114ba19607347b12c7aa2adf8e1c51c8d79d2` | Cognição, síntese, planejamento, validação e suporte de auditoria. |
+| N07 | `divibisoul/Orquestrador-` | `c4582f178a6bc82ad7a7a2ebbe4332cd7982439d` | Plano de controle, descoberta, governança de capability, federação, agregação e SuperGPU. |
+| SARA | `divibisoul/SARA` | `bad23bf1a3d7585d91573a584454f1683e5d2cfe` | Camada transversal de auditoria, ética, regeneração, memória, rollback e governança. |
+
+O inventário estrutural consultado soma **2.382 arquivos** nas árvores desses oito repositórios. Esse valor é contagem de arquivos na árvore, não quantidade de arquivos lidos linha por linha, nem quantidade de testes.
+
+### 3.1 Topologia declarada
+
+A topologia declarada permanece linear e adjacente:
+
+`N01 ↔ N02 ↔ N03 ↔ N04 ↔ N05 ↔ N06 ↔ N07`
+
+SARA é transversal e se integra ao controle/governança sem se tornar um oitavo núcleo e sem substituir a autoridade nativa de N01–N07. A topologia de dados não deve ser confundida com a conectividade semântica do CC–RO: relações mediadas, dependências, usos e feedbacks podem atravessar a cadeia, mas toda aresta deve conservar seu tipo, direção, contrato e evidência.
+
+### 3.2 Composição, sem dissolução das identidades
+
+As sementes de composição registradas em `soul-nuclei.json` incluem:
+- N01 + N02: contexto de intenção e geração linguística.
+- N02 + N03: percepção contextualizada e raciocínio.
+- N03 + N04: percepção que alimenta ferramenta/artefato.
+- N04 + N05: inferência orientando execução de ferramenta/documento.
+- N05 + N06: raciocínio, plano e validação.
+- N06 + N07: plano cognitivo e coordenação de compute.
+- N07 + SARA: federação sob auditoria/regeneração.
+- N02 + N03 + N04: sequência de percepção → raciocínio → ação.
+
+Essas sementes estão registradas como STRUCTURAL no manifesto. A existência documental não as promove a E2E, integração operacional ou resultado validado. A expansão correta acrescenta relações e evidências sem duplicar engines, registries, Mesh ou autoridade de execução.
+
+---
+
+## 4. Regra triúna aplicada às relações do SOUL
+
+A composição Princípio–Fundamento–Propósito (P/F/Pu) de uma regra não é a Trimūrti, não são os pares deva–devī, não é a operação CC×RO e não são as dimensões da Escada. As estruturas podem dialogar, mas não devem ser fundidas apenas por compartilharem o número três.
+
+Cada regra relevante para o SOUL deve ser examinada simultaneamente por:
+- **Princípio:** o que protege, permite, exige ou orienta.
+- **Fundamento:** quais fontes, condições, contratos, evidências, limites e relações a sustentam.
+- **Propósito:** qual efeito pretende gerar, preservar, prevenir ou tornar possível.
+
+E cada manifestação deve buscar relação com:
+1. **Ela própria:** autorrelação da regra, do contrato, do validador e do executor.
+2. **Um indivíduo/participante:** como a regra opera sobre cada núcleo, ferramenta, operador ou consumidor.
+3. **O Campo/contexto:** condições, interfaces, dependências, escalas, temporalidade e limites.
+4. **Todos os envolvidos/conjunto:** propagação, externalidades, efeitos cruzados e retorno.
+5. **O fruto:** resultado que emerge, com evidência e efeitos positivos, negativos, mistos, neutros ou desconhecidos.
+6. **O reinvestimento:** o que pode ser reutilizado, melhorado ou integrado sem apagar o histórico.
+
+### 4.1 Quatro operações recursivas
+
+| Operação | Aplicação no SOUL |
+|---|---|
+| CC×RO | O Campo investiga cada núcleo, relação, contrato e fluxo; a Regra metaboliza findings em correções e capacidades. |
+| RO×CC | A Regra examina se a própria interpretação do Campo é precisa, completa, proporcional e sustentada. |
+| CC×CC | Núcleos, contratos e fontes são comparados sem apagar diferenças de função e autoridade. |
+| RO×RO | A regra audita a regra, os módulos M01–M10, os critérios, o validador, o executor e a própria evidência. |
+
+A análise de criação/conhecimento, continuidade/preservação e transformação deve ocorrer como lentes simultâneas do projeto, sem afirmar que sistemas ou tradições distintas sejam idênticos.
+
+---
+
+## 5. Findings técnicos e transformações requeridas
+
+Cada finding abaixo preserva o defeito, sua causa, a relação afetada, o dual funcional, a estratégia de reutilização, a correção feita ou não feita, a evidência e a condição de fechamento.
+
+### F-CCRO-001 — Fila global confundida com ciclo semântico executado
+
+- **Observação:** horizonte CC–RO v2 contém 364 alvos/38 categorias, mas seu estado é `PERSISTED_QUEUE_PENDING_SEMANTIC_EXECUTION`; `cycle_executed:false`.
+- **Relação:** motor ↔ alvo; fila ↔ executor; artefato de CI ↔ resultado semântico.
+- **Causa provável/documentada:** o motor v0.6.0 constrói manifesto e reapplication queue, valida artefatos e persiste estado; não demonstra auditoria semântica individual dos 364 itens.
+- **Dual funcional:** `SEMANTIC_EXECUTION_BINDING` — ligar cada alvo a entrada, fase, observação, decisão, saída, evidência, reauditoria e estado, preservando fila original e sucessores.
+- **Hierarquia:** REUTILIZAR M09/M07/M10 e a máquina RGO-00..12 já documentada; não criar outro scheduler nem M11.
+- **Correção nesta passagem:** nenhuma alteração ao motor CC–RO; o estado foi explicitado nesta auditoria.
+- **Prova:** engine_v2.py e horizonte v2 lidos.
+- **Fechamento:** BLOQUEADO até existir execução real por alvo, evidência bruta e reauditoria. A fila não é PASS.
+
+### F-CCRO-002 — Definições canônicas ausentes no engine-config
+
+- **Observação:** `gate_criteria`, `sdtan_phases` e `audit_dimensions` permanecem nulos; as fontes registram expectativa de 3 gates, 9 fases, 14 dimensões e 8 estados, mas definições e critérios integrais ainda não foram recuperados.
+- **Relação:** fonte original ↔ engine; dimensões ↔ critérios; bloqueio ↔ transição.
+- **Dual funcional:** `CANONICAL_SOURCE_RECOVERY` — recuperar fonte/versão/identidade antes de popular campos; distinguir reconstrução fundamentada de formulação original.
+- **Hierarquia:** REUTILIZAR registro de fontes, backup mestre, indexador de lacunas e rotas alternativas; não preencher por analogia.
+- **Correção nesta passagem:** lacunas preservadas, não fabricadas.
+- **Prova:** engine-config v1 lido.
+- **Fechamento:** BLOQUEADO até recuperar as definições de origem e critérios aprovados.
+
+### F-NUC-REF-001 — Sete sourceRefs externos incompatíveis com HEADs observados
+
+- **Observação:** `soul-nuclei.json` declarava sourceRefs antigos para N01–N06 e SARA; os HEADs de main foram consultados novamente.
+- **Relação:** manifesto N07 ↔ source repo ↔ commit exato representado.
+- **Dual funcional:** `MAINLINE_SOURCE_REF_RECONCILIATION`.
+- **Hierarquia:** REUTILIZAR o workflow/script `soul-mainline-source-ref-integrity`; não criar um novo mecanismo.
+- **Correção realizada:** sete sourceRefs atualizados em branch N07 `ccro-soul-forensic-audit-20261226`, commit `f3e3967b77b40d438c82196f28e388791a701021`. N07 permanece `release-identity:self`.
+- **Prova:** valores escritos e validados no conteúdo JSON antes do commit; leitura de retorno ainda a completar.
+- **Fechamento:** DOCUMENTALMENTE CORRIGIDO; CI do verificador ainda não executada nesta sessão.
+
+### F-CLAREIRA-001 — Aceitação HTTP contada como processamento
+
+- **Observação:** N01 `clareira.ingest` valida o packet, adiciona à fila limitada a 100, incrementa `ingested` e retorna `accepted:true`/quantidade enfileirada. Métrica N01 declara `ingressOnly:true`, `processed:0`.
+- **Relação:** N02/N03 → N01; request/response → fila; ACK de transporte → estado de aplicação.
+- **Causa:** a implementação N02 e N03 tratava o sucesso da chamada HTTP como processamento concluído.
+- **Dual funcional:** `CLAREIRA_PROCESSING_CONFIRMATION_GATE` — só contar processamento quando o payload de resposta contiver `processed:true` explicitamente. Aceitação, encaminhamento, fila e execução permanecem contadores/estados distintos.
+- **Hierarquia:** REUTILIZAR bridge e métricas existentes; MELHORAR sem alterar o contrato v1 ou criar outro Mesh.
+- **Correção N02:** branch `ccro-forensic-clareira-n02-20261226`, bridge atualizado, helper `isClareiraProcessingConfirmed`, teste de regressão e passo adicionado ao workflow manual. Commits: `b218a516cf0fc2daa64eb0355ea0e83367f75193`, `c847156ba4ab417e915bef29e16cf19192d168dd`, `29151ee3b11e7660bd83974725336a999d2d7fb2`.
+- **Correção N03:** branch `ccro-forensic-clareira-n03-20261226`, métricas `forwarded` e `processed` separados; `processed` exige confirmação explícita; `failed` incluído no retorno para cumprir a interface compartilhada; teste e passo no workflow manual. Commits: `48ba7f827a1660ae34d816567b5b2ab017fc55a4`, `fad9d54c70d630621dd261e059c7e4b3eade3366`, `a554da48b23a8d1782680de53a267d235c0423c0`.
+- **Prova:** arquivos relidos; assertions e steps presentes.
+- **Fechamento:** CÓDIGO-FONTE ALTERADO; testes NÃO EXECUTADOS; E2E NÃO VALIDADO. O consumidor que drena a fila N01 continua não demonstrado no código N01 examinado.
+
+### F-CLAREIRA-002 — Métricas diferentes sob o mesmo identificador de contrato
+
+- **Observação:** N02/N03 expõem `forwarded`; N05 expõe `accepted`; N01 descreve apenas ingress; os campos diferem apesar de `CLAREIRA_CONTRACT_VERSION = 1.0.0`.
+- **Relação:** contrato compartilhado ↔ bridge de cada núcleo ↔ telemetria N01.
+- **Dual funcional:** `METRICS_SCHEMA_COMPATIBILITY_MATRIX` — um crosswalk de métricas por versão, sem apagar o vocabulário local válido.
+- **Hierarquia:** REUTILIZAR os tipos v1; documentar adapters explícitos; criar contrato v2 apenas depois de aprovação de N01, N02, N03, N05 e testes de compatibilidade.
+- **Correção nesta passagem:** diferença formalizada; não foi feito breaking change.
+- **Prova:** quatro implementações/contratos lidos.
+- **Fechamento:** ABERTO; aprovação do owner e teste consumer/provider pendentes.
+
+### F-OWN-001 — Ownership wildcard de N05 diverge de autoridade compartilhada e de autoridade leaf N07
+
+- **Observação:** `src/SoulOwnership.yaml` usado em múltiplos repositórios atribui `inference.*` e `conversation.*` a N02 com fallback N05. N05 `N05_OWNERSHIP_MATRIX` atribui esses wildcards a N05 com fallback N02. O manifesto leaf N07 separa IDs: por exemplo `ai.generate` em N02 e `ai.infer`, `inference.reason/analyze/summarize/translate/classify` e `conversation.chat/memory` em N05.
+- **Relação:** ownership amplo ↔ capacidade leaf ↔ fallback ↔ consumidores.
+- **Causa provável:** políticas de namespaces diferentes coexistem sem crosswalk versionado que resolva o wildcard para IDs leaf.
+- **Dual funcional:** `LEAF_OWNERSHIP_RESOLUTION` — exprimir autoridade por ID leaf e derivar wildcards como padrões de descoberta/compatibilidade; fallback não vira segundo owner.
+- **Hierarquia:** REUTILIZAR `soul-capability-authority.json` como autoridade leaf; MELHORAR/adaptar as matrizes locais com testes; não escolher N02 ou N05 por conveniência sem reconciliar IDs.
+- **Correção nesta passagem:** finding registrado; nenhum owner foi trocado.
+- **Prova:** ownership yaml, N05OwnershipMatrix, N05Capabilities e manifesto N07 lidos.
+- **Fechamento:** ABERTO; precisa de crosswalk e testes de autorização por folha.
+
+### F-ROUTE-001 — Gateway N07 escolhe peer por anúncio/latência sem prova do owner leaf canônico
+
+- **Observação:** o caminho regular de `FederatedGateway.ServeHTTP` seleciona entre peers configurados que anunciam a capability e escolhe menor latência. O wrapper `EnhancedFederatedGateway` intercepta especificamente `mesh.supergpu.parallel`; as demais rotas caem no gateway base. O algoritmo de seleção não consulta diretamente o owner leaf em `soul-capability-authority.json`.
+- **Relação:** caller → N07 → peer anunciado → owner executor; discovery ≠ autoridade.
+- **Risco:** se mais de um peer anunciar a mesma capability, o gateway pode encaminhar a um consumidor/compatibilidade em vez do owner canônico. Isso é risco do caminho de código; ainda não foi observada uma transação real incorreta nesta passagem.
+- **Dual funcional:** `OWNER_FIRST_ROUTING_GUARD` — resolver owner canônico por ID leaf primeiro; permitir fallback somente por política explícita, registro, autorização, timeout, idempotência e evidência. Nunca transformar anúncio de executabilidade em transferência de ownership.
+- **Hierarquia:** REUTILIZAR resolver e manifesto existentes; adicionar conformance tests antes de mexer no router.
+- **Correção nesta passagem:** finding documentado; código do gateway não modificado.
+- **Prova:** `mesh/federated_gateway.go`, `mesh/peers.go`, `mesh/dynamic_router.go`, `soul-capability-authority.json` lidos.
+- **Fechamento:** ABERTO; exige teste de owner com dois peers anunciando a mesma leaf capability, owner indisponível, fallback autorizado e fallback não autorizado.
+
+### F-AUTH-002 — N07 classifica capabilities implementadas de N04 como não executáveis
+
+- **Observação:** o manifesto N07 listava `artifact.analyze`, `batch.process`, `parallel.map`, `workflow.execute` e `schedule.task` em `declaredNotExecutable`; o N04 atual contém handlers no `N04CompositionRuntime`, o runtime `Nucleus04Runtime` registra essas funções e existe teste para a composição.
+- **Relação:** N07 autoridade ↔ N04 owner ↔ catálogo ↔ handler ↔ teste.
+- **Dual funcional:** `OWNER_EXECUTABILITY_RECONCILIATION` — fonte atual + registro runtime + teste determinístico ligados a cada ID leaf.
+- **Hierarquia:** REUTILIZAR o runtime e os testes atuais; corrigir manifesto sem apagar os registros antigos.
+- **Correção realizada:** os cinco IDs foram adicionados a `owners.N04` e a `evidence.N04`; o conjunto antigo de sete declarações foi preservado em `historicalDeclaredNotExecutable`; a lista ativa foi atualizada para os quatro adaptadores realmente requeridos de N03. N07 branch commit `eac0b85bc4943d176c06007c99bc2fab5749b058`.
+- **Limite importante:** `schedule.task` tem durabilidade explicitamente `none` (process-local); não deve ser anunciado como scheduler durável. A existência do teste não significa que ele foi executado nesta passagem.
+- **Fechamento:** CÓDIGO-FONTE + evidência documental reconciliada; CI do verificador ainda pendente.
+
+### F-N03-001 — Adaptadores declarados sem execução real
+
+- **Observação:** N03 registry classifica `audio.listen.continuous`, `audio.denoise`, `audio.transcribe.whisper@1.0.0` e `speech.synthesize.kokoro@1.0.0` como `adapter-required`.
+- **Relação:** N03 catálogo → adapter real → modelos/dependências → execução.
+- **Dual funcional:** `ADAPTER_ACTIVATION_AND_PROOF` — somente alterar para executável com runtime binding, dependências fixadas, configuração e transação real + teste.
+- **Correção nesta passagem:** as quatro foram adicionadas à lista ativa `declaredNotExecutable` no manifesto N07, com referência exata ao registry e razão.
+- **Fechamento:** corretamente BLOQUEADAS até adapter/weights/DSP/stream real; não promover pelo anúncio.
+
+### F-N04-003 — Scheduler process-local sem persistência durável
+
+- **Observação:** N04 `schedule.task` usa temporizador e retorna `durability:'none'`.
+- **Relação:** tarefa agendada ↔ processo N04 ↔ reinício/queda do host.
+- **Dual funcional:** `DURABILITY_BOUNDARY_EXPLICITNESS` — manter rótulo process-local, sem alegar persistência ou recuperação após reinício; qualquer scheduler durável requer design separado com armazenamento, leases, idempotência e recuperação.
+- **Correção nesta passagem:** limite incorporado ao registro da autoridade N07.
+- **Fechamento:** DOCUMENTADO; não existe claim de scheduler durável.
+
+### F-N07-BUILD-001 — Falha de GitHub Pages/Jekyll confundível com falha de runtime
+
+- **Observação:** workflow Pages em 2026-10-20 falhou na etapa Jekyll/Liquid com exceção de data inválida em `/_layouts/default.html`; também registrou warnings de front matter em documentos de submódulos externos. Deploy foi pulado.
+- **Relação:** site/docs Pages ↔ Jekyll/Liquid ↔ conteúdo Markdown em submódulos.
+- **Dual funcional:** `DOCS_BUILD_DIAGNOSTICS` — separar build de documentação/site de build do Go runtime e de execução do Mesh; preservar log e causa.
+- **Correção nesta passagem:** classificação corrigida; não chamar isso de falha de execução N07.
+- **Fechamento:** ABERTO para correção do site; não é evidência de runtime Mesh quebrado.
+
+---
+
+## 6. Reauditoria das correções realizadas
+
+### 6.1 Branch N02 — Clareira
+
+- Branch: `ccro-forensic-clareira-n02-20261226`
+- Arquivos alterados: bridge, teste e workflow.
+- Propriedade que se buscou: HTTP 200/response de ingresso não promove automaticamente o pacote a `processed`.
+- Read-back: helper, condição de incremento, asserts e step CI localizados.
+- Estado: código/documento presentes; teste não executado; E2E não executado; main intacto.
+
+### 6.2 Branch N03 — Clareira
+
+- Branch: `ccro-forensic-clareira-n03-20261226`
+- Arquivos alterados: bridge, teste e workflow.
+- Propriedades: `forwarded` independente de `processed`; `processed` exige `processed:true`; `failed` satisfaz o contrato TypeScript requerido.
+- Read-back: helper, contadores, campo `failed`, asserts e step CI localizados.
+- Estado: código/documento presentes; teste não executado; E2E não executado; main intacto.
+
+### 6.3 Branch N07 — governança
+
+- Branch: `ccro-soul-forensic-audit-20261226`
+- `soul-nuclei.json`: sete sourceRefs externos atualizados, commit `f3e3967b77b40d438c82196f28e388791a701021`.
+- `soul-capability-authority.json`: histórico preservado, 5 capabilities N04 reconciliadas como owners/evidence, 4 capabilities N03 mantidas em estado `ADAPTER_REQUIRED`, commit `eac0b85bc4943d176c06007c99bc2fab5749b058`.
+- Estado: correções de fonte documental; scripts de integridade não executados nesta sessão; main intacto.
+
+### 6.4 Evidência de reauditoria não deve ser promovida
+
+A leitura de retorno confirma que as strings/estruturas esperadas estão nos arquivos de branch. Isso é prova da alteração persistida, não de execução. Os workflows N02/N03 e N07 consultados são manuais (`workflow_dispatch`); o conector GitHub disponível nesta sessão não expôs ação de disparo de workflow. Não foi executado `npm test`, `bun test`, `tsc`, `go test`, build, E2E HTTP, APK, Android device test ou deployment nesta passagem.
+
+---
+
+## 7. Matriz do ciclo relacional de cada núcleo
+
+A relação entre núcleos deve ser observada em cinco planos simultâneos: identidade do owner, contrato/transport, capability concreta, evidência de execução e fruto/efeito. O mapa abaixo separa papel arquitetural de estado de validação desta passagem.
+
+| Núcleo | Papel/essência funcional | Relações centrais | O que o núcleo manifesta no Campo | Risco/pendência prioritária |
+|---|---|---|---|---|
+| N01 | Gateway de host, contexto, Mesh, entrada e dispositivo. | N01↔N02 como adjacência inicial; N01 recebe Clareira de N02/N03/N05; N01↔N07 no plano de governança. | Contexto operacional, identidade de peer, origem e destino de pacote, estado de entrada e observabilidade. | Fila Clareira ingress-only; consumer de fila não demonstrado; confirmar estados de aceitação/execução. |
+| N02 | Linguagem, geração, conversa e contexto. | N01↔N02; N02↔N03; uso de SARA para auditoria conforme afinidade registrada. | Contextualização, síntese e entrada linguística para o sistema. | Ownership wildcards conflitantes com N05; Clareira corrigida na branch, sem CI. |
+| N03 | Percepção de áudio, fala, sinais e multimodal. | N02↔N03; N03↔N04 para artefato; delegação de documentos a N04. | Sinais transformados em dados/contexto; limitações de modelo/provedor devem permanecer explícitas. | Clareira corrigida na branch; quatro adapters continuam bloqueados; contratos métricos distintos. |
+| N04 | Ferramentas, documentos, artefatos e composição limitada. | N03↔N04; N04↔N05; SARA como governança transversal, sem assumir tool owner. | Transformação observável de artefatos em evidência, ferramentas e fluxos limitados. | N07 manifesto agora reconciliado; scheduler process-local; CI do owner pendente. |
+| N05 | Inferência, conversa, despacho e execução/delegação. | N04↔N05; N05↔N06; Clareira envia a N01; N05 pode consumir capacidades de N02 conforme leaf ID. | Resolução/execução inferencial, cache, despacho e contratos de saída. | Matriz wildcard N05 vs N02 precisa de crosswalk leaf; contrato de métricas Clareira diverge. |
+| N06 | Cognição, síntese, planejamento, validação e auditoria. | N05↔N06; N06↔N07; N06 usa processor/engine canônico com aliases compatíveis. | Deliberação, validação, política e síntese. | Auditar importações históricas e distinguir alias de runtime duplicado; o alias N06CapabilityEngine aponta para N06Processor. |
+| N07 | Plano de controle, autoridade, federação, descoberta e SuperGPU. | N06↔N07; N07↔SARA transversal; coordena N01–N06. | Governança de owner/route, agregação, compute, admissão e estado global. | Gateway regular escolhe peer por anúncio/latência sem enforcement leaf demonstrado; teste de owner-first routing. |
+| SARA | Regeneração, auditoria, ética, memória, rollback e governança. | Transversal; N07↔SARA; consumidores N01–N07 por operações tipadas. | C1 preserva, C2 converte falhas; traço, memória e governança atravessam os fluxos. | Omega informa host genérico e adapter privilegiado externo; não afirmar Android nativo. |
+
+### 7.1 Identidade não significa isolamento
+
+A identidade funcional de cada núcleo deve permanecer íntegra, enquanto os frutos das relações podem ampliar as capacidades do conjunto. A composição correta é federada, tipada, autorizada, rastreável e mediada pelo Mesh. Uma sinergia não deve copiar registries, assumir ownership alheio ou converter aliases em uma segunda autoridade.
+
+### 7.2 SARA e Nervo Vago
+
+SARA mantém suas operações e módulos. N07 mantém o plano de controle e a federação. O barramento vagal e as rotas de telemetria devem preservar sua proveniência e semântica; um evento publicado não é por si só prova de entrega/consumo por todos os participantes. A auditoria não cria outro VagusBus nem declara operação distribuída durável apenas porque existe uma operação HTTP no contrato.
+
+---
+
+## 8. Matriz transversal CTC — aplicação inicial aos núcleos e relações
+
+As dimensões a seguir são o crosswalk operacional CTC recuperado do material CC–RO. Ele não substitui os nomes históricos T01–T14 enquanto a identidade genealógica da matriz original não estiver reconciliada.
+
+| CTC | Pergunta aplicada ao SOUL | Resultado/pendência observada |
+|---|---|---|
+| CTC-01 Identidade e natureza | Qual é a identidade de cada núcleo, serviço, capability e fruto? | N01–N07 e SARA têm papéis declarados; wildcards de ownership precisam ser reconciliados por leaf ID. |
+| CTC-02 Semântica | O que significa “declarado”, “executável”, “aceito”, “processado”, “validado” e “operacional”? | Clareira tinha confusão entre aceitação e processamento; corrigida em branches N02/N03. |
+| CTC-03 Origem e proveniência | Qual commit, arquivo, versão e owner sustenta o claim? | Sete sourceRefs corrigidos documentalmente em branch N07; CI pendente. |
+| CTC-04 Contexto | Em qual ambiente e condição a capability vale? | N04 schedule.task é process-local; SARA depende de adapter para operações Android privilegiadas. |
+| CTC-05 Estrutura | Quais componentes/estados compõem o objeto? | Mesh envelope 1.1.0, capability authority, bridges e owners foram inspecionados seletivamente. |
+| CTC-06 Função e mecanismo | O que realmente acontece no handler? | N01 Clareira enfileira; não processa; N04 composition handlers executam no processo local. |
+| CTC-07 Interfaces e dependências | Quais consumidores/providers/contratos se conectam? | Divergência de métricas Clareira v1 e matrizes ownership wildcard. |
+| CTC-08 Causalidade e dinâmica | O que gera o efeito e quais ACKs confirmam cada etapa? | ACK HTTP não prova processamento; causa do contador incorreto caracterizada. |
+| CTC-09 Tempo e escala | Como se comporta entre ciclos, peers e escalas? | SourceRefs, fila, process-local scheduler e falta de E2E real delimitados. |
+| CTC-10 Evidência e método | Qual teste/log/artefato prova o claim? | Source/test files presentes; testes atuais não executados nesta sessão. |
+| CTC-11 Incerteza e contradição | O que está em conflito, ausente ou desconhecido? | Wildcards, métricas, rota leaf, consumer N01, engine CC–RO pendente. |
+| CTC-12 Consequências e emergência | Quais efeitos aparecem no núcleo, na relação e no conjunto? | Correção de telemetria evita atribuir processamento prematuro; propagação sistêmica requer testes. |
+| CTC-13 Ética e responsabilidade | A ação respeita autorização, owner, contexto e reversibilidade? | Nenhuma main alterada; mudanças em branches; owners preservados. |
+| CTC-14 Metacompreensão e transferência | Como a própria auditoria pode estar errada e o que muda a próxima inspeção? | Findings de autoauditoria explícitos; próximo ciclo deve executar CI/E2E e revisar folhas restantes. |
+
+---
+
+## 9. Regras de segurança, integridade e métricas transversais
+
+### 9.1 A semântica do resultado não pode colapsar
+
+Os estados de uma relação distribuída devem permanecer distintos:
+- enviado;
+- recebido;
+- autenticado;
+- aceito;
+- enfileirado;
+- despachado;
+- em processamento;
+- executado;
+- resultado retornado;
+- verificado;
+- persistido;
+- compensado/revertido;
+- rejeitado;
+- falhou;
+- expirou;
+- desconhecido.
+
+Um status `HTTP 200` ou `kind=response` indica sucesso do transporte/aplicação naquele hop. O payload e o contrato devem determinar se foi aceitação, processamento ou execução. O consumidor deve guardar correlation/trace/causation IDs e estados por hop, sem transformar uma resposta de ingresso em prova de conclusão.
+
+### 9.2 Idempotência, retry e fallback
+
+Retry de uma ação de efeito colateral requer idempotency key/operation identity, correlação persistente, política de retry autorizada e compensação definida. Fallback não é segundo owner: é rota de contingência que deve ser autorizada e rastreada. A descoberta de uma capability não concede permissão para executar.
+
+### 9.3 Métricas reais
+
+Cada métrica precisa de identidade, origem, unidade, timestamp, freshness, método e classificação (medida, estimada, inferida ou simulada). Valores de hardware/Android não podem ser deduzidos de métricas genéricas de host. O N01 Clareira ingress queue não pode publicar `processed>0` sem consumer/worker e evento correlacionado de processamento.
+
+---
+
+## 10. Backlog de findings — próximo ciclo e critérios de fechamento
+
+| Prioridade | Finding | Próxima ação verificável | Critério de fechamento |
+|---|---|---|---|
+| P0 | F-CLAREIRA-001 | Executar os testes N02/N03 e E2E N02→N01/N03→N01 com resposta N01 real; definir consumer N01 antes de qualquer contagem final. | Teste negativo comprova que accepted/queued não incrementa processed; teste positivo exige confirmação explícita; E2E valida correlação e métricas. |
+| P0 | F-ROUTE-001 | Criar teste com dois peers anunciando a mesma capability, owner leaf + consumer + fallback, e observar seleção do owner. | Owner canônico sempre priorizado; fallback apenas conforme política; rejeição em caso de owner/fallback não autorizado. |
+| P0 | F-OWN-001 | Gerar crosswalk de wildcards para leaf IDs e revisar N02/N05/N07 owners. | Cada leaf ID tem um owner; aliases/fallbacks explicitados; teste de autorização passa. |
+| P1 | F-AUTH-002 | Executar `verify-soul-capability-authority.mjs` na branch após atualização. | Script PASS e leitura de retorno; não promover runtime operacional sem E2E. |
+| P1 | F-NUC-REF-001 | Executar workflow `soul-mainline-source-ref-integrity`. | 7 refs externas correspondem exatamente ao main do momento do run. |
+| P1 | F-CLAREIRA-002 | Inventariar consumidores de `ClareiraMetrics`; produzir matriz compatibilidade v1 e adaptar sem breaking change. | Contract tests provider/consumer para N01, N02, N03 e N05; aprovação dos owners. |
+| P1 | F-N03-001 | Ativar adapters somente quando dependências/weights/stream/DSP reais disponíveis. | Handshake/health, teste funcional real e evidência de execução; enquanto isso, manter adapter-required. |
+| P1 | F-CCRO-001 | Transformar a fila de 364 em execução semântica rastreada, item a item, conforme protocolo. | Cada alvo com fases, evidências, autoaplicação e reauditoria; só então fechar horizonte. |
+| P2 | F-N04-003 | Preservar limite process-local; qualquer requisito durável deve ter contrato/armazenamento/leases. | Teste de restart/recovery e garantias de durabilidade aprovadas; sem isso, continuar `durability:none`. |
+| P2 | F-N07-BUILD-001 | Corrigir front matter e Invalid Date no fluxo Pages, mantendo-o separado de runtime build. | Jekyll Pages build PASS e artifact/deploy do site comprovados. |
+
+---
+
+## 11. Registro de execução e não execução nesta passagem
+
+### 11.1 Ações efetivamente executadas
+
+- Inventário das árvores dos oito repositórios e leitura dos HEADs de main.
+- Leitura de manifestos, autoridade, ownership, protocolos, contracts, entrypoints, bridges, runtime, testes, workflows e log de Pages indicado.
+- Consulta de memória Empirical e busca Cortex (Cortex conectado, memória ainda não ativada).
+- Criação de três branches de trabalho: N02, N03 e N07.
+- Atualização N02/N03 de bridge, teste e workflow em branches.
+- Atualização N07 dos sete sourceRefs externos.
+- Reconciliação N07 das cinco capabilities N04 e quatro adapters N03, preservando as sete declarações antigas em `historicalDeclaredNotExecutable`.
+- Read-back das correções N02/N03 e validação estrutural do JSON N07 antes do commit.
+
+### 11.2 Ações NÃO executadas
+
+- Nenhum workflow GitHub Actions foi disparado.
+- Nenhum teste N02/N03/N04/N05/N06/N07/SARA foi executado nesta sessão.
+- Nenhum `tsc`, `bun test`, `npm test`, `go test`, build Go/Next/Vite, APK ou Android device test foi executado.
+- Nenhuma integração E2E de processos N01–N07 foi executada.
+- Nenhum teste de hardware real ou SuperGPU foi executado.
+- Nenhuma implantação foi realizada.
+- Nenhum merge para main foi realizado.
+- Nenhum runtime NOU-RGO semântico global foi executado.
+
+---
+
+## 12. Próximas transições autorizadas — sem pular etapas
+
+1. **N07 governança:** fazer read-back final do `soul-nuclei.json` e `soul-capability-authority.json`; executar os verificadores e seus testes em CI; corrigir eventual divergência, preservando snapshots anteriores.
+2. **N02/N03 Clareira:** executar regressões novas e as suites nativas; depois rodar os E2E cross-repository; observar accepted, queued, forwarded, processed, erro e drop separados.
+3. **N01 fila:** localizar e validar o consumidor da fila Clareira ou manter explicitamente ingress-only. Não inventar worker.
+4. **N05 ownership:** resolver os wildcards por leaf IDs; provar owner/fallback por testes. Nenhum rewire sem teste de autorização.
+5. **N07 routing:** owner-first routing por manifesto exato; fallback como política explícita; prova com peer competing e falha do owner.
+6. **N04/N03 adapters:** manter capabilities adapter-required enquanto não houver adapter real.
+7. **CC–RO:** converter os findings em alvos semânticos ligados ao horizonte e executar RGO-00..12 item a item. A fila atual de 364 não contém os oito participantes SOUL como alvos nominais; isso deve ser reconciliado sem apagar a fila v2.
+8. **Reauditoria:** reaplicar CTC-01..14 às correções, aos núcleos afetados, às dependências, ao auditor, aos validadores e ao conjunto; só promover findings com evidência.
+9. **Integração:** abrir PRs independentes por owner; fazer comparação base/head, autoridade, contratos, testes, CI, runtime, rollback e efeitos antes de qualquer merge.
+10. **Fechamento global:** só declarar depois de cumprir os portões canônicos recuperados e demonstrar execução real. Enquanto isso, manter ABERTO/BLOQUEADO conforme a dependência.
+
+---
+
+## 13. Estado de fechamento
+
+**Resultado:** esta primeira passagem encontrou e corrigiu defeitos documentais e de semântica de telemetria em branches isoladas, corrigiu referências de origem no manifesto N07 e reconciliou capacidades N04/N03 preservando histórico. Identificou também conflitos de ownership wildcard, risco de owner resolution no gateway N07, divergência de métricas Clareira, limites de persistência N04 e lacunas do próprio motor CC–RO.
+
+**Não é uma auditoria global concluída.** O SOUL não foi lido integralmente linha por linha nesta passagem; os workflows e testes ainda não foram executados; a operação real entre núcleos não foi validada. O estado correto permanece parcial e aberto.
+
+**Regra da Escada Cumulativa:** as correções e descobertas aqui documentadas tornam-se uma nova camada de proveniência; não apagam snapshots, contratos, branches ou findings anteriores. A próxima auditoria deve começar deste estado, revalidar o que mudou e continuar a partir do primeiro portão ainda não satisfeito.
+
