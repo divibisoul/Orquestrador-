@@ -214,3 +214,52 @@ func TestContinuityOperationsBypassRecursivePreflight(t *testing.T) {
 		t.Fatalf("skip evidence missing: %#v", result.Metadata)
 	}
 }
+
+
+func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+
+	var storedBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/continuity/record" {
+			http.NotFound(w, r)
+			return
+		}
+		if err := json.NewDecoder(r.Body).Decode(&storedBody); err != nil {
+			t.Errorf("decode continuity checkpoint: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"record":{"record_id":"task-checkpoint","revision":1},"durability_state":"FILE_PERSISTED_NOT_RESTART_VERIFIED"}`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.continuity.checkpoint@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.checkpoint@1.0.0", nil)
+	message.CorrelationID = "corr-checkpoint-1"
+	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","scope_user":"user-scope","scope_agent":"SOUL.N07","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
+	result, err := e.Submit(context.Background(), message)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.Metadata["continuity_record_state"] != "RECORDED" {
+		t.Fatalf("checkpoint was not recorded: %#v", result.Metadata)
+	}
+	stored := storedBody["record"].(map[string]any)
+	if stored["source"] != "N07:test.continuity.checkpoint@1.0.0" || stored["correlation_id"] != "corr-checkpoint-1" {
+		t.Fatalf("checkpoint provenance was not enriched from the executed message: %#v", stored)
+	}
+	if stored["source_ref"] != message.TraceID {
+		t.Fatalf("trace reference missing from checkpoint: %#v", stored)
+	}
+}
