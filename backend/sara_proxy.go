@@ -351,9 +351,9 @@ func preserveContinuityRequestValue(target map[string]any, key string, value any
 	historyKey := key + "_history"
 	history, _ := target[historyKey].([]any)
 	history = append(history, map[string]any{
-		"value":               value,
-		"source":              "REQUEST_PAYLOAD",
-		"verification_state":  "UNVERIFIED",
+		"value":              value,
+		"source":             "REQUEST_PAYLOAD",
+		"verification_state": "UNVERIFIED",
 	})
 	target[historyKey] = history
 }
