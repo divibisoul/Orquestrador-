@@ -519,6 +519,12 @@ func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol
 	if recovered := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); recovered != "" {
 		result.Metadata["continuity_recovery_json"] = recovered
 	}
+	if fieldState := strings.TrimSpace(message.Metadata["soul_field_discovery_state"]); fieldState != "" {
+		result.Metadata["soul_field_discovery_state"] = fieldState
+	}
+	if fieldSnapshot := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); fieldSnapshot != "" {
+		result.Metadata["soul_field_snapshot_json"] = fieldSnapshot
+	}
 	result.TraceID = message.TraceID
 	result.CorrelationID = message.CorrelationID
 	if result.Source == "" {
