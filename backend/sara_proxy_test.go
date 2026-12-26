@@ -248,7 +248,6 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	}
 }
 
-
 func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 	var offsets []float64
 	var snapshots []string
@@ -290,7 +289,6 @@ func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 		t.Fatalf("recovery was returned without complete pagination: %#v", result)
 	}
 }
-
 
 func TestSARAProxyContinuityRecoverAllRejectsMissingPaginationEvidence(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
