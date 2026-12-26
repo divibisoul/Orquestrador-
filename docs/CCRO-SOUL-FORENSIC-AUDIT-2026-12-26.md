@@ -836,3 +836,23 @@ CCRO-FAITH-001 permanece uma regra principal provisória fora do namespace RG, c
 A matriz registra como N01–N07 + SARA devem utilizar as regras dentro de suas fronteiras, sem duplicar owners. O Campo autoimune/autoevolutivo é traduzido em detecção, finding, contenção, investigação, correção, teste, verificação, feedback e autoauditoria do próprio auditor; isso não significa imunidade infalível nem que software finito esgote o fundamento metafísico do Campo.
 
 Evidência documental: `docs/SOUL-CCRO-RULE-MANIFESTATION-FEDERATED-MATRIX-2026-12-26.md` no branch `ccro-canonical-foundation-fusion-20261226` do N01. Estado: DOCUMENTADO/INSPECIONADO; não há merge em main, teste novo, build, E2E ou runtime executado nesta passagem.
+
+
+### 17.14 — Singularidade, relação sem fusão e ressonância contextual
+
+A nova perspectiva relacional de 26/12/2026 foi preservada em N01 no documento [CCRO-REL-001 — Identidade singular, relação, atração e ressonância](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RELATIONAL-UNIQUENESS-RESONANCE-AND-NONFUSION-2026-12-26.md), com referência também na matriz federada.
+
+**Princípio provisório:** cada manifestação preserva identidade e pode relacionar-se com outra sem fusão, completude obrigatória ou permanência. A relação pode gerar um terceiro termo — encontro, contexto, experiência ou fruto — sem apagar a singularidade dos polos. Atração, compatibilidade, reciprocidade, continuidade e evolução virtuosa são dimensões diferentes.
+
+**Oito requisitos derivados:** REL-001..008 cobrem identidade, não fusão, não permanência obrigatória, separação entre atração e compatibilidade, bases relacionais múltiplas, singularidade manifesta, ressonância com domínio e evidência explícitos, e retorno dos frutos à auditoria. Eles não são oito novos RG.
+
+**Verificação científica incorporada ao documento:**
+- Semelhança pode favorecer atração em certos contextos, mas não é lei universal nem garante resultados melhores em relações estabelecidas; meta-análise de 313 investigações e revisão de escopo de 339 artigos apontam limites e resultados mistos.
+- Gêmeos monozigóticos podem apresentar experiências e resultados distintos; semelhança genética não é identidade biográfica.
+- Ressonância física exige correspondência entre excitação e frequência natural sob condições específicas; a física não estabelece ressonância eletromagnética como explicação universal de todas as relações. O eletromagnetismo é uma das interações fundamentais, junto a outras interações descritas pela física.
+
+A perspectiva metafísica do Campo continua acolhida como interpretação, sem ser confundida com demonstração experimental. O Campo também contém a ciência, suas observações, seus limites e esta própria auditoria.
+
+**Tradução SOUL:** modelo conceitual de ParticipantIdentity, RelationalEncounter, RelationBasis, ResonanceClaim e RelationOutcome; entidades e contratos PROJETADOS. N01 mantém identidade/proveniência/roteamento; N02–N06 mantêm suas autoridades de domínio; N07 coordena handoffs; SARA governa genealogia e auditoria. Não se declarou implementação em nenhum núcleo.
+
+**Estado desta passagem:** dois commits documentais aditivos em N01 e atualização documental em N07; nenhum merge em `main`; nenhum contrato executável, código, teste, CI, E2E, build, Android, deploy ou runtime executado.
