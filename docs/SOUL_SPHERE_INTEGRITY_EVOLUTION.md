@@ -343,7 +343,7 @@ O escopo é uma partição lógica, não uma prova de identidade por si só. Em 
 
 ### 23.4 Reintegração do contexto federado no SARA
 
-A operação `sara.cycle@1.0.0` aceita `sara_context_json`. O N07 combina esse contexto explícito com `continuity_recovery_json` obtido no preflight e envia ambos por `CycleWithContext` ao endpoint federado do SARA. Assim, a descoberta do ambiente, os peers observados e as tarefas anteriores podem participar do mesmo ciclo de compreensão, mantendo correlação e hash de contexto.
+A operação `sara.cycle@1.0.0` aceita `sara_context_json`. O N07 combina esse contexto explícito com `continuity_recovery_json` obtido no preflight e envia ambos por `CycleWithContext` ao endpoint federado do SARA. Assim, a descoberta do ambiente, os peers observados e as tarefas anteriores podem participar do mesmo ciclo de compreensão, mantendo correlação e hash de contexto. Se o contexto de entrada já contiver snapshots anteriores, eles são preservados em campos `*_history` antes de o snapshot atual ocupar o campo corrente; a reintegração não apaga a perspectiva anterior.
 
 A passagem de contexto não transfere autoridade: SARA continua processando seu próprio ciclo e registrando seus próprios traces. O resultado do N07 é um fruto relacional transportado, não prova de que todos os efeitos foram persistidos ou propagados a todos os núcleos.
 
