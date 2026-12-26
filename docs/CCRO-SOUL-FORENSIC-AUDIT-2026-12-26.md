@@ -264,7 +264,7 @@ Cada finding abaixo preserva o defeito, sua causa, a relação afetada, o dual f
 - **Relação:** N07 autoridade ↔ N04 owner ↔ catálogo ↔ handler ↔ teste.
 - **Dual funcional:** `OWNER_EXECUTABILITY_RECONCILIATION` — fonte atual + registro runtime + teste determinístico ligados a cada ID leaf.
 - **Hierarquia:** REUTILIZAR o runtime e os testes atuais; corrigir manifesto sem apagar os registros antigos.
-- **Correção realizada:** os cinco IDs foram adicionados a `owners.N04` e a `evidence.N04`; o conjunto antigo de sete declarações foi preservado em `historicalDeclaredNotExecutable`; a lista ativa foi atualizada para os quatro adaptadores realmente requeridos de N03. N07 branch commit `eac0b85bc4943d176c06007c99bc2fab5749b058`.
+- **Correção realizada:** os cinco IDs foram adicionados a `owners.N04` e a `evidence.N04`. As sete declarações históricas permanecem no campo `declaredNotExecutable` e foram copiadas, sem perda, para `historicalDeclaredNotExecutable`; quatro adapters N03 foram acrescentados. O campo aditivo `currentExecutionStatus` distingue `EXECUTABLE_SOURCE_PRESENT_CI_PENDING` de `ADAPTER_REQUIRED`. O verificador foi ampliado para validar status, owner e presença de evidência. Commits N07: `eac0b85bc4943d176c06007c99bc2fab5749b058` (manifesto), `05208e75d1e18a97449e8977ae7124bb8ee37c38` (preservação das declarações e status atual) e `a64acbcb7595a2b2e9003820b3e515e22636107f` (verificador).
 - **Limite importante:** `schedule.task` tem durabilidade explicitamente `none` (process-local); não deve ser anunciado como scheduler durável. A existência do teste não significa que ele foi executado nesta passagem.
 - **Fechamento:** CÓDIGO-FONTE + evidência documental reconciliada; CI do verificador ainda pendente.
 
@@ -316,8 +316,12 @@ Cada finding abaixo preserva o defeito, sua causa, a relação afetada, o dual f
 
 - Branch: `ccro-soul-forensic-audit-20261226`
 - `soul-nuclei.json`: sete sourceRefs externos atualizados, commit `f3e3967b77b40d438c82196f28e388791a701021`.
-- `soul-capability-authority.json`: histórico preservado, 5 capabilities N04 reconciliadas como owners/evidence, 4 capabilities N03 mantidas em estado `ADAPTER_REQUIRED`, commit `eac0b85bc4943d176c06007c99bc2fab5749b058`.
+- `soul-capability-authority.json`: 5 capabilities N04 reconciliadas como owners/evidence; as 7 declarações originais continuam presentes e foram preservadas em snapshot histórico; 4 adapters N03 estão em `ADAPTER_REQUIRED`; `currentExecutionStatus` foi adicionado sem substituir os registros antigos. Commits `eac0b85bc4943d176c06007c99bc2fab5749b058` e `05208e75d1e18a97449e8977ae7124bb8ee37c38`.
 - Estado: correções de fonte documental; scripts de integridade não executados nesta sessão; main intacto.
+
+### 6.3.1 Autoimunidade do verificador de autoridade
+
+O script `scripts/verify-soul-capability-authority.mjs` recebeu uma camada aditiva que exige `currentExecutionStatus` para cada registro historicamente declarado não executável, valida os estados permitidos, compara `canonicalOwner` com o owner declarado e exige evidência não vazia. O verificador mantém a checagem anterior de que o ID aparece na fonte citada. O script foi alterado em branch, mas não foi executado nesta sessão; a nova guarda está em CÓDIGO-FONTE, ainda não em VALIDADO.
 
 ### 6.4 Evidência de reauditoria não deve ser promovida
 
