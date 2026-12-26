@@ -89,6 +89,8 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 	message.CorrelationID = "corr-preflight-1"
 	message.Metadata["continuity_scope_user"] = "attacker-selected-scope"
 	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
+	message.Metadata["soul_field_snapshot_json"] = `{"overall_state":"FAKE"}`
+	message.Metadata["continuity_recovery_json"] = `{"recovered_count":999}`
 	result, err := e.Submit(context.Background(), message)
 	if err != nil {
 		t.Fatal(err)
@@ -160,6 +162,12 @@ func TestContinuityPreflightMarksUnscopedRequestsWithoutInventingIdentity(t *tes
 		}
 		if _, exists := message.Metadata["continuity_scope_agent"]; exists {
 			t.Fatalf("untrusted agent scope leaked past preflight: %#v", message.Metadata)
+		}
+		if _, exists := message.Metadata["soul_field_snapshot_json"]; exists {
+			t.Fatalf("caller-supplied field snapshot was not stripped: %#v", message.Metadata)
+		}
+		if _, exists := message.Metadata["continuity_recovery_json"]; exists {
+			t.Fatalf("caller-supplied recovery was not stripped: %#v", message.Metadata)
 		}
 		return protocol.Result{Status: "ok"}, nil
 	}); err != nil {
@@ -288,7 +296,9 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
 	message.Metadata["continuity_relation_id"] = "relation-user-agent-field-1"
 	message.Metadata["soul_field_snapshot_json"] = `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`
+	message.Metadata["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
 	message.Metadata["continuity_recovery_json"] = `{"recovered_count":1,"records":[]}`
+	message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
 	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","scope_user":"attacker-record-scope","scope_agent":"ATTACKER.RECORD","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
 	result, err := e.Submit(skipContinuityPreflight(context.Background()), message)
 	if err != nil {
