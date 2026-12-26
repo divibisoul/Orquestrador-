@@ -75,6 +75,9 @@ func TestFieldDiscoveryRelatesNativePeersSARAAndExternalProviders(t *testing.T) 
 	if report["overall_state"] != "PARTIAL" {
 		t.Fatalf("unconfigured peer was hidden instead of preserved: %+v", report)
 	}
+	if report["overall_state_semantics"] == nil {
+		t.Fatalf("field completeness semantics must not imply every provider is executable: %+v", report)
+	}
 	peers, ok := report["native_peer_relations"].([]any)
 	if !ok || len(peers) != 2 {
 		t.Fatalf("expected both native peer slots, got %#v", report["native_peer_relations"])
