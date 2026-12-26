@@ -216,7 +216,8 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	}
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
 		"sara_input": "revisar o campo federado",
-		"sara_context_json": `{"field_snapshot":{"peers":["N01","N02"]},"continuity_recovery":{"open_count":2}}`,
+		"sara_context_json": `{"field_snapshot":{"peers":["N01","N02"]}}`,
+		"continuity_recovery_json": `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
 		"correlation_id": "corr-cycle-field-1",
 	})
 	if err != nil {
@@ -224,7 +225,11 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	}
 	contextPayload, ok := gotBody["context"].(map[string]any)
 	if !ok || contextPayload["field_snapshot"] == nil || contextPayload["continuity_recovery"] == nil {
-		t.Fatalf("federated field and continuity context were not passed to SARA: %#v", gotBody)
+		t.Fatalf("federated field and recovered continuity context were not passed to SARA: %#v", gotBody)
+	}
+	continuity := contextPayload["continuity_recovery"].(map[string]any)
+	if continuity["recovered_count"] != float64(2) {
+		t.Fatalf("continuity recovery was not reintegrated into SARA context: %#v", continuity)
 	}
 	if result.Metadata["sara_transport"] != "HTTP" {
 		t.Fatalf("SARA operation result missing transport provenance: %#v", result)
