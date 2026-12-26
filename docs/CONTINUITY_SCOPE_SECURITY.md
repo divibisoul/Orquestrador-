@@ -18,6 +18,10 @@ SARA's `scope_user` and `scope_agent` fields are partition keys. They are not, b
 - Direct `sara.continuity.record` and `sara.continuity.recover` operations resolve scope from deployment configuration at the operation boundary.
 - If no deployment user scope exists, direct record/recovery fails closed; optional preflight remains explicitly `UNSCOPED`.
 - A caller may supply a `relation_id` as relationship metadata, but it cannot change tenant scope.
+- Caller-supplied `continuity_preflight_skip` metadata is stripped; recursion suppression uses a private Go context marker that external request metadata cannot forge.
+- Caller-supplied preflight outputs (`continuity_recovery_json`, `soul_field_snapshot_json`, and their provenance labels) are removed before discovery/recovery. Only successful preflight operations repopulate them with explicit provenance.
+- `sara.cycle` marks raw caller context as `CALLER_SUPPLIED_UNVERIFIED`; only preflight-tagged recovery and field snapshots are promoted as verified.
+- Checkpoint enrichment preserves caller-supplied scope, source, participant, snapshot, and recovery values in history while setting the current values from trusted execution context.
 
 ## Multi-user limitation
 
