@@ -72,7 +72,6 @@ func TestSubmitPreflightBlocksHandlerWhenRecoveryFails(t *testing.T) {
 	}
 }
 
-
 func TestSubmitPostflightPersistsCheckpointAfterHandler(t *testing.T) {
 	e, _ := newEngine(t, 2)
 	defer e.Shutdown(context.Background())
