@@ -5,6 +5,13 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'fix/ro-ciclo-05-n07-jev-boundary-2026-12-25'
+    paths:
+      - 'orchestrator/capability_upgrade.go'
+      - 'orchestrator/capability_upgrade_test.go'
+      - '.github/workflows/rgo-integration.yml'
 
 jobs:
   verify:
