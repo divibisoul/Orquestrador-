@@ -455,6 +455,9 @@ func (s *Server) capabilities(w http.ResponseWriter, r *http.Request) {
 				"sara.state@1.0.0",
 				"sara.capabilities@1.0.0",
 				"sara.trace@1.0.0",
+				"sara.continuity.record@1.0.0",
+				"sara.continuity.recover@1.0.0",
+				"sara.continuity.status@1.0.0",
 			},
 		},
 	})
