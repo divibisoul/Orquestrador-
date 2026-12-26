@@ -325,6 +325,7 @@ func main() {
 		fieldSources.ExternalDescribe = func(ctx context.Context, correlation string) (map[string]any, error) {
 			request := protocol.NewMessage(protocol.N07, protocol.N07, "command", orchestrator.ExternalFederationDescribeOperation, nil)
 			request.CorrelationID = correlation
+			request.Metadata["continuity_preflight_skip"] = "true"
 			response, err := e.Submit(ctx, request)
 			if err != nil {
 				return nil, err
