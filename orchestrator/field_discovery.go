@@ -188,13 +188,13 @@ func RegisterFieldDiscoveryOperation(e *Engine, sources FieldDiscoverySources) e
 			overall = "PARTIAL"
 		}
 		report := map[string]any{
-			"schema_version": "1.0.0",
-			"operation":      FieldDiscoveryOperation,
-			"overall_state": overall,
+			"schema_version":          "1.0.0",
+			"operation":               FieldDiscoveryOperation,
+			"overall_state":           overall,
 			"overall_state_semantics": "COMPLETE means all configured discovery source classes returned an observable inventory; it does not mean every capability is executable or every external provider is enabled.",
-			"source": protocol.N07,
-			"correlation_id": correlation,
-			"observed_at":    now,
+			"source":                  protocol.N07,
+			"correlation_id":          correlation,
+			"observed_at":             now,
 			"local_environment": map[string]any{
 				"nucleus":               protocol.N07,
 				"runtime":               runtime.Version(),
