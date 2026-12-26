@@ -21,6 +21,8 @@ jobs:
         with:
           go-version: "1.25.x"
           cache: true
+      - name: Show gofmt diff
+        run: gofmt -d rgo/trinity_operation.go rgo/trinity_operation_test.go
       - name: Go formatting
         run: |
           set -euo pipefail
