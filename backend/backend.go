@@ -243,6 +243,13 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		}
 		metadata["continuity_preflight_required"] = strconv.FormatBool(parsed)
 	}
+	if required, exists := input["field_discovery_required"]; exists {
+		parsed, ok := required.(bool)
+		if !ok {
+			return nil, nil, errors.New("field_discovery_required must be boolean")
+		}
+		metadata["field_discovery_required"] = strconv.FormatBool(parsed)
+	}
 	if record, exists := input["continuity_record"]; exists {
 		checkpoint, ok := record.(map[string]any)
 		if !ok || len(checkpoint) == 0 {
