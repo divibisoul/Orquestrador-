@@ -136,7 +136,7 @@ func TestN07FederatesToRealN04N05N06NativeCapabilities(t *testing.T) {
 		})
 	}
 }
-func TestN07PersistsRGOStageToRealN01HortaCore(t *testing.T) {
+func TestN07StoresRGOStageInRealN01HortaCoreAndReportsProcessLocalScope(t *testing.T) {
 	requiredEnv(t, "SOUL_MESH_HMAC_SECRET")
 	requiredEnv(t, "SOUL_MESH_N01_URL")
 
@@ -193,8 +193,28 @@ func TestN07PersistsRGOStageToRealN01HortaCore(t *testing.T) {
 	if !ok {
 		t.Fatalf("REAL_RGO_HORTA_PAYLOAD_MISSING result=%#v", result)
 	}
-	if persisted, _ := payload["persisted"].(bool); !persisted {
-		t.Fatalf("REAL_RGO_HORTA_NOT_PERSISTED payload=%#v", payload)
+	// N01's current HortaCore is process-local. This E2E verifies the truthful
+	// receipt and must not be interpreted as durable persistence.
+	if persisted, _ := payload["persisted"].(bool); persisted {
+		t.Fatalf("REAL_RGO_HORTA_FALSE_DURABILITY_CLAIM payload=%#v", payload)
+	}
+	if durable, _ := payload["durable"].(bool); durable {
+		t.Fatalf("REAL_RGO_HORTA_FALSE_DURABLE_CLAIM payload=%#v", payload)
+	}
+	if storedInMemory, _ := payload["storedInMemory"].(bool); !storedInMemory {
+		t.Fatalf("REAL_RGO_HORTA_PROCESS_LOCAL_STORE_NOT_CONFIRMED payload=%#v", payload)
+	}
+	if scope, _ := payload["storage_scope"].(string); scope != "PROCESS_LOCAL" {
+		t.Fatalf("REAL_RGO_HORTA_STORAGE_SCOPE_MISMATCH got=%q", scope)
+	}
+	if authority, _ := payload["storage_authority"].(string); authority != "N01.HortaCore" {
+		t.Fatalf("REAL_RGO_HORTA_AUTHORITY_MISMATCH got=%q", authority)
+	}
+	if sequence, ok := payload["sequence"].(float64); !ok || sequence <= 0 {
+		t.Fatalf("REAL_RGO_HORTA_SEQUENCE_MISSING payload=%#v", payload)
+	}
+	if changedAt, ok := payload["change_timestamp"].(float64); !ok || changedAt <= 0 {
+		t.Fatalf("REAL_RGO_HORTA_CHANGE_TIMESTAMP_MISSING payload=%#v", payload)
 	}
 	if key, _ := payload["key"].(string); !strings.Contains(key, "e2e-rgo-horta-finding") ||
 		!strings.Contains(key, correlation) ||
