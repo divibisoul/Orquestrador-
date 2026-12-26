@@ -314,9 +314,16 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	if stored["scope_user"] != "trusted-postflight-user" || stored["scope_agent"] != "trusted-postflight-agent" || stored["relation_id"] != "relation-user-agent-field-1" {
 		t.Fatalf("user, assistant and relation identities were not preserved: %#v", stored)
 	}
+	if len(stored["scope_user_history"].([]any)) != 1 || len(stored["scope_agent_history"].([]any)) != 1 {
+		t.Fatalf("caller-supplied scope claims were not preserved as unverified history: %#v", stored)
+	}
 	relationContext := stored["relation_context"].(map[string]any)
 	if relationContext["soul_field_snapshot"] == nil || relationContext["continuity_recovery"] == nil || relationContext["n07_operation"] != message.Operation {
 		t.Fatalf("three-field relation context was not reintegrated: %#v", relationContext)
+	}
+	if relationContext["soul_field_snapshot_provenance"] != "N07_PREFLIGHT_DISCOVERY" ||
+		relationContext["continuity_recovery_provenance"] != "N07_PREFLIGHT_RECOVERY" {
+		t.Fatalf("field and recovery provenance were not retained: %#v", relationContext)
 	}
 	participants := relationContext["participants"].([]any)
 	if len(participants) != 2 {
