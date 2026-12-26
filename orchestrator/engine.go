@@ -24,6 +24,7 @@ import (
 type Handler func(context.Context, protocol.Message) (protocol.Result, error)
 
 type SubmitPreflight func(context.Context, *protocol.Message) error
+type SubmitPostflight func(context.Context, protocol.Message, *protocol.Result, error) error
 
 type OperationRegistration struct {
 	Name      string
@@ -70,6 +71,7 @@ type Engine struct {
 	metrics          *observability.Metrics
 	logger           *observability.Logger
 	preflight        SubmitPreflight
+	postflight       SubmitPostflight
 	rateLimit        int
 	routeTTL         time.Duration
 	failureThreshold uint64
@@ -366,6 +368,16 @@ func (e *Engine) SetSubmitPreflight(preflight SubmitPreflight) error {
 	return nil
 }
 
+func (e *Engine) SetSubmitPostflight(postflight SubmitPostflight) error {
+	if e == nil {
+		return errors.New("orchestrator engine is required")
+	}
+	e.mu.Lock()
+	e.postflight = postflight
+	e.mu.Unlock()
+	return nil
+}
+
 func (e *Engine) allow(source string) bool {
 	e.mu.Lock()
 	defer e.mu.Unlock()
@@ -481,6 +493,23 @@ func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol
 	}()
 
 	result, err := handler(runCtx, message)
+	e.mu.RLock()
+	postflight := e.postflight
+	e.mu.RUnlock()
+	if postflight != nil {
+		if postErr := postflight(runCtx, message, &result, err); postErr != nil {
+			if result.Metadata == nil {
+				result.Metadata = make(map[string]string)
+			}
+			result.Metadata["continuity_record_state"] = "FAILED"
+			result.Metadata["continuity_record_error"] = postErr.Error()
+			if err == nil {
+				err = fmt.Errorf("submit postflight: %w", postErr)
+				result.Status = "partial"
+				result.Error = err.Error()
+			}
+		}
+	}
 	if result.Metadata == nil {
 		result.Metadata = make(map[string]string)
 	}
