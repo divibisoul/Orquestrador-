@@ -410,6 +410,17 @@ func (e *Engine) recordFailure() {
 func (e *Engine) recordSuccess() { e.failures.Store(0) }
 
 func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+	return e.submit(ctx, message, false)
+}
+
+// SubmitInternal is reserved for trusted, locally constructed operations that
+// must not recursively re-enter submit preflight. External request handlers
+// must always use Submit or Execute.
+func (e *Engine) SubmitInternal(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+	return e.submit(ctx, message, true)
+}
+
+func (e *Engine) submit(ctx context.Context, message protocol.Message, bypassPreflight bool) (protocol.Result, error) {
 	start := time.Now()
 	e.sequence.Add(1)
 	e.metrics.Requests.Add(1)
@@ -440,7 +451,7 @@ func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol
 	e.mu.RLock()
 	preflight := e.preflight
 	e.mu.RUnlock()
-	if preflight != nil {
+	if preflight != nil && !bypassPreflight {
 		if err := preflight(ctx, &message); err != nil {
 			e.recordFailure()
 			return reject("blocked", fmt.Errorf("submit preflight: %w", err))
