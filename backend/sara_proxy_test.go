@@ -126,7 +126,6 @@ func contains(values []string, expected string) bool {
 
 var _ = protocol.Message{}
 
-
 func TestSARAProxyContinuityEndpointsPreserveScopeAndCorrelation(t *testing.T) {
 	var recordBody map[string]any
 	var recoverBody map[string]any
@@ -215,10 +214,10 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
-		"sara_input": "revisar o campo federado",
-		"sara_context_json": `{"field_snapshot":{"peers":["N01","N02"]}}`,
+		"sara_input":               "revisar o campo federado",
+		"sara_context_json":        `{"field_snapshot":{"peers":["N01","N02"]}}`,
 		"continuity_recovery_json": `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
-		"correlation_id": "corr-cycle-field-1",
+		"correlation_id":           "corr-cycle-field-1",
 	})
 	if err != nil {
 		t.Fatal(err)
