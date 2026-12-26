@@ -214,17 +214,22 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
-		"sara_input":               "revisar o campo federado",
-		"sara_context_json":        `{"field_snapshot":{"peers":["N01","N02"]}}`,
-		"continuity_recovery_json": `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
-		"correlation_id":           "corr-cycle-field-1",
+		"sara_input":                "revisar o campo federado",
+		"sara_context_json":         `{"request_context":{"purpose":"field integration"}}`,
+		"continuity_recovery_json":   `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
+		"soul_field_snapshot_json":   `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
+		"correlation_id":             "corr-cycle-field-1",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	contextPayload, ok := gotBody["context"].(map[string]any)
-	if !ok || contextPayload["field_snapshot"] == nil || contextPayload["continuity_recovery"] == nil {
+	if !ok || contextPayload["request_context"] == nil || contextPayload["soul_field_snapshot"] == nil || contextPayload["continuity_recovery"] == nil {
 		t.Fatalf("federated field and recovered continuity context were not passed to SARA: %#v", gotBody)
+	}
+	fieldSnapshot := contextPayload["soul_field_snapshot"].(map[string]any)
+	if fieldSnapshot["overall_state"] != "COMPLETE" {
+		t.Fatalf("field snapshot was not reintegrated into SARA context: %#v", fieldSnapshot)
 	}
 	continuity := contextPayload["continuity_recovery"].(map[string]any)
 	if continuity["recovered_count"] != float64(2) {
