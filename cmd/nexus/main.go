@@ -152,45 +152,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	// Every scoped N07 request recovers open continuity records before routing.
-	// Internal continuity operations bypass this hook to avoid recursive recovery.
-	if err := e.SetSubmitPreflight(func(ctx context.Context, message *protocol.Message) error {
-		if message == nil {
-			return errors.New("continuity preflight message is required")
-		}
-		if message.Metadata == nil {
-			message.Metadata = make(map[string]string)
-		}
-		if strings.HasPrefix(message.Operation, "sara.continuity.") || strings.EqualFold(message.Metadata["continuity_preflight_skip"], "true") {
-			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
-			return nil
-		}
-		scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"])
-		scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"])
-		if scopeUser == "" || scopeAgent == "" {
-			if strings.EqualFold(message.Metadata["continuity_preflight_required"], "true") {
-				return errors.New("CONTINUITY_SCOPE_REQUIRED")
-			}
-			message.Metadata["continuity_preflight_state"] = "UNSCOPED"
-			return nil
-		}
-		preflightCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
-		defer cancel()
-		recovered, err := saraProxy.ContinuityRecover(
-			preflightCtx, scopeUser, scopeAgent, false, "", 20, message.CorrelationID,
-		)
-		if err != nil {
-			return fmt.Errorf("CONTINUITY_PREFLIGHT_FAILED: %w", err)
-		}
-		raw, err := json.Marshal(recovered)
-		if err != nil {
-			return fmt.Errorf("encode continuity recovery: %w", err)
-		}
-		message.Metadata["continuity_recovery_json"] = string(raw)
-		message.Metadata["continuity_preflight_state"] = "RECOVERED"
-		message.Metadata["continuity_recovery_count"] = fmt.Sprintf("%v", recovered["recovered_count"])
-		return nil
-	}); err != nil {
+	if err := registerContinuityPreflight(e, saraProxy); err != nil {
 		log.Fatal(err)
 	}
 
