@@ -114,10 +114,10 @@ func (legacyHortaSink) CallWithCorrelation(_ context.Context, _, _ string, _ map
 	return map[string]any{"payload": map[string]any{"persisted": true}}, nil
 }
 
-func decodeTrinityResult(t *testing.T, result protocol.Result) map[string]any {
+func decodeTrinityResult(t *testing.T, metadata map[string]string) map[string]any {
 	t.Helper()
 	var decoded map[string]any
-	if err := json.Unmarshal([]byte(result.Metadata["rgo_trinity_result_json"]), &decoded); err != nil {
+	if err := json.Unmarshal([]byte(metadata["rgo_trinity_result_json"]), &decoded); err != nil {
 		t.Fatalf("invalid RGO Trinity result metadata: %v", err)
 	}
 	return decoded
@@ -134,7 +134,7 @@ func TestRegisterTrinityOperationDoesNotCallProcessLocalStorageDurable(t *testin
 	if err == nil || result.Status != "blocked" || sink.calls != 1 {
 		t.Fatalf("process-local Horta receipt must remain non-durable: %#v err=%v calls=%d", result, err, sink.calls)
 	}
-	decoded := decodeTrinityResult(t, result)
+	decoded := decodeTrinityResult(t, result.Metadata)
 	if decoded["hortacore_persisted"] != false || decoded["hortacore_durable"] != false || decoded["hortacore_stored_in_memory"] != true {
 		t.Fatalf("incorrect process-local durability projection: %#v", decoded)
 	}
