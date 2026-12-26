@@ -160,7 +160,6 @@ func TestRegisterTrinityOperationDoesNotTrustLegacyPersistedFlag(t *testing.T) {
 	}
 }
 
-
 type multiStageTrinitySource struct{}
 
 func (multiStageTrinitySource) RGOTrinity(_ context.Context, _ map[string]any, _ string) (map[string]any, error) {
