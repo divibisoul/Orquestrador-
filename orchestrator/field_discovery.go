@@ -190,8 +190,9 @@ func RegisterFieldDiscoveryOperation(e *Engine, sources FieldDiscoverySources) e
 		report := map[string]any{
 			"schema_version": "1.0.0",
 			"operation":      FieldDiscoveryOperation,
-			"overall_state":  overall,
-			"source":         protocol.N07,
+			"overall_state": overall,
+			"overall_state_semantics": "COMPLETE means all configured discovery source classes returned an observable inventory; it does not mean every capability is executable or every external provider is enabled.",
+			"source": protocol.N07,
 			"correlation_id": correlation,
 			"observed_at":    now,
 			"local_environment": map[string]any{
