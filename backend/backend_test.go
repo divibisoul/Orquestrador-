@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/divibisoul/Orquestrador-/protocol"
 )
@@ -301,7 +300,8 @@ func TestServerExposesArtifactPersistenceFailure(t *testing.T) {
 		t.Fatal(err)
 	}
 	persistence, ok := response["persistence"].(map[string]any)
-	if !ok || persistence["state"] != "BLOCKED" || !strings.Contains(persistence["error"].(string), "persistence unavailable") {
+	persistenceError, _ := persistence["error"].(string)
+	if !ok || persistence["state"] != "BLOCKED" || !strings.Contains(persistenceError, "persistence unavailable") {
 		t.Fatalf("artifact persistence failure was hidden: %#v", response)
 	}
 }
@@ -318,5 +318,3 @@ func TestServerRejectsNonGETStorageReads(t *testing.T) {
 		}
 	}
 }
-
-var _ = time.Time{}
