@@ -14,6 +14,17 @@ import (
 	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
+type continuityPreflightContextKey struct{}
+
+func skipContinuityPreflight(ctx context.Context) context.Context {
+	return context.WithValue(ctx, continuityPreflightContextKey{}, true)
+}
+
+func continuityPreflightSkipped(ctx context.Context) bool {
+	skipped, _ := ctx.Value(continuityPreflightContextKey{}).(bool)
+	return skipped
+}
+
 // registerContinuityLifecycle discovers the current field and recovers scoped
 // open work before routing; an optional append-only checkpoint is persisted
 // after execution. Until N07 has a verified per-user principal, continuity scope
@@ -29,7 +40,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if message.Metadata == nil {
 			message.Metadata = make(map[string]string)
 		}
-		if strings.HasPrefix(message.Operation, "sara.continuity.") || strings.EqualFold(message.Metadata["continuity_preflight_skip"], "true") {
+		internalSkip := continuityPreflightSkipped(ctx)
+		delete(message.Metadata, "continuity_preflight_skip")
+		if strings.HasPrefix(message.Operation, "sara.continuity.") || internalSkip {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
 		}
@@ -103,10 +116,10 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		}
 
 		fieldCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		fieldCtx = skipContinuityPreflight(fieldCtx)
 		fieldMessage := protocol.NewMessage(
 			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation, nil,
 		)
-		fieldMessage.Metadata["continuity_preflight_skip"] = "true"
 		fieldMessage.CorrelationID = message.CorrelationID
 		fieldResult, err := engine.Submit(fieldCtx, fieldMessage)
 		cancel()
