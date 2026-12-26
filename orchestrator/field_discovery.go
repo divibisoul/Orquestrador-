@@ -235,9 +235,11 @@ func RegisterFieldDiscoveryOperation(e *Engine, sources FieldDiscoverySources) e
 			TraceID: message.TraceID, CorrelationID: correlation,
 			Source: "N07.field", Target: message.Source, Status: "ok",
 			Metadata: map[string]string{
-				"field_overall_state": overall,
-				"field_report_json":   string(raw),
-				"peer_count":          fmt.Sprintf("%d", len(observations)),
+				"field_overall_state":        overall,
+				"field_report_json":          string(raw),
+				"soul_field_snapshot_json":   string(raw),
+				"soul_field_discovery_state": overall,
+				"peer_count":                 fmt.Sprintf("%d", len(observations)),
 			},
 		}, nil
 	})
