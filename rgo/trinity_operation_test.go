@@ -3,6 +3,7 @@ package rgo
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"testing"
 
 	"github.com/divibisoul/Orquestrador-/neural"
@@ -156,5 +157,106 @@ func TestRegisterTrinityOperationDoesNotTrustLegacyPersistedFlag(t *testing.T) {
 	decoded := decodeTrinityResult(t, result.Metadata)
 	if decoded["hortacore_storage_scope"] != "UNCONFIRMED" || decoded["integration_status"] != "VALIDATED_HORTA_DURABILITY_UNCONFIRMED" {
 		t.Fatalf("legacy receipt was promoted without durable evidence: %#v", decoded)
+	}
+}
+
+
+type multiStageTrinitySource struct{}
+
+func (multiStageTrinitySource) RGOTrinity(_ context.Context, _ map[string]any, _ string) (map[string]any, error) {
+	return map[string]any{
+		"final_status": "VALIDATED",
+		"stages": []any{
+			map[string]any{
+				"stage": "ARA", "cycle_id": "gold-cycle", "finding_id": "finding-1",
+				"output_hash": "sha256:out-1", "eru_snapshot_hash": "sha256:eru-1",
+				"rgo_evidence_chain_hash": "sha256:rgo-1",
+			},
+			map[string]any{
+				"stage": "ETR", "cycle_id": "gold-cycle", "finding_id": "finding-2",
+				"output_hash": "sha256:out-2",
+			},
+			map[string]any{
+				"stage": "ITR", "cycle_id": "gold-cycle", "finding_id": "finding-3",
+				"output_hash": "sha256:out-3",
+			},
+		},
+	}, nil
+}
+
+type failFirstHortaSink struct{ calls int }
+
+func (f *failFirstHortaSink) CallWithCorrelation(_ context.Context, nucleus, capability string, _ map[string]any, _ string) (map[string]any, error) {
+	if nucleus != "N01" || capability != "rgo.hortacore.store" {
+		return nil, errors.New("unexpected Horta route")
+	}
+	f.calls++
+	if f.calls == 1 {
+		return nil, errors.New("transient Horta failure")
+	}
+	return map[string]any{"payload": map[string]any{
+		"persisted": true, "durable": true, "storedInMemory": false, "storage_scope": "DURABLE",
+	}}, nil
+}
+
+func TestRegisterTrinityOperationPreservesFailedStageEvidenceAndContinues(t *testing.T) {
+	e := newTestEngine(t)
+	sink := &failFirstHortaSink{}
+	if err := RegisterTrinityOperation(e, multiStageTrinitySource{}, sink); err != nil {
+		t.Fatal(err)
+	}
+	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
+		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
+	})
+	if err == nil || result.Status != "blocked" || sink.calls != 3 {
+		t.Fatalf("expected partial block after all stages were attempted: %#v err=%v calls=%d", result, err, sink.calls)
+	}
+	decoded := decodeTrinityResult(t, result.Metadata)
+	if decoded["hortacore_persisted"] != false || decoded["hortacore_storage_scope"] != "PARTIAL" {
+		t.Fatalf("partial persistence must not be promoted: %#v", decoded)
+	}
+	results, ok := decoded["hortacore_results"].([]any)
+	if !ok || len(results) != 3 {
+		t.Fatalf("expected three per-stage outcomes: %#v", decoded["hortacore_results"])
+	}
+	first, _ := results[0].(map[string]any)
+	for key, want := range map[string]any{
+		"status": "BLOCKED_HORTA", "cycle_id": "gold-cycle", "finding_id": "finding-1",
+		"output_hash": "sha256:out-1", "eru_snapshot_hash": "sha256:eru-1",
+		"rgo_evidence_chain_hash": "sha256:rgo-1", "error": "transient Horta failure",
+	} {
+		if first[key] != want {
+			t.Fatalf("failed stage evidence %s=%v want=%v; record=%#v", key, first[key], want, first)
+		}
+	}
+	second, _ := results[1].(map[string]any)
+	secondPayload, _ := second["payload"].(map[string]any)
+	if secondPayload["durable"] != true {
+		t.Fatalf("second stage did not continue after first failure: %#v", second)
+	}
+	third, _ := results[2].(map[string]any)
+	thirdPayload, _ := third["payload"].(map[string]any)
+	if thirdPayload["durable"] != true {
+		t.Fatalf("third stage did not continue after first failure: %#v", third)
+	}
+}
+
+type emptyStagesTrinitySource struct{}
+
+func (emptyStagesTrinitySource) RGOTrinity(_ context.Context, _ map[string]any, _ string) (map[string]any, error) {
+	return map[string]any{"final_status": "VALIDATED"}, nil
+}
+
+func TestRegisterTrinityOperationBlocksValidatedResultWithoutStages(t *testing.T) {
+	e := newTestEngine(t)
+	sink := &fakeHortaSink{}
+	if err := RegisterTrinityOperation(e, emptyStagesTrinitySource{}, sink); err != nil {
+		t.Fatal(err)
+	}
+	result, err := e.Execute(context.Background(), "rgo.trinity.process@1.0.0", []float64{0}, map[string]string{
+		"rgo_envelope_json": `{"schema_version":"1.0.0"}`,
+	})
+	if err == nil || result.Status != "blocked" || sink.calls != 0 {
+		t.Fatalf("validated result without stages must remain blocked: %#v err=%v calls=%d", result, err, sink.calls)
 	}
 }
