@@ -135,18 +135,50 @@ func (e Envelope) Validate() error {
 	if strings.TrimSpace(e.Source.System) == "" || strings.TrimSpace(e.Source.Module) == "" || strings.TrimSpace(e.Source.Version) == "" {
 		return errors.New("RGO_SOURCE_REQUIRED")
 	}
-	if e.Epistemic.Mode == "" || e.Epistemic.Verification == "" {
-		return errors.New("RGO_EPISTEMIC_REQUIRED")
+	switch e.Epistemic.Mode {
+	case Execution, Inspection, Inference, External:
+	default:
+		return errors.New("RGO_EPISTEMIC_MODE_INVALID")
 	}
-	if e.Actionability.Status == "" {
-		return errors.New("RGO_ACTIONABILITY_REQUIRED")
+	switch e.Epistemic.Verification {
+	case Verified, Unverified, Inconclusive:
+	default:
+		return errors.New("RGO_EPISTEMIC_VERIFICATION_INVALID")
+	}
+	switch e.Actionability.Status {
+	case Actionable, NonActionable, Informational, Duplicate, InconclusiveActionability, UndefinedActionability:
+	default:
+		return errors.New("RGO_ACTIONABILITY_INVALID")
+	}
+	switch e.Dual.Status {
+	case DualDerived, DualUnresolved, DualNotApplicable:
+	default:
+		return errors.New("RGO_DUAL_STATUS_INVALID")
+	}
+	switch e.Capability.State {
+	case "", CapabilityDerived, CapabilityImplemented, CapabilityTested, CapabilityValidated, CapabilityPromotable, CapabilityPromoted:
+	default:
+		return errors.New("RGO_CAPABILITY_STATE_INVALID")
 	}
 	if strings.TrimSpace(e.Failure.Type) == "" || strings.TrimSpace(e.Failure.Description) == "" || strings.TrimSpace(e.Failure.Nature) == "" {
 		return errors.New("RGO_FAILURE_REQUIRED")
 	}
 
-	if e.Dual.Status == DualDerived && (strings.TrimSpace(e.CorrectionBoundary.ProblemToResolve) == "" || strings.TrimSpace(e.CorrectionBoundary.RequiredProperty) == "" || strings.TrimSpace(e.Dual.Property) == "") {
-		return errors.New("RGO_DUAL_DERIVATION_REQUIRED")
+	if e.Dual.Status == DualDerived {
+		if strings.TrimSpace(e.CorrectionBoundary.ProblemToResolve) == "" || strings.TrimSpace(e.CorrectionBoundary.RequiredProperty) == "" || strings.TrimSpace(e.Dual.Property) == "" {
+			return errors.New("RGO_DUAL_DERIVATION_REQUIRED")
+		}
+		if e.Dual.Property != e.CorrectionBoundary.RequiredProperty {
+			return errors.New("RGO_DUAL_PROPERTY_MISMATCH")
+		}
+		if len(e.Dual.EvidenceRefs) != len(e.Evidence) {
+			return errors.New("RGO_DUAL_EVIDENCE_MISMATCH")
+		}
+		for i, ev := range e.Evidence {
+			if e.Dual.EvidenceRefs[i] != ev.ID {
+				return errors.New("RGO_DUAL_EVIDENCE_MISMATCH")
+			}
+		}
 	}
 	if len(e.Evidence) == 0 {
 		return errors.New("RGO_EVIDENCE_REQUIRED")
