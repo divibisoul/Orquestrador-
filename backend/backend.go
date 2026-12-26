@@ -411,6 +411,11 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		} else if limit, ok := input["limit"].(int); ok {
 			metadata["sara_limit"] = strconv.Itoa(limit)
 		}
+		if offset, ok := input["offset"].(float64); ok {
+			metadata["sara_offset"] = strconv.Itoa(int(offset))
+		} else if offset, ok := input["offset"].(int); ok {
+			metadata["sara_offset"] = strconv.Itoa(offset)
+		}
 		return []float64{0}, metadata, nil
 	case "sara.continuity.status":
 		return []float64{0}, metadata, nil
