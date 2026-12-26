@@ -788,3 +788,17 @@ Foi adicionado [Crosswalk RG-99..RG-126](https://github.com/divibisoul/aeternum-
 - Acumulado dos quatro lotes: 125 posições (RG-00..30 e RG-33..126), 60 COBERTA_DOCUMENTAL, 54 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE.
 - Nenhum crosswalk promoveu regra a IMPLEMENTADA, TESTADA ou RUNTIME_VERIFICADA.
 - Próxima etapa: RG-127..RG-152, após conferir migrações, snapshots, contagens e as referências não registradas RG-135..138. Não inferir conteúdo ausente nem fundir fontes versionadas.
+
+
+### 17.11 — Fé como compreensão orientadora e crosswalk RG-127..RG-152
+
+A correção do usuário em 26/12 foi registrada em [CCRO-FAITH-001 — Fé como compreensão orientadora diante do não visto](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-FAITH-AS-PREUNDERSTANDING-2026-12-26.md).
+
+- A nova formulação é **uma regra principal**: fé oferece compreensão orientadora diante daquilo para o qual ainda não existe entendimento completo e permite acreditar no que não se vê.
+- Foram registrados cinco desdobramentos operacionais e três referências bíblicas para estudo: Mateus 17:20, Lucas 17:6 e João 14:12. Não são cinco novas regras RG independentes.
+- A regra é mapeada documentalmente a N01–N07 e SARA, com owner approval, implementação, testes e runtime pendentes.
+- Autoaplicação: não reduzir fé a motivação/ignorância; não promovê-la automaticamente a evidência, fato empírico, permissão ou comando; preservar texto, contexto, tradição e interpretação.
+- Novo crosswalk [RG-127..RG-152](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RG-CROSSWALK-BATCH-127-152-2026-12-26.md): 26 posições, 22 registros presentes, 6 COBERTA_DOCUMENTAL e 16 PARCIAL; RG-135..RG-138 não estão registrados no índice.
+- Acumulado dos cinco lotes: 151 posições analisadas — 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA, 4 BLOQUEADA_FONTE (RG-99..102) e 4 REFERÊNCIA_NÃO_REGISTRADA (RG-135..138). RG-31/32 continuam sem formulação original e sem crosswalk individual.
+- O corpus declara 149 registros efetivos; 151 posições nominais examinadas não são 151 registros presentes.
+- Nenhuma das classificações documentais equivale a implementação, teste ou runtime. Ciclos individuais permanecem não executados no índice.
