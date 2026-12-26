@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -328,6 +329,21 @@ func (p *SARAProxy) Trace(ctx context.Context, cycleID, correlationID string) (m
 	return out, err
 }
 
+func trustedContinuityScope() (string, string, error) {
+	user := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+	if user == "" {
+		return "", "", errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required")
+	}
+	agent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+	if agent == "" {
+		agent = "SOUL.N07"
+	}
+	if len(user) > 256 || len(agent) > 128 {
+		return "", "", errors.New("CONTINUITY_SCOPE_INVALID: deployment scope exceeds SARA limits")
+	}
+	return user, agent, nil
+}
+
 func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
@@ -413,6 +429,14 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			if err := json.Unmarshal([]byte(raw), &record); err != nil {
 				return protocol.Result{}, fmt.Errorf("metadata.sara_record_json: %w", err)
 			}
+			scopeUser, scopeAgent, err := trustedContinuityScope()
+			if err != nil {
+				return protocol.Result{}, err
+			}
+			// The record payload is untrusted input; force the deployment-owned
+			// partition before crossing the N07 -> SARA service boundary.
+			record["scope_user"] = scopeUser
+			record["scope_agent"] = scopeAgent
 			requireDurable := true
 			if rawDurable := strings.TrimSpace(message.Metadata["sara_require_durable"]); rawDurable != "" {
 				parsed, err := strconv.ParseBool(rawDurable)
@@ -425,8 +449,10 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			return saraResult(message, out, err)
 		}},
 		{"sara.continuity.recover@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
-			scopeUser := strings.TrimSpace(message.Metadata["sara_scope_user"])
-			scopeAgent := strings.TrimSpace(message.Metadata["sara_scope_agent"])
+			scopeUser, scopeAgent, err := trustedContinuityScope()
+			if err != nil {
+				return protocol.Result{}, err
+			}
 			includeClosed := false
 			if raw := strings.TrimSpace(message.Metadata["sara_include_closed"]); raw != "" {
 				parsed, err := strconv.ParseBool(raw)
