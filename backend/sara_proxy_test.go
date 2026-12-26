@@ -250,7 +250,7 @@ func TestSARAContinuityOperationsEnforceTrustedDeploymentScope(t *testing.T) {
 
 	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
 	_, err = e.Execute(context.Background(), "sara.continuity.recover@1.0.0", nil, map[string]string{
-		"sara_scope_user": "attacker-user",
+		"sara_scope_user":  "attacker-user",
 		"sara_scope_agent": "attacker-agent",
 	})
 	if err == nil || !strings.Contains(err.Error(), "CONTINUITY_SCOPE_NOT_CONFIGURED") {
