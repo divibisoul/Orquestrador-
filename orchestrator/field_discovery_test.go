@@ -27,7 +27,7 @@ func TestFieldDiscoveryRelatesNativePeersSARAAndExternalProviders(t *testing.T) 
 	externalCalls := 0
 	discoverCalls := 0
 	err := RegisterFieldDiscoveryOperation(e, FieldDiscoverySources{
-		PeerNuclei: []string{"N01", "N02"},
+		PeerNuclei:     []string{"N01", "N02"},
 		PeerConfigured: func(nucleus string) bool { return nucleus == "N01" },
 		DiscoverPeer: func(_ context.Context, nucleus string) (map[string]any, error) {
 			discoverCalls++
@@ -35,7 +35,7 @@ func TestFieldDiscoveryRelatesNativePeersSARAAndExternalProviders(t *testing.T) 
 				return nil, errors.New("unexpected unconfigured peer probe")
 			}
 			return map[string]any{
-				"identity": "N01",
+				"identity":               "N01",
 				"executableCapabilities": []any{"android.device_info@1.0.0", "mesh.discovery@1.0.0"},
 			}, nil
 		},
@@ -145,7 +145,7 @@ func TestFieldDiscoveryMarksUnavailableRelationsWithoutInventingPresence(t *test
 	defer e.Shutdown(context.Background())
 
 	err := RegisterFieldDiscoveryOperation(e, FieldDiscoverySources{
-		PeerNuclei: []string{"N01"},
+		PeerNuclei:     []string{"N01"},
 		PeerConfigured: func(string) bool { return true },
 		DiscoverPeer: func(context.Context, string) (map[string]any, error) {
 			return nil, errors.New("connection refused")
@@ -176,7 +176,7 @@ func TestRegisterFieldDiscoveryRejectsDuplicatePeerIdentity(t *testing.T) {
 	e, _ := newEngine(t, 2)
 	defer e.Shutdown(context.Background())
 	err := RegisterFieldDiscoveryOperation(e, FieldDiscoverySources{
-		PeerNuclei: []string{"N01", " n01 "},
+		PeerNuclei:   []string{"N01", " n01 "},
 		DiscoverPeer: func(context.Context, string) (map[string]any, error) { return nil, nil },
 	})
 	if err == nil {
