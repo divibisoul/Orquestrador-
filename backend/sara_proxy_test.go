@@ -295,7 +295,7 @@ func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
 func TestSARAProxyContinuityRecoverAllRejectsMissingPaginationEvidence(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-1"}],"recovered_count":1,"offset":0,"limit":100,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"user-scope","scope_agent":"SOUL.N07"},"records":[{"record_id":"task-1"}],"recovered_count":1,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 	}))
 	defer server.Close()
 
