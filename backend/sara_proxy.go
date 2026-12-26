@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -142,6 +143,49 @@ func (p *SARAProxy) Capabilities(ctx context.Context, correlationID string) (map
 	return out, err
 }
 
+func (p *SARAProxy) ContinuityRecord(ctx context.Context, record map[string]any, requireDurable bool, correlationID string) (map[string]any, error) {
+	if record == nil {
+		return nil, errors.New("continuity record is required")
+	}
+	var out map[string]any
+	body := map[string]any{"record": record, "require_durable": requireDurable}
+	if err := p.request(ctx, http.MethodPost, "/v1/continuity/record", body, correlationID, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (p *SARAProxy) ContinuityRecover(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, limit int, correlationID string) (map[string]any, error) {
+	scopeUser = strings.TrimSpace(scopeUser)
+	scopeAgent = strings.TrimSpace(scopeAgent)
+	if scopeUser == "" || scopeAgent == "" {
+		return nil, errors.New("continuity scope_user and scope_agent are required")
+	}
+	if limit == 0 {
+		limit = 20
+	}
+	if limit < 1 || limit > 100 {
+		return nil, errors.New("continuity limit must be between 1 and 100")
+	}
+	var out map[string]any
+	body := map[string]any{
+		"scope_user": scopeUser, "scope_agent": scopeAgent,
+		"include_closed": includeClosed, "query": query, "limit": limit,
+	}
+	if err := p.request(ctx, http.MethodPost, "/v1/continuity/recover", body, correlationID, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (p *SARAProxy) ContinuityStatus(ctx context.Context, correlationID string) (map[string]any, error) {
+	var out map[string]any
+	if err := p.request(ctx, http.MethodGet, "/v1/continuity/status", nil, correlationID, &out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (p *SARAProxy) PublishVagus(ctx context.Context, event map[string]any, correlationID string) (map[string]any, error) {
 	var out map[string]any
 	if event == nil {
@@ -181,7 +225,17 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			if input == "" {
 				return protocol.Result{}, errors.New("metadata.sara_input is required")
 			}
-			out, err := proxy.Cycle(ctx, input, cycleID, message.CorrelationID)
+			var out map[string]any
+			var err error
+			if rawContext := strings.TrimSpace(message.Metadata["sara_context_json"]); rawContext != "" {
+				var federatedContext map[string]any
+				if err := json.Unmarshal([]byte(rawContext), &federatedContext); err != nil {
+					return protocol.Result{}, fmt.Errorf("metadata.sara_context_json: %w", err)
+				}
+				out, err = proxy.CycleWithContext(ctx, input, cycleID, message.CorrelationID, federatedContext)
+			} else {
+				out, err = proxy.Cycle(ctx, input, cycleID, message.CorrelationID)
+			}
 			return saraResult(message, out, err)
 		}},
 		{"sara.audit@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
@@ -211,6 +265,52 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 		{"sara.trace@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			cycleID := strings.TrimSpace(message.Metadata["sara_cycle_id"])
 			out, err := proxy.Trace(ctx, cycleID, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.continuity.record@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			raw := strings.TrimSpace(message.Metadata["sara_record_json"])
+			if raw == "" {
+				return protocol.Result{}, errors.New("metadata.sara_record_json is required")
+			}
+			var record map[string]any
+			if err := json.Unmarshal([]byte(raw), &record); err != nil {
+				return protocol.Result{}, fmt.Errorf("metadata.sara_record_json: %w", err)
+			}
+			requireDurable := true
+			if rawDurable := strings.TrimSpace(message.Metadata["sara_require_durable"]); rawDurable != "" {
+				parsed, err := strconv.ParseBool(rawDurable)
+				if err != nil {
+					return protocol.Result{}, errors.New("metadata.sara_require_durable must be boolean")
+				}
+				requireDurable = parsed
+			}
+			out, err := proxy.ContinuityRecord(ctx, record, requireDurable, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.continuity.recover@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			scopeUser := strings.TrimSpace(message.Metadata["sara_scope_user"])
+			scopeAgent := strings.TrimSpace(message.Metadata["sara_scope_agent"])
+			includeClosed := false
+			if raw := strings.TrimSpace(message.Metadata["sara_include_closed"]); raw != "" {
+				parsed, err := strconv.ParseBool(raw)
+				if err != nil {
+					return protocol.Result{}, errors.New("metadata.sara_include_closed must be boolean")
+				}
+				includeClosed = parsed
+			}
+			limit := 20
+			if raw := strings.TrimSpace(message.Metadata["sara_limit"]); raw != "" {
+				parsed, err := strconv.Atoi(raw)
+				if err != nil {
+					return protocol.Result{}, errors.New("metadata.sara_limit must be integer")
+				}
+				limit = parsed
+			}
+			out, err := proxy.ContinuityRecover(ctx, scopeUser, scopeAgent, includeClosed, message.Metadata["sara_query"], limit, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.continuity.status@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			out, err := proxy.ContinuityStatus(ctx, message.CorrelationID)
 			return saraResult(message, out, err)
 		}},
 	}
