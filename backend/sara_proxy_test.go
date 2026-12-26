@@ -226,7 +226,7 @@ func TestSARAContinuityOperationsEnforceTrustedDeploymentScope(t *testing.T) {
 	}
 
 	_, err := e.Execute(context.Background(), "sara.continuity.record@1.0.0", nil, map[string]string{
-		"sara_record_json": `{"record_id":"task-1","scope_user":"attacker-user","scope_agent":"attacker-agent","title":"task","source":"test","next_action":"continue","completion_condition":"done","last_confirmed_state":{"stage":"open"}}`,
+		"sara_record_json":    `{"record_id":"task-1","scope_user":"attacker-user","scope_agent":"attacker-agent","title":"task","source":"test","next_action":"continue","completion_condition":"done","last_confirmed_state":{"stage":"open"}}`,
 		"sara_require_durable": "false",
 	})
 	if err != nil {
@@ -238,7 +238,7 @@ func TestSARAContinuityOperationsEnforceTrustedDeploymentScope(t *testing.T) {
 	}
 
 	_, err = e.Execute(context.Background(), "sara.continuity.recover@1.0.0", nil, map[string]string{
-		"sara_scope_user": "attacker-user",
+		"sara_scope_user":  "attacker-user",
 		"sara_scope_agent": "attacker-agent",
 	})
 	if err != nil {
