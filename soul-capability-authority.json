@@ -139,10 +139,8 @@
       "evidence": {
         "repository": "divibisoul/nexus-aeternum-fusion",
         "path": "src/mesh/N03AudioCapabilityRegistry.ts",
-        "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
-      },
-      "executionState": "ADAPTER_REQUIRED",
-      "reason": "Continuous listening depends on a real browser/device audio stream adapter; current registry does not bind an executable handler."
+        "ref": "main"
+      }
     },
     {
       "id": "audio.denoise",
@@ -150,10 +148,53 @@
       "evidence": {
         "repository": "divibisoul/nexus-aeternum-fusion",
         "path": "src/mesh/N03AudioCapabilityRegistry.ts",
-        "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
-      },
-      "executionState": "ADAPTER_REQUIRED",
-      "reason": "Denoising requires a real audio DSP/runtime adapter; the current registry explicitly marks it adapter-required."
+        "ref": "main"
+      }
+    },
+    {
+      "id": "artifact.analyze",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "batch.process",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "workflow.execute",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "schedule.task",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
+    },
+    {
+      "id": "parallel.map",
+      "owner": "N04",
+      "evidence": {
+        "repository": "divibisoul/nextjs-ai-chatbots",
+        "path": "lib/soul-core/Nucleus04Capabilities.ts",
+        "ref": "main"
+      }
     },
     {
       "id": "audio.transcribe.whisper@1.0.0",
@@ -162,9 +203,7 @@
         "repository": "divibisoul/nexus-aeternum-fusion",
         "path": "src/mesh/N03AudioCapabilityRegistry.ts",
         "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
-      },
-      "executionState": "ADAPTER_REQUIRED",
-      "reason": "Whisper adapter requires pinned source checkout and pre-provisioned model weights; no activation/runtime evidence in this audit."
+      }
     },
     {
       "id": "speech.synthesize.kokoro@1.0.0",
@@ -173,9 +212,7 @@
         "repository": "divibisoul/nexus-aeternum-fusion",
         "path": "src/mesh/N03AudioCapabilityRegistry.ts",
         "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
-      },
-      "executionState": "ADAPTER_REQUIRED",
-      "reason": "Kokoro adapter requires pinned source checkout, Python runtime and a real synthesis transaction before PASS."
+      }
     }
   ],
   "evidence": {
@@ -1019,8 +1056,8 @@
   "reconciliation": {
     "sourceAudit": {
       "date": "2026-12-26",
-      "state": "SOURCE_RECONCILED_CI_NOT_RUN",
-      "rule": "Preserve former declarations as historical records; active execution state is derived from exact mainline runtime and test sources, not from name presence alone.",
+      "state": "DECLARATIONS_PRESERVED_CURRENT_STATUS_ADDED_CI_NOT_RUN",
+      "rule": "The prior declaredNotExecutable records are retained intact as historical declarations; currentExecutionStatus supplies the current source/adapter status without deleting the original statements.",
       "n04": {
         "capabilitiesReclassified": [
           "artifact.analyze",
@@ -1055,6 +1092,133 @@
           "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
         }
       }
+    }
+  },
+  "currentExecutionStatus": {
+    "artifact.analyze": {
+      "state": "EXECUTABLE_SOURCE_PRESENT_CI_PENDING",
+      "canonicalOwner": "N04",
+      "evidence": [
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.ts",
+          "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+        },
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+          "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+        }
+      ]
+    },
+    "batch.process": {
+      "state": "EXECUTABLE_SOURCE_PRESENT_CI_PENDING",
+      "canonicalOwner": "N04",
+      "evidence": [
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.ts",
+          "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+        },
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+          "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+        }
+      ]
+    },
+    "parallel.map": {
+      "state": "EXECUTABLE_SOURCE_PRESENT_CI_PENDING",
+      "canonicalOwner": "N04",
+      "evidence": [
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.ts",
+          "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+        },
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+          "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+        }
+      ]
+    },
+    "workflow.execute": {
+      "state": "EXECUTABLE_SOURCE_PRESENT_CI_PENDING",
+      "canonicalOwner": "N04",
+      "evidence": [
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.ts",
+          "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+        },
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+          "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+        }
+      ]
+    },
+    "schedule.task": {
+      "state": "EXECUTABLE_SOURCE_PRESENT_CI_PENDING",
+      "canonicalOwner": "N04",
+      "evidence": [
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.ts",
+          "ref": "fa6e7a01bc1d94ea10bfa423af6345b4f2f932a6"
+        },
+        {
+          "repository": "divibisoul/nextjs-ai-chatbots",
+          "path": "lib/soul-core/N04CompositionRuntime.test.ts",
+          "ref": "2b4490be89e14eff13440632f9a3d65f83b888a8"
+        }
+      ],
+      "caveat": "Process-local delayed execution; durability is explicitly none."
+    },
+    "audio.listen.continuous": {
+      "state": "ADAPTER_REQUIRED",
+      "canonicalOwner": "N03",
+      "evidence": [
+        {
+          "repository": "divibisoul/nexus-aeternum-fusion",
+          "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+          "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+        }
+      ]
+    },
+    "audio.denoise": {
+      "state": "ADAPTER_REQUIRED",
+      "canonicalOwner": "N03",
+      "evidence": [
+        {
+          "repository": "divibisoul/nexus-aeternum-fusion",
+          "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+          "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+        }
+      ]
+    },
+    "audio.transcribe.whisper@1.0.0": {
+      "state": "ADAPTER_REQUIRED",
+      "canonicalOwner": "N03",
+      "evidence": [
+        {
+          "repository": "divibisoul/nexus-aeternum-fusion",
+          "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+          "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+        }
+      ]
+    },
+    "speech.synthesize.kokoro@1.0.0": {
+      "state": "ADAPTER_REQUIRED",
+      "canonicalOwner": "N03",
+      "evidence": [
+        {
+          "repository": "divibisoul/nexus-aeternum-fusion",
+          "path": "src/mesh/N03AudioCapabilityRegistry.ts",
+          "ref": "a917d1e6d5ac6aa925b7aed65c403278a891bd1c"
+        }
+      ]
     }
   }
 }
