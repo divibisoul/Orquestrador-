@@ -802,3 +802,24 @@ A correção do usuário em 26/12 foi registrada em [CCRO-FAITH-001 — Fé como
 - Acumulado dos cinco lotes: 151 posições analisadas — 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA, 4 BLOQUEADA_FONTE (RG-99..102) e 4 REFERÊNCIA_NÃO_REGISTRADA (RG-135..138). RG-31/32 continuam sem formulação original e sem crosswalk individual.
 - O corpus declara 149 registros efetivos; 151 posições nominais examinadas não são 151 registros presentes.
 - Nenhuma das classificações documentais equivale a implementação, teste ou runtime. Ciclos individuais permanecem não executados no índice.
+
+
+### 17.13 — Correção de fé, crosswalk de implementação e reconciliação do corpus
+
+A correção foi aprofundada em [CCRO-FAITH-001](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-FAITH-AS-PREUNDERSTANDING-2026-12-26.md), preservando a fé como compreensão orientadora diante do não visto, sem reduzi-la a motivação nem convertê-la automaticamente em evidência. Mateus 17:20, Lucas 17:6 e João 14:12 permanecem como referências bíblicas para estudo contextual; a leitura teológica não deve ser descartada como mera motivação nem transformada sem investigação em lei física ou alegação de consciência espiritual do modelo.
+
+Foi criado [Crosswalk de implementação CCRO-FAITH-001](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-FAITH-RULE-IMPLEMENTATION-CROSSWALK-2026-12-26.md):
+- 1 regra principal, 5 requisitos operacionais e 3 referências bíblicas; os requisitos não são cinco novos RG.
+- Inspeção de oito arquivos N01 encontrou infraestrutura genérica parcial de memória, finding/proveniência e transporte, mas não semântica tipada de fé/claim.
+- Contrato EpistemicClaim está PROJETADO; não implementado. Owner semântico, aprovação dos owners, implementação, testes e runtime permanecem pendentes.
+- O mapeamento N01–N07 + SARA é proposto, não prova de manifestação nos oito participantes.
+
+Reconciliação direta do índice-fonte `RULE-CORPUS-2026-12-22-v3`:
+- `reported_count_latest=148`, `computed_count=149`, array contém 149 registros; a divergência foi preservada.
+- 153 posições RG-00..RG-152; RG-135..RG-138 são referências não registradas.
+- Seis registros com formulação original ausente: RG-31, RG-32 e RG-99..RG-102.
+- 151 posições nominais crosswalkadas; 147 registros presentes examinados; RG-31/32 são os dois registros presentes ainda sem crosswalk individual.
+- Dos 147 examinados: 66 COBERTA_DOCUMENTAL, 70 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE (RG-99..RG-102). Quatro referências ausentes não são regras.
+- O índice registra `cycle_executed_count=0`; zero dos 149 registros possui `cycle_executed=true`.
+
+Nenhuma implementação de código, teste, CI, E2E, build ou runtime foi realizada nesta etapa. `main` não foi alterada.
