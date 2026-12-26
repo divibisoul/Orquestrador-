@@ -231,7 +231,7 @@ func operationForTool(tool string) string {
 
 func mapIntent(tool string, input map[string]any) ([]float64, map[string]string, error) {
 	metadata := map[string]string{}
-	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent"} {
+	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent", "continuity_relation_id"} {
 		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
 			metadata[key] = strings.TrimSpace(value)
 		}
