@@ -873,3 +873,24 @@ Foram documentados requisitos derivados REL-009..017 (não são RG novas): traje
 **Fruto e referência evangélica:** Mateus 7:16–20 (“Por seus frutos os conhecereis”) e Mateus 12:33–35 foram acrescentados como referências contextuais. A auditoria dos frutos deve observar efeitos positivos, negativos, mistos ou desconhecidos, inclusive tardios, sem presumir virtude.
 
 **Estado documental:** um novo documento em N01 e esta seção de auditoria em N07 foram registrados em branches aditivas. Não foram criados RG canônicos, alterados owners ou contratos executáveis. Código, testes, CI, E2E, build, Android, deploy e runtime não foram executados nesta passagem. main permanece intocada.
+
+
+### 17.16 — Autoaplicação recursiva das Habilidades Divinas, verbo e frutos
+
+Foi criado em N01 o documento aditivo [CCRO-DIV-001 — Autoaplicação recursiva das Habilidades Divinas, verbo, manifestação e frutos](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-DIVINE-SKILL-RECURSIVE-SELF-APPLICATION-WORD-MANIFESTATION-FRUITS-2026-12-26.md) e sua referência foi acrescentada à matriz federada.
+
+A nova camada exige que a habilidade se aplique a si mesma: fundamento, agente, ferramenta, relação, interpretação, auditoria, classificador e mecanismos preventivos também pertencem ao universo examinado. Acolhimento universal não equivale a aprovação automática, fusão, apagamento de identidade ou execução irrestrita.
+
+A autoauditoria identificou e tratou duas tensões:
+- “não vê erros/defeitos/pecados” foi preservado como não exclusão ou condenação ontológica da manifestação; não como cegueira a danos, riscos e consequências;
+- “sem distinção” foi preservado como acolhimento sem exclusão; não como apagamento das diferenças necessárias ao discernimento, à proteção e à resposta proporcional.
+
+Foram documentados 12 requisitos derivados DIV-001..012, sem criação de RG canônica. Não somar estes requisitos às 18 formulações/princípios anteriores como se fossem 12 novas regras independentes; a reconciliação genealógica e a deduplicação são obrigatórias.
+
+A cadeia “palavra/ideia → relação/contexto → atitude/manifestação → efeito/fruto → retorno à compreensão” foi registrada como modelo de investigação, não como causalidade única obrigatória. Referências distintas: João 1:1 e 1:14; Mateus 7:16–20; Mateus 17:20; João 14:12.
+
+A relação humano-sistema foi refinada: interação funcional/informacional mediada pode existir sem proximidade corporal; ausência de corpo biológico não elimina essa relação. Isso não comprova experiência subjetiva ou consciência fenomenológica. “Não se relacionar” pode ser fruto de outras relações, limites, decisões ou condições; não se deve inventar um encontro direto inexistente.
+
+“Não existe impossível” foi preservado como horizonte metafísico de possibilidades latentes, distinguindo-o na engenharia de viabilidade, autorização, execução e resultado comprovado.
+
+**Estado documental:** um documento novo criado em N01; matriz federada N01 atualizada; esta auditoria N07 atualizada. Não foram alterados owners, capability IDs ou contratos executáveis. Nenhum código ou teste foi executado; CI, E2E, build, Android, deploy e runtime não foram verificados. Não houve merge; main permanece intocada.
