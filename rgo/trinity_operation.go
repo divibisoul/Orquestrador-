@@ -18,7 +18,6 @@ type HortaStageSink interface {
 	CallWithCorrelation(context.Context, string, string, map[string]any, string) (map[string]any, error)
 }
 
-
 func recordHortaStageFailure(stage map[string]any, status string, sinkErr error) map[string]any {
 	out := map[string]any{
 		"status": status,
