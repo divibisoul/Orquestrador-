@@ -240,6 +240,13 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				}
 				federatedContext["continuity_recovery"] = recovery
 			}
+			if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
+				var fieldSnapshot map[string]any
+				if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
+					return protocol.Result{}, fmt.Errorf("metadata.soul_field_snapshot_json: %w", err)
+				}
+				federatedContext["soul_field_snapshot"] = fieldSnapshot
+			}
 			if len(federatedContext) > 0 {
 				out, err = proxy.CycleWithContext(ctx, input, cycleID, message.CorrelationID, federatedContext)
 			} else {
