@@ -66,7 +66,7 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 
 	e := newContinuityPreflightEngine(t)
 	defer e.Shutdown(context.Background())
-	if err := registerContinuityPreflight(e, continuitySARAProxy(server.URL)); err != nil {
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.Register("test.continuity.work@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
@@ -111,7 +111,7 @@ func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) 
 
 	e := newContinuityPreflightEngine(t)
 	defer e.Shutdown(context.Background())
-	if err := registerContinuityPreflight(e, continuitySARAProxy(server.URL)); err != nil {
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
 		t.Fatal(err)
 	}
 	handlerCalled := false
@@ -146,7 +146,7 @@ func TestContinuityPreflightMarksUnscopedRequestsWithoutInventingIdentity(t *tes
 
 	e := newContinuityPreflightEngine(t)
 	defer e.Shutdown(context.Background())
-	if err := registerContinuityPreflight(e, continuitySARAProxy(server.URL)); err != nil {
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.Register("test.continuity.unscoped@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
@@ -174,7 +174,7 @@ func TestContinuityPreflightBlocksRequiredUnscopedRequest(t *testing.T) {
 
 	e := newContinuityPreflightEngine(t)
 	defer e.Shutdown(context.Background())
-	if err := registerContinuityPreflight(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
 		t.Fatal(err)
 	}
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.scope-required@1.0.0", nil)
@@ -194,7 +194,7 @@ func TestContinuityOperationsBypassRecursivePreflight(t *testing.T) {
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	e := newContinuityPreflightEngine(t)
 	defer e.Shutdown(context.Background())
-	if err := registerContinuityPreflight(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.Register("sara.continuity.recover@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
