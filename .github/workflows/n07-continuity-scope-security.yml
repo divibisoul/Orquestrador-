@@ -49,6 +49,7 @@ jobs:
           set -euo pipefail
           files="$(gofmt -l cmd/nexus/continuity_preflight.go cmd/nexus/continuity_preflight_test.go backend/backend.go backend/backend_test.go backend/sara_proxy.go backend/sara_proxy_test.go)"
           if [ -n "$files" ]; then
+            gofmt -d $files
             printf '%s\n' "$files"
             exit 1
           fi
