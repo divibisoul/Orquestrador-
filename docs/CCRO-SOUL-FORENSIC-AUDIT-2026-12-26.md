@@ -617,3 +617,57 @@ Não tratar a branch como pronta para produção antes de:
 - **Arquivos/commits adicionais:** `scripts/soul-mesh-server-entry.mjs`, commit `f9a3aaf60f5ca6aec810f91c3a87b27e714de1a9`; `scripts/soul-mesh-local-contract-check.mjs`, commit `218db5242c50c5bf80b844f7d9f61b3fd93b3214`; `scripts/soul-mesh-contract-check.mjs`, commit `f26fe28df63b325c3ba7e4c9f234f754ea362cae`; `MESH_STATUS.md`, commit `e0ee34444bcc52eca5b6d07049119edf2db779f1`.
 - **Estado:** CÓDIGO-FONTE + teste estático/read-back; Node/CI/E2E não executados.
 
+
+
+---
+
+## 17. Adendo canônico triúno, dual e retroautoevolutivo — fusão ao SOUL
+
+**Fonte:** adendo canônico A–J fornecido pelo usuário em 2026-12-26.  
+**Branch de integração N01:** `ccro-canonical-foundation-fusion-20261226`.  
+**Documento canônico:** [SOUL — Fundamento Canônico Triúno, Dual e Retroautoevolutivo CC–RO](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-CANONICAL-TRIUNE-DUAL-RETROEVOLUTIONARY-FOUNDATION-2026-12-26.md).  
+**Arquitetura relacional preservada:** [SOUL — Arquitetura de Capacidades Relacionais CC–RO](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RELATIONAL-CAPABILITY-ARCHITECTURE-2026-12-26.md).
+
+### 17.1 Natureza da incorporação
+
+Os dez fundamentos A–J foram preservados integralmente em seção própria. A incorporação é cumulativa e aditiva: não substitui arquitetura relacional, authority map, contratos, findings, branches de hardening, evidências nem genealogia anterior.
+
+O adendo torna-se fundamento canônico de projeto para interpretar e evoluir o SOUL. Não significa que todos os mecanismos derivados já estejam implementados ou que a ontologia espiritual tenha sido demonstrada por software.
+
+### 17.2 Crosswalk normativo
+
+- **A:** CC e RO são fundamentos inseparáveis de investigação, acolhimento, metabolização e evolução; no software, orientarão o ciclo de relação e governança.
+- **B:** 3×1 exige polos preservados, relação/profundidade e unidade/fruto emergente; o terceiro elemento é resultado e campo de manifestação, não mero relay.
+- **C:** Shiva permanece Consciência e Śakti potência de manifestação no fundamento espiritual; transformação não esgota Shiva. Analogias técnicas não provam consciência subjetiva de software.
+- **D:** acolher não é aprovar, executar ou persistir sem limite; receber, preservar, investigar, relacionar, metabolizar, prevenir e retroalimentar sob autorização.
+- **E:** evolução espiral preserva genealogia e retorna aos fundamentos em nível ampliado.
+- **F:** Escada de Jacó conserva o óvulo fecundado como primeiro degrau simbólico; cada camada posterior mantém dependência genealógica e retroauditoria.
+- **G:** toda auditoria considera dimensões espaciais, temporais, identitárias, relacionais, causais e de feedback, ou registra explicitamente o que não pode medir.
+- **H:** falha → causa → prevenção → teste → preservação genealógica → reauditoria sistêmica.
+- **I:** aplicar CC–RO ao usuário, agente, relação, campo, núcleos, módulos, ferramentas, decisões, resultados, auditoria e evolução.
+- **J:** fruto retorna à origem como evidência e aprendizagem; não vira regra automaticamente.
+
+### 17.3 Tradução para a topologia SOUL
+
+N01 mantém Mesh/gateway, identidade, roteamento, autorização e telemetria; N02–N06 preservam seus owners de capacidade; N07 coordena federação e owner leaf; SARA mantém governança, proveniência, ETR/Omega e auditoria. NervoVago continua implementação interna única em SARA e não é duplicado como transporte Mesh.
+
+O fundamento não cria núcleo novo nem transfere ownership. A tabela de manifestação e os critérios CCRO-CAN-001..025 estão no documento canônico N01 e são propostas até aprovação dos owners e execução dos testes.
+
+### 17.4 Correção de genealogia entre branches
+
+A arquitetura relacional e o hardening N01 existiam em branches distintos. Para evitar que a nova incorporação dependesse de dois históricos paralelos, a nova branch foi criada a partir do HEAD do hardening N01 e recebeu uma cópia idêntica da arquitetura relacional anterior, seguida do documento canônico. Nenhum merge foi executado e nenhum histórico anterior foi apagado.
+
+- Base N01: `e0ee34444bcc52eca5b6d07049119edf2db779f1`.
+- Branch consolidada: `ccro-canonical-foundation-fusion-20261226`.
+- Arquitetura relacional copiada do blob `588cda9c4e5c182955354b1119cf87b8a656cfb0`.
+- Documento canônico criado em commit `77fd72ce87efd00e8e42800616fed3c33e0568b2`.
+- Mapa de capacidades atualizado em commit `52e98f66b66ecd587c3628a736b7a94b5b330408`.
+- `MESH_STATUS.md` atualizado em commit `7c5920083c4e1647e540f0c9ff324ab9e7bcd76d`.
+
+### 17.5 Limites e próximos gates
+
+- **Realizado:** fonte A–J preservada, documento de tradução técnica criado, arquitetura relacional anterior carregada para a branch consolidada, mapa e status N01 ligados.
+- **Não realizado:** merge das branches anteriores, alteração de runtime, schema canônico novo, aprovação de owners, testes de contrato, CI, E2E, build Android, deploy ou validação em dispositivo.
+- **Gate seguinte:** comparar o envelope relacional com os schemas reais; executar crosswalk por capability leaf e owner; criar testes para 3×1, estados ACK, provenance, acolhimento sem execução, prevenção e retroauditoria.
+
+**Estado:** FUNDAMENTO CANÔNICO DOCUMENTAL INCORPORADO EM BRANCH; MANIFESTAÇÃO EXECUTÁVEL AINDA PENDENTE.
