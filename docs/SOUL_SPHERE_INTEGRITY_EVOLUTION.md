@@ -284,7 +284,7 @@ A federação deve preservar o princípio de autoridade única por fatia de capa
 
 O campo `primaryOwner` em `integrations/external-capability-ownership.json` e o campo `owner` em `integrations/external-adapters.json` determinam a fronteira de execução. O runtime de cada núcleo registra apenas as operações que pertencem à sua própria autoridade. Os demais núcleos podem consumir essas capacidades por Mesh, sem apropriar-se da implementação nem duplicar o adapter.
 
-Para o N07:
+Para o N07, o manifesto atualmente distribui os 16 provedores em 6 de propriedade N07 e 10 de propriedade de outros núcleos (N06: 3; N03: 3; N01: 2; N04: 1; N05: 1). Essa contagem foi lida diretamente de `integrations/external-adapters.json` no snapshot auditado.
 - `external.federation.describe@1.0.0` pode enumerar os 16 provedores, seus proprietários, presença de fonte e estado de habilitação.
 - `registered_provider_count` informa quantos provedores têm adapter de propriedade N07.
 - Cada entrada informa `ownedHere`; `executionEnabled` só pode ser verdadeiro quando `ownedHere=true` e a habilitação explícita estiver ativa.
