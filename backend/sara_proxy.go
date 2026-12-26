@@ -404,7 +404,15 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				}
 				limit = parsed
 			}
-			out, err := proxy.ContinuityRecover(ctx, scopeUser, scopeAgent, includeClosed, message.Metadata["sara_query"], limit, message.CorrelationID)
+			offset := 0
+			if raw := strings.TrimSpace(message.Metadata["sara_offset"]); raw != "" {
+				parsed, err := strconv.Atoi(raw)
+				if err != nil {
+					return protocol.Result{}, errors.New("metadata.sara_offset must be integer")
+				}
+				offset = parsed
+			}
+			out, err := proxy.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, message.Metadata["sara_query"], limit, offset, message.CorrelationID)
 			return saraResult(message, out, err)
 		}},
 		{"sara.continuity.status@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
