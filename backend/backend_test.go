@@ -122,12 +122,11 @@ func TestSupabaseValidation(t *testing.T) {
 	}
 }
 
-
 func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	values, metadata, err := mapIntent("sara.continuity.record", map[string]any{
 		"record": map[string]any{
-			"record_id": "task-1",
-			"scope_user": "user-scope",
+			"record_id":   "task-1",
+			"scope_user":  "user-scope",
 			"scope_agent": "SOUL.N07",
 		},
 	})
@@ -139,11 +138,11 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	}
 
 	_, recoverMetadata, err := mapIntent("sara.continuity.recover", map[string]any{
-		"scope_user": "user-scope",
-		"scope_agent": "SOUL.N07",
+		"scope_user":     "user-scope",
+		"scope_agent":    "SOUL.N07",
 		"include_closed": false,
-		"limit": float64(12),
-		"query": "field",
+		"limit":          float64(12),
+		"query":          "field",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -155,9 +154,9 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 		t.Fatal("continuity tool did not resolve to its versioned operation")
 	}
 	_, fieldMetadata, err := mapIntent("soul.field.discover", map[string]any{
-		"include_state": true,
-		"continuity_scope_user": "user-scope",
-		"continuity_scope_agent": "SOUL.N07",
+		"include_state":                 true,
+		"continuity_scope_user":         "user-scope",
+		"continuity_scope_agent":        "SOUL.N07",
 		"continuity_preflight_required": true,
 	})
 	if err != nil {
@@ -168,7 +167,7 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	}
 
 	_, cycleMetadata, err := mapIntent("sara.cycle", map[string]any{
-		"input": "integrate field",
+		"input":   "integrate field",
 		"context": map[string]any{"field_snapshot": map[string]any{"peers": []any{"N01", "N02"}}},
 	})
 	if err != nil {
