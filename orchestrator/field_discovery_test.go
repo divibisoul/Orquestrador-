@@ -71,6 +71,9 @@ func TestFieldDiscoveryRelatesNativePeersSARAAndExternalProviders(t *testing.T) 
 	if result.Status != "ok" || result.Metadata["field_overall_state"] != "PARTIAL" {
 		t.Fatalf("unexpected discovery status: %+v", result)
 	}
+	if result.Metadata["soul_field_discovery_state"] != "PARTIAL" || result.Metadata["soul_field_snapshot_json"] != result.Metadata["field_report_json"] {
+		t.Fatalf("shared preflight snapshot metadata missing: %+v", result.Metadata)
+	}
 	report := decodeFieldReport(t, result)
 	if report["overall_state"] != "PARTIAL" {
 		t.Fatalf("unconfigured peer was hidden instead of preserved: %+v", report)
