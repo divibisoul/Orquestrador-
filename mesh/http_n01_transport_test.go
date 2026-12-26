@@ -11,12 +11,18 @@ import (
 	"testing"
 )
 
-func signedTypeScriptMetaNonceRequest(t *testing.T, metaNonce, headerNonce string) map[string]any {
+func signedTypeScriptMetaNonceRequest(t *testing.T, metaNonce, headerNonce string, topLevelTransport, metaTransport any) map[string]any {
 	t.Helper()
 	wire := canonicalRequest("request", "mesh.ping", "trace-ts-meta-nonce", nil)
 	delete(wire, "nonce")
 	meta := map[string]any{"nonce": metaNonce}
+	if metaTransport != nil {
+		meta["transport"] = metaTransport
+	}
 	wire["meta"] = meta
+	if topLevelTransport != nil {
+		wire["transport"] = topLevelTransport
+	}
 
 	raw := canonicalWireEnvelope{
 		Protocol:        wire["protocol"].(string),
@@ -29,6 +35,7 @@ func signedTypeScriptMetaNonceRequest(t *testing.T, metaNonce, headerNonce strin
 		Capability:      wire["capability"].(string),
 		Payload:         wire["payload"].(map[string]any),
 		Timestamp:       wire["timestamp"].(int64),
+		Transport:       topLevelTransport,
 		Meta:            meta,
 	}
 	canonical, err := canonicalN01Bytes(raw, headerNonce)
@@ -41,14 +48,8 @@ func signedTypeScriptMetaNonceRequest(t *testing.T, metaNonce, headerNonce strin
 	return wire
 }
 
-func TestHTTPGatewayAcceptsTypeScriptTransportMetaNonce(t *testing.T) {
-	t.Setenv("N07_MESH_HMAC_SECRET", testSecret)
-	t.Setenv("N07_MESH_ALLOW_UNAUTH_LOCAL", "false")
-	h := newTestGateway(t)
-	h.Secret = testSecret
-
-	nonce := "typescript-meta-nonce-001"
-	wire := signedTypeScriptMetaNonceRequest(t, nonce, nonce)
+func sendTypeScriptTransportEnvelope(t *testing.T, h *HTTPGateway, wire map[string]any, nonce string) *httptest.ResponseRecorder {
+	t.Helper()
 	body, err := json.Marshal(wire)
 	if err != nil {
 		t.Fatal(err)
@@ -58,9 +59,48 @@ func TestHTTPGatewayAcceptsTypeScriptTransportMetaNonce(t *testing.T) {
 	req.Header.Set("x-soul-mesh-hmac", wire["hmac"].(string))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
+	return rec
+}
 
+func TestHTTPGatewayAcceptsTypeScriptTransportMetaNonce(t *testing.T) {
+	t.Setenv("N07_MESH_HMAC_SECRET", testSecret)
+	t.Setenv("N07_MESH_ALLOW_UNAUTH_LOCAL", "false")
+	h := newTestGateway(t)
+	h.Secret = testSecret
+
+	nonce := "typescript-meta-nonce-001"
+	wire := signedTypeScriptMetaNonceRequest(t, nonce, nonce, nil, nil)
+	rec := sendTypeScriptTransportEnvelope(t, h, wire, nonce)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("TypeScript HTTP transport envelope was rejected: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHTTPGatewayAcceptsTypeScriptTopLevelTransport(t *testing.T) {
+	t.Setenv("N07_MESH_HMAC_SECRET", testSecret)
+	t.Setenv("N07_MESH_ALLOW_UNAUTH_LOCAL", "false")
+	h := newTestGateway(t)
+	h.Secret = testSecret
+
+	nonce := "typescript-top-level-transport-001"
+	wire := signedTypeScriptMetaNonceRequest(t, nonce, nonce, "HTTP", nil)
+	rec := sendTypeScriptTransportEnvelope(t, h, wire, nonce)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("TypeScript top-level transport was rejected: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHTTPGatewayAcceptsLegacyMetaTransport(t *testing.T) {
+	t.Setenv("N07_MESH_HMAC_SECRET", testSecret)
+	t.Setenv("N07_MESH_ALLOW_UNAUTH_LOCAL", "false")
+	h := newTestGateway(t)
+	h.Secret = testSecret
+
+	nonce := "legacy-meta-transport-001"
+	wire := signedTypeScriptMetaNonceRequest(t, nonce, nonce, nil, "HTTP")
+	rec := sendTypeScriptTransportEnvelope(t, h, wire, nonce)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("legacy metadata transport was rejected: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 }
 
@@ -70,17 +110,8 @@ func TestHTTPGatewayRejectsTypeScriptMetaHeaderNonceMismatch(t *testing.T) {
 	h := newTestGateway(t)
 	h.Secret = testSecret
 
-	wire := signedTypeScriptMetaNonceRequest(t, "typescript-meta-nonce-a", "typescript-header-nonce-b")
-	body, err := json.Marshal(wire)
-	if err != nil {
-		t.Fatal(err)
-	}
-	req := httptest.NewRequest(http.MethodPost, "/api/soul-mesh", bytes.NewReader(body))
-	req.Header.Set("x-soul-mesh-nonce", "typescript-header-nonce-b")
-	req.Header.Set("x-soul-mesh-hmac", wire["hmac"].(string))
-	rec := httptest.NewRecorder()
-	h.ServeHTTP(rec, req)
-
+	wire := signedTypeScriptMetaNonceRequest(t, "typescript-meta-nonce-a", "typescript-header-nonce-b", nil, nil)
+	rec := sendTypeScriptTransportEnvelope(t, h, wire, "typescript-header-nonce-b")
 	if rec.Code != http.StatusUnauthorized {
 		t.Fatalf("mismatched metadata/header nonce was not rejected: status=%d body=%s", rec.Code, rec.Body.String())
 	}
