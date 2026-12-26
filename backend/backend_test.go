@@ -142,12 +142,13 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 		"scope_agent":    "SOUL.N07",
 		"include_closed": false,
 		"limit":          float64(12),
-		"query":          "field",
+		"offset":         float64(24),
+		"query":           "field",
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if recoverMetadata["sara_scope_user"] != "user-scope" || recoverMetadata["sara_scope_agent"] != "SOUL.N07" || recoverMetadata["sara_limit"] != "12" || recoverMetadata["sara_query"] != "field" {
+	if recoverMetadata["sara_scope_user"] != "user-scope" || recoverMetadata["sara_scope_agent"] != "SOUL.N07" || recoverMetadata["sara_limit"] != "12" || recoverMetadata["sara_offset"] != "24" || recoverMetadata["sara_query"] != "field" {
 		t.Fatalf("continuity recovery intent lost its scope or query: %#v", recoverMetadata)
 	}
 	if operationForTool("sara.continuity.recover") != "sara.continuity.recover@1.0.0" {
