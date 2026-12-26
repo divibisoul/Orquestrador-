@@ -152,7 +152,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	if err := registerContinuityPreflight(e, saraProxy); err != nil {
+	if err := registerContinuityLifecycle(e, saraProxy); err != nil {
 		log.Fatal(err)
 	}
 
