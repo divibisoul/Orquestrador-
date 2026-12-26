@@ -29,19 +29,18 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if message.Metadata == nil {
 			message.Metadata = make(map[string]string)
 		}
-		if strings.HasPrefix(message.Operation, "sara.continuity.") || strings.EqualFold(message.Metadata["continuity_preflight_skip"], "true") {
+		// Caller-controlled metadata is not an authenticated identity. Remove
+		// reserved scope/bypass values before deriving scope from deployment trust.
+		delete(message.Metadata, "continuity_scope_user")
+		delete(message.Metadata, "continuity_scope_agent")
+		delete(message.Metadata, "continuity_preflight_skip")
+		if strings.HasPrefix(message.Operation, "sara.continuity.") {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
 		}
 
-		scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"])
-		if scopeUser == "" {
-			scopeUser = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
-		}
-		scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"])
-		if scopeAgent == "" {
-			scopeAgent = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
-		}
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
 		if scopeAgent == "" {
 			scopeAgent = "SOUL.N07"
 		}
@@ -107,9 +106,8 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		fieldMessage := protocol.NewMessage(
 			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation, nil,
 		)
-		fieldMessage.Metadata["continuity_preflight_skip"] = "true"
-		fieldMessage.CorrelationID = message.CorrelationID
-		fieldResult, err := engine.Submit(fieldCtx, fieldMessage)
+				fieldMessage.CorrelationID = message.CorrelationID
+		fieldResult, err := engine.SubmitInternal(fieldCtx, fieldMessage)
 		cancel()
 		if err != nil {
 			message.Metadata["soul_field_discovery_state"] = "FAILED"
@@ -145,16 +143,28 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if err := json.Unmarshal([]byte(rawRecord), &record); err != nil {
 			return fmt.Errorf("CONTINUITY_RECORD_JSON_INVALID: %w", err)
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_user"])) == "" || record["scope_user"] == nil {
-			if scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"]); scopeUser != "" {
-				record["scope_user"] = scopeUser
+		trustedScopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		trustedScopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+		if trustedScopeAgent == "" {
+			trustedScopeAgent = "SOUL.N07"
+		}
+		if trustedScopeUser == "" {
+			return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: checkpoint persistence requires a trusted SOUL_CONTINUITY_SCOPE_USER")
+		}
+		if supplied, exists := record["scope_user"]; exists && supplied != nil {
+			value, ok := supplied.(string)
+			if !ok || strings.TrimSpace(value) != trustedScopeUser {
+				return errors.New("CONTINUITY_SCOPE_USER_MISMATCH: caller-supplied scope is not trusted")
 			}
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_agent"])) == "" || record["scope_agent"] == nil {
-			if scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"]); scopeAgent != "" {
-				record["scope_agent"] = scopeAgent
+		if supplied, exists := record["scope_agent"]; exists && supplied != nil {
+			value, ok := supplied.(string)
+			if !ok || strings.TrimSpace(value) != trustedScopeAgent {
+				return errors.New("CONTINUITY_SCOPE_AGENT_MISMATCH: caller-supplied scope is not trusted")
 			}
 		}
+		record["scope_user"] = trustedScopeUser
+		record["scope_agent"] = trustedScopeAgent
 		if strings.TrimSpace(fmt.Sprint(record["relation_id"])) == "" || record["relation_id"] == nil {
 			if relationID := strings.TrimSpace(message.Metadata["continuity_relation_id"]); relationID != "" {
 				record["relation_id"] = relationID
