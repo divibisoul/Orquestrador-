@@ -295,3 +295,66 @@ Para o N07:
 O teste de regressão deve demonstrar que OpenHands, cujo proprietário é N06, não recebe operação executável no N07 e que uma chamada global de execução é rejeitada com `EXTERNAL_PROVIDER_OWNER_MISMATCH:N06`. O inventário não pode ocultar esse provedor; a visibilidade federada permanece ampla enquanto a autoridade de execução permanece localizada.
 
 **Estado do invariante:** implementado no branch da PR #175 e sujeito à aprovação do CI. Não significa que os adapters dos demais proprietários já estejam ativados em seus respectivos núcleos.
+
+
+## 23. Recuperação automática de continuidade e reintegração do fruto federado
+
+A primeira operação de descoberta passa a se relacionar com a autoridade de memória do SARA por uma segunda camada: o N07 pode recuperar tarefas abertas antes de encaminhar uma operação e pode reintegrar esse resultado no contexto enviado ao SARA.
+
+### 23.1 Autoridade e contrato de memória
+
+A capacidade de continuidade é implementada no SARA sobre `RegenerativeMemory`, por meio de `ContinuityLedger` e das operações:
+
+- `sara.continuity.record@1.0.0`;
+- `sara.continuity.recover@1.0.0`;
+- `sara.continuity.status@1.0.0`.
+
+O ledger preserva revisões append-only, identidade estável da tarefa, escopo, estado confirmado, proveniência, evidências, dependências, bloqueios, próxima ação e condição de conclusão. Fechamento exige evidência; reabertura exige motivo. Recuperação verifica integridade e retorna a revisão mais recente de cada tarefa no escopo exato.
+
+A autoridade permanece no SARA. O N07 não mantém uma cópia canônica da memória nem substitui a proveniência do SARA.
+
+### 23.2 Preflight no N07 antes do roteamento
+
+O Engine N07 recebe um hook de preflight por `SetSubmitPreflight`. Quando a mensagem contém escopo confiável, o hook consulta `sara.continuity.recover` antes de resolver e executar o handler. A resposta é reintegrada à mensagem como `continuity_recovery_json`, `continuity_preflight_state` e `continuity_recovery_count`, e a evidência também é devolvida nos metadados do resultado.
+
+As operações internas `sara.continuity.*` ignoram o hook para evitar recursão. A falha de recuperação bloqueia a execução daquela mensagem; se a implantação exigir durabilidade e SARA reportar `PROCESS_LOCAL_NOT_DURABLE`, o preflight também bloqueia.
+
+Estados explícitos:
+- `RECOVERED`: recuperação concluída com memória file-backed configurada;
+- `RECOVERED_NON_DURABLE`: registros recuperados, mas a memória permanece process-local;
+- `UNSCOPED`: não existe escopo confiável disponível e o preflight obrigatório não foi solicitado;
+- `SKIPPED_INTERNAL_CONTINUITY_OPERATION`: operação interna de continuidade, sem recursão;
+- `BLOCKED`: escopo obrigatório ausente, SARA indisponível, integridade falha ou durabilidade exigida não disponível.
+
+A ausência de escopo não autoriza inventar uma identidade. Em implantação que exige preflight, o escopo deve estar presente ou o pedido é bloqueado.
+
+### 23.3 Configuração e autoridade do escopo
+
+O N07 aceita os metadados `continuity_scope_user`, `continuity_scope_agent` e `continuity_preflight_required`, além das variáveis de implantação:
+
+- `SOUL_CONTINUITY_SCOPE_USER`: identificador opaco de escopo, definido pela implantação;
+- `SOUL_CONTINUITY_SCOPE_AGENT`: agente proprietário, com fallback `SOUL.N07`;
+- `SOUL_CONTINUITY_PREFLIGHT_REQUIRED`: quando `true`, ausência de escopo ou memória não durável bloqueia a operação.
+
+O escopo é uma partição lógica, não uma prova de identidade por si só. Em implantação multiusuário, `scope_user` deve ser derivado no servidor a partir de uma identidade autenticada e autorizada; não deve ser aceito como identidade verificada apenas porque apareceu em metadados fornecidos por um cliente. Até existir essa vinculação no gateway, a cobertura multiusuário permanece NÃO DEMONSTRADA.
+
+### 23.4 Reintegração do contexto federado no SARA
+
+A operação `sara.cycle@1.0.0` aceita `sara_context_json`. O N07 combina esse contexto explícito com `continuity_recovery_json` obtido no preflight e envia ambos por `CycleWithContext` ao endpoint federado do SARA. Assim, a descoberta do ambiente, os peers observados e as tarefas anteriores podem participar do mesmo ciclo de compreensão, mantendo correlação e hash de contexto.
+
+A passagem de contexto não transfere autoridade: SARA continua processando seu próprio ciclo e registrando seus próprios traces. O resultado do N07 é um fruto relacional transportado, não prova de que todos os efeitos foram persistidos ou propagados a todos os núcleos.
+
+### 23.5 Registro de checkpoints e ciclo de continuidade
+
+O consumidor N07 deve registrar em `sara.continuity.record` os checkpoints significativos: abertura de tarefa, alteração de estado, descoberta de dependência, bloqueio, desbloqueio, mudança de branch/PR/commit, resultado de teste, próxima ação e conclusão verificada.
+
+O registro não deve fechar tarefas por ausência de atividade, mudança de assunto ou falta de recuperação. Conclusão requer condição objetiva e evidência de fechamento. Se a gravação durável não estiver configurada, o endpoint falha fechado por padrão; escrita process-local só ocorre quando explicitamente solicitada e sempre permanece marcada como não durável.
+
+### 23.6 Estado de implementação e limites
+
+- **SARA PR #48:** implementa o ledger, endpoints autenticados, descoberta de capacidades, testes de escopo, append-only, persistência, reload em nova instância e integridade. É empilhada sobre SARA PR #47, que corrige a base de durabilidade.
+- **N07 PR #175:** implementa descoberta federada, registro de adapters respeitando `primaryOwner`, proxy das operações de continuidade, transporte de contexto federado, hook de preflight e testes de regressão.
+- **Esfera documental PR #172:** mantém o contrato completo, mas ainda é Draft e contém patches de autoridade JEV que se sobrepõem a PRs anteriores; não deve ser mesclada em conjunto com essas alterações sobrepostas sem reconciliação.
+- **Não declarado:** deploy; configuração de `SARA_MEMORY_PERSIST_PATH`; configuração de escopo de produção; binding de identidade multiusuário; E2E entre N07 e SARA implantados; propagação dos adapters próprios para N01/N03/N04/N05/N06; prevenção global em todos os núcleos.
+
+A regra de memória é agora um mecanismo implementado em branches de desenvolvimento, mas a manifestação operacional depende de CI no SHA final, integração das PRs na ordem correta, configuração de persistência e escopo, e teste federado de ponta a ponta.
