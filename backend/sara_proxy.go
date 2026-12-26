@@ -452,20 +452,29 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				if err := json.Unmarshal([]byte(rawContext), &federatedContext); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.sara_context_json: %w", err)
 				}
+				federatedContext["request_context_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
 			}
-			if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
+			if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" &&
+				message.Metadata["continuity_recovery_provenance"] == "N07_PREFLIGHT_RECOVERY" {
 				var recovery map[string]any
 				if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.continuity_recovery_json: %w", err)
 				}
 				replaceContextValueWithHistory(federatedContext, "continuity_recovery", recovery)
+				federatedContext["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
+			} else if _, exists := federatedContext["continuity_recovery"]; exists {
+				federatedContext["continuity_recovery_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
 			}
-			if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
+			if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" &&
+				message.Metadata["soul_field_snapshot_provenance"] == "N07_PREFLIGHT_DISCOVERY" {
 				var fieldSnapshot map[string]any
 				if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.soul_field_snapshot_json: %w", err)
 				}
 				replaceContextValueWithHistory(federatedContext, "soul_field_snapshot", fieldSnapshot)
+				federatedContext["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
+			} else if _, exists := federatedContext["soul_field_snapshot"]; exists {
+				federatedContext["soul_field_snapshot_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
 			}
 			if len(federatedContext) > 0 {
 				out, err = proxy.CycleWithContext(ctx, input, cycleID, message.CorrelationID, federatedContext)
