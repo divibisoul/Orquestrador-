@@ -1,6 +1,11 @@
 name: rgo-trinity-mmd
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'rgo/**'
+      - '.github/workflows/rgo-integration.yml'
   push:
     branches:
       - 'ro-ciclo-05/rgo-contract-hardening-2026-12-26'
