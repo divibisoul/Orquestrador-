@@ -144,7 +144,7 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 		"limit":          float64(12),
 		"offset":         float64(24),
 		"snapshot_at":    "2026-12-26T01:00:00Z",
-		"query":           "field",
+		"query":          "field",
 	})
 	if err != nil {
 		t.Fatal(err)
