@@ -246,7 +246,13 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.checkpoint@1.0.0", nil)
 	message.CorrelationID = "corr-checkpoint-1"
-	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","scope_user":"user-scope","scope_agent":"SOUL.N07","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
+	message.Metadata["continuity_preflight_skip"] = "true"
+	message.Metadata["continuity_scope_user"] = "user-scope"
+	message.Metadata["continuity_scope_agent"] = "SOUL.N07"
+	message.Metadata["continuity_relation_id"] = "relation-user-agent-field-1"
+	message.Metadata["soul_field_snapshot_json"] = `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`
+	message.Metadata["continuity_recovery_json"] = `{"recovered_count":1,"records":[]}`
+	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
 	result, err := e.Submit(context.Background(), message)
 	if err != nil {
 		t.Fatal(err)
@@ -257,6 +263,17 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	stored := storedBody["record"].(map[string]any)
 	if stored["source"] != "N07:test.continuity.checkpoint@1.0.0" || stored["correlation_id"] != "corr-checkpoint-1" {
 		t.Fatalf("checkpoint provenance was not enriched from the executed message: %#v", stored)
+	}
+	if stored["scope_user"] != "user-scope" || stored["scope_agent"] != "SOUL.N07" || stored["relation_id"] != "relation-user-agent-field-1" {
+		t.Fatalf("user, assistant and relation identities were not preserved: %#v", stored)
+	}
+	relationContext := stored["relation_context"].(map[string]any)
+	if relationContext["soul_field_snapshot"] == nil || relationContext["continuity_recovery"] == nil || relationContext["n07_operation"] != message.Operation {
+		t.Fatalf("three-field relation context was not reintegrated: %#v", relationContext)
+	}
+	participants := relationContext["participants"].([]any)
+	if len(participants) != 2 {
+		t.Fatalf("user and assistant participants were not represented: %#v", participants)
 	}
 	if stored["source_ref"] != message.TraceID {
 		t.Fatalf("trace reference missing from checkpoint: %#v", stored)
