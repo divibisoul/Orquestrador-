@@ -99,6 +99,10 @@ func TestFieldDiscoveryRelatesNativePeersSARAAndExternalProviders(t *testing.T) 
 	if semantics["discovery_is_not_execution"] != true || semantics["declared_is_not_executable"] != true {
 		t.Fatalf("discovery/execution distinction missing: %#v", semantics)
 	}
+	fruit := report["fruit"].(map[string]any)
+	if fruit["kind"] != "federated-field-discovery-snapshot" || fruit["persistence_state"] != "NOT_PERSISTED_BY_DISCOVERY_OPERATION" {
+		t.Fatalf("discovery fruit persistence state must remain explicit: %#v", fruit)
+	}
 }
 
 func TestFieldDiscoveryIncludesSARAStateOnlyWhenExplicitlyRequested(t *testing.T) {
