@@ -84,7 +84,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 
 		// A direct field-discovery request is already doing this work. For all
 		// other operations, discover the field once and attach its snapshot.
-		if message.Operation == orchestrator.FieldDiscoveryOperation {
+		if message.Operation == orchestrator.FieldDiscoveryOperation || message.Operation == orchestrator.ExternalFederationDescribeOperation {
 			return nil
 		}
 		registered := false
