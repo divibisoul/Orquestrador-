@@ -1,0 +1,51 @@
+name: SOUL Federated Field Discovery
+
+on:
+  push:
+    branches:
+      - feat/soul-field-continuity-discovery-20261226
+    paths:
+      - 'cmd/nexus/main.go'
+      - 'orchestrator/field_discovery.go'
+      - 'orchestrator/field_discovery_test.go'
+      - '.github/workflows/soul-field-discovery.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'cmd/nexus/main.go'
+      - 'orchestrator/field_discovery.go'
+      - 'orchestrator/field_discovery_test.go'
+      - '.github/workflows/soul-field-discovery.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: soul-field-discovery-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+      - name: Verify formatting
+        run: |
+          set -euo pipefail
+          files="$(gofmt -l cmd/nexus/main.go orchestrator/field_discovery.go orchestrator/field_discovery_test.go)"
+          if [ -n "$files" ]; then
+            printf '%s\n' "$files"
+            exit 1
+          fi
+      - name: Test complete N07 module
+        run: go test ./...
+      - name: Vet complete N07 module
+        run: go vet ./...
+      - name: Build complete N07 module
+        run: go build ./...
