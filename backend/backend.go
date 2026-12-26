@@ -373,7 +373,16 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		if !ok || len(record) == 0 {
 			return nil, nil, errors.New("SARA continuity record intent requires record object")
 		}
-		raw, err := json.Marshal(record)
+		// Scope fields are not accepted from request payloads. The registered
+		// operation applies the deployment-owned scope again at the service edge.
+		recordPayload := make(map[string]any, len(record))
+		for key, value := range record {
+			if key == "scope_user" || key == "scope_agent" {
+				continue
+			}
+			recordPayload[key] = value
+		}
+		raw, err := json.Marshal(recordPayload)
 		if err != nil {
 			return nil, nil, errors.New("SARA continuity record cannot be serialized")
 		}
