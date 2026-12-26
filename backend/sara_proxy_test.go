@@ -247,3 +247,40 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 		t.Fatalf("SARA operation result missing transport provenance: %#v", result)
 	}
 }
+
+
+func TestSARAProxyContinuityRecoverAllFollowsEveryPage(t *testing.T) {
+	var offsets []float64
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/continuity/recover" {
+			http.NotFound(w, r)
+			return
+		}
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode recovery page: %v", err)
+		}
+		offset := body["offset"].(float64)
+		offsets = append(offsets, offset)
+		w.Header().Set("Content-Type", "application/json")
+		if offset == 0 {
+			_, _ = w.Write([]byte(`{"records":[{"record_id":"task-1"},{"record_id":"task-2"}],"recovered_count":2,"total_count":3,"offset":0,"limit":100,"truncated":true,"next_offset":2,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+			return
+		}
+		_, _ = w.Write([]byte(`{"records":[{"record_id":"task-3"}],"recovered_count":1,"total_count":3,"offset":2,"limit":100,"truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
+	}))
+	defer server.Close()
+
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "sara-token"})
+	result, err := proxy.ContinuityRecoverAll(context.Background(), "user-scope", "SOUL.N07", false, "", "corr-recover-all")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(offsets) != 2 || offsets[0] != 0 || offsets[1] != 2 {
+		t.Fatalf("pagination did not follow next_offset: %#v", offsets)
+	}
+	records := result["records"].([]any)
+	if len(records) != 3 || result["recovered_count"] != 3 || result["total_count"] != 3 || result["truncated"] != false || result["recovery_complete"] != true {
+		t.Fatalf("recovery was returned without complete pagination: %#v", result)
+	}
+}
