@@ -40,8 +40,8 @@ func continuitySARAProxy(serverURL string) *backend.SARAProxy {
 }
 
 func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
-	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
-	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
 
 	var gotScope map[string]any
@@ -87,8 +87,8 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.work@1.0.0", nil)
 	message.CorrelationID = "corr-preflight-1"
-	message.Metadata["continuity_scope_user"] = "trusted-user-scope"
-	message.Metadata["continuity_scope_agent"] = "SOUL.N07"
+	message.Metadata["continuity_scope_user"] = "attacker-selected-scope"
+	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
 	result, err := e.Submit(context.Background(), message)
 	if err != nil {
 		t.Fatal(err)
@@ -102,6 +102,8 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 }
 
 func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -158,6 +160,8 @@ func TestContinuityPreflightMarksUnscopedRequestsWithoutInventingIdentity(t *tes
 		t.Fatal(err)
 	}
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.unscoped@1.0.0", nil)
+	message.Metadata["continuity_scope_user"] = "attacker-selected-scope"
+	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
 	result, err := e.Submit(context.Background(), message)
 	if err != nil {
 		t.Fatal(err)
@@ -178,6 +182,8 @@ func TestContinuityPreflightBlocksRequiredUnscopedRequest(t *testing.T) {
 		t.Fatal(err)
 	}
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.scope-required@1.0.0", nil)
+	message.Metadata["continuity_scope_user"] = "attacker-selected-scope"
+	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
 	if err := e.Register("test.continuity.scope-required@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
 		t.Fatal("handler must not execute without required scope")
 		return protocol.Result{Status: "ok"}, nil
@@ -216,7 +222,8 @@ func TestContinuityOperationsBypassRecursivePreflight(t *testing.T) {
 }
 
 func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
-	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-postflight-user")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "trusted-postflight-agent")
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
 
 	var storedBody map[string]any
@@ -247,12 +254,12 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.checkpoint@1.0.0", nil)
 	message.CorrelationID = "corr-checkpoint-1"
 	message.Metadata["continuity_preflight_skip"] = "true"
-	message.Metadata["continuity_scope_user"] = "user-scope"
-	message.Metadata["continuity_scope_agent"] = "SOUL.N07"
+	message.Metadata["continuity_scope_user"] = "attacker-selected-scope"
+	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
 	message.Metadata["continuity_relation_id"] = "relation-user-agent-field-1"
 	message.Metadata["soul_field_snapshot_json"] = `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`
 	message.Metadata["continuity_recovery_json"] = `{"recovered_count":1,"records":[]}`
-	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
+	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","scope_user":"attacker-record-scope","scope_agent":"ATTACKER.RECORD","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
 	result, err := e.Submit(context.Background(), message)
 	if err != nil {
 		t.Fatal(err)
@@ -264,7 +271,7 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	if stored["source"] != "N07:test.continuity.checkpoint@1.0.0" || stored["correlation_id"] != "corr-checkpoint-1" {
 		t.Fatalf("checkpoint provenance was not enriched from the executed message: %#v", stored)
 	}
-	if stored["scope_user"] != "user-scope" || stored["scope_agent"] != "SOUL.N07" || stored["relation_id"] != "relation-user-agent-field-1" {
+	if stored["scope_user"] != "trusted-postflight-user" || stored["scope_agent"] != "trusted-postflight-agent" || stored["relation_id"] != "relation-user-agent-field-1" {
 		t.Fatalf("user, assistant and relation identities were not preserved: %#v", stored)
 	}
 	relationContext := stored["relation_context"].(map[string]any)
