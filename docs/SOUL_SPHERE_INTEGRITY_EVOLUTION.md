@@ -346,7 +346,9 @@ A passagem de contexto não transfere autoridade: SARA continua processando seu 
 
 ### 23.5 Registro de checkpoints e ciclo de continuidade
 
-O consumidor N07 deve registrar em `sara.continuity.record` os checkpoints significativos: abertura de tarefa, alteração de estado, descoberta de dependência, bloqueio, desbloqueio, mudança de branch/PR/commit, resultado de teste, próxima ação e conclusão verificada.
+O Engine N07 também oferece um hook de postflight: quando a mensagem contém `continuity_record_json`, o checkpoint fornecido é enviado automaticamente ao `sara.continuity.record` após o handler. O hook acrescenta somente proveniência técnica observável da operação — origem N07, trace ID e correlation ID — e não inventa título, estado confirmado, próxima ação ou condição de conclusão. Se o registro falhar depois que a operação já executou, o resultado é marcado `partial` com `continuity_record_state=FAILED`; a operação não é apresentada como ciclo plenamente concluído.
+
+O consumidor N07 deve fornecer em `continuity_record_json` os checkpoints significativos: abertura de tarefa, alteração de estado, descoberta de dependência, bloqueio, desbloqueio, mudança de branch/PR/commit, resultado de teste, próxima ação e conclusão verificada.
 
 O registro não deve fechar tarefas por ausência de atividade, mudança de assunto ou falta de recuperação. Conclusão requer condição objetiva e evidência de fechamento. Se a gravação durável não estiver configurada, o endpoint falha fechado por padrão; escrita process-local só ocorre quando explicitamente solicitada e sempre permanece marcada como não durável.
 
