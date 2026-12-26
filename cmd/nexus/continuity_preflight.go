@@ -157,8 +157,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if err := json.Unmarshal([]byte(rawRecord), &record); err != nil {
 			return fmt.Errorf("CONTINUITY_RECORD_JSON_INVALID: %w", err)
 		}
-		// Postflight also enforces the deployment-owned scope. A caller may
-		// provide a record body, but may not write into another user's partition.
+		// Postflight derives scope, participants, operation, trace and
+		// correlation from trusted execution context. Caller-supplied values
+		// are preserved in history with explicit unverified provenance.
 		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
 		if scopeUser == "" {
 			return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required for checkpoint writes")
@@ -167,63 +168,24 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if scopeAgent == "" {
 			scopeAgent = "SOUL.N07"
 		}
-		record["scope_user"] = scopeUser
-		record["scope_agent"] = scopeAgent
-		if strings.TrimSpace(fmt.Sprint(record["relation_id"])) == "" || record["relation_id"] == nil {
-			if relationID := strings.TrimSpace(message.Metadata["continuity_relation_id"]); relationID != "" {
-				record["relation_id"] = relationID
-			}
-		}
-		relationContext, ok := record["relation_context"].(map[string]any)
-		if !ok {
-			if record["relation_context"] != nil {
-				return errors.New("CONTINUITY_RELATION_CONTEXT_MUST_BE_OBJECT")
-			}
-			relationContext = make(map[string]any)
-		}
-		if _, exists := relationContext["participants"]; !exists {
-			participants := make([]map[string]string, 0, 2)
-			if scopeUser := strings.TrimSpace(fmt.Sprint(record["scope_user"])); scopeUser != "" && scopeUser != "<nil>" {
-				participants = append(participants, map[string]string{"id": scopeUser, "role": "user"})
-			}
-			if scopeAgent := strings.TrimSpace(fmt.Sprint(record["scope_agent"])); scopeAgent != "" && scopeAgent != "<nil>" {
-				participants = append(participants, map[string]string{"id": scopeAgent, "role": "assistant"})
-			}
-			relationContext["participants"] = participants
-		}
-		if _, exists := relationContext["n07_operation"]; !exists {
-			relationContext["n07_operation"] = message.Operation
-		}
-		if _, exists := relationContext["correlation_id"]; !exists {
-			relationContext["correlation_id"] = message.CorrelationID
-		}
+		var fieldSnapshot map[string]any
 		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
-			var fieldSnapshot map[string]any
 			if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 				return fmt.Errorf("CONTINUITY_FIELD_SNAPSHOT_INVALID: %w", err)
 			}
-			if _, exists := relationContext["soul_field_snapshot"]; !exists {
-				relationContext["soul_field_snapshot"] = fieldSnapshot
-			}
 		}
+		var recovery map[string]any
 		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
-			var recovery map[string]any
 			if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 				return fmt.Errorf("CONTINUITY_RECOVERY_SNAPSHOT_INVALID: %w", err)
 			}
-			if _, exists := relationContext["continuity_recovery"]; !exists {
-				relationContext["continuity_recovery"] = recovery
-			}
 		}
-		record["relation_context"] = relationContext
-		if strings.TrimSpace(fmt.Sprint(record["source"])) == "" || record["source"] == nil {
-			record["source"] = "N07:" + message.Operation
-		}
-		if strings.TrimSpace(fmt.Sprint(record["source_ref"])) == "" || record["source_ref"] == nil {
-			record["source_ref"] = message.TraceID
-		}
-		if strings.TrimSpace(fmt.Sprint(record["correlation_id"])) == "" || record["correlation_id"] == nil {
-			record["correlation_id"] = message.CorrelationID
+		if err := backend.EnrichContinuityRecord(
+			record, scopeUser, scopeAgent, message.Operation, message.TraceID,
+			message.CorrelationID, message.Metadata["continuity_relation_id"],
+			fieldSnapshot, recovery,
+		); err != nil {
+			return fmt.Errorf("CONTINUITY_RECORD_ENRICHMENT_FAILED: %w", err)
 		}
 		requireDurable := true
 		if rawDurable := strings.TrimSpace(message.Metadata["continuity_record_require_durable"]); rawDurable != "" {
