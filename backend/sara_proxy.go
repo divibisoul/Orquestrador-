@@ -200,9 +200,35 @@ func (p *SARAProxy) ContinuityRecoverAll(ctx context.Context, scopeUser, scopeAg
 		}
 		lastPage = page
 		pagesFetched++
+		integrityVerified, ok := page["integrity_verified"].(bool)
+		if !ok || !integrityVerified {
+			return nil, errors.New("CONTINUITY_RECOVERY_INTEGRITY_UNVERIFIED")
+		}
+		scope, ok := page["scope"].(map[string]any)
+		if !ok || scope["scope_user"] != scopeUser || scope["scope_agent"] != scopeAgent {
+			return nil, errors.New("CONTINUITY_RECOVERY_SCOPE_MISMATCH")
+		}
+		pageOffset, ok := page["offset"].(float64)
+		if !ok {
+			if raw, okInt := page["offset"].(int); okInt {
+				pageOffset, ok = float64(raw), true
+			}
+		}
+		if !ok || int(pageOffset) != offset {
+			return nil, errors.New("CONTINUITY_RECOVERY_OFFSET_MISMATCH")
+		}
 		pageRecords, ok := page["records"].([]any)
 		if !ok {
 			return nil, errors.New("continuity recovery response records must be an array")
+		}
+		pageCount, ok := page["recovered_count"].(float64)
+		if !ok {
+			if raw, okInt := page["recovered_count"].(int); okInt {
+				pageCount, ok = float64(raw), true
+			}
+		}
+		if !ok || int(pageCount) != len(pageRecords) {
+			return nil, errors.New("CONTINUITY_RECOVERY_COUNT_MISMATCH")
 		}
 		allRecords = append(allRecords, pageRecords...)
 		rawTotal, hasTotal := page["total_count"].(float64)
