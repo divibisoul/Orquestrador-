@@ -236,6 +236,12 @@ func TestSARAContinuityOperationsEnforceTrustedDeploymentScope(t *testing.T) {
 	if stored["scope_user"] != "trusted-user" || stored["scope_agent"] != "trusted-agent" {
 		t.Fatalf("record handler trusted caller-selected scope: %#v", stored)
 	}
+	if stored["source"] != "N07:sara.continuity.record@1.0.0" || stored["scope_user_provenance"] != "TRUSTED_DEPLOYMENT_CONFIGURATION" {
+		t.Fatalf("record provenance was not derived from N07 execution: %#v", stored)
+	}
+	if len(stored["scope_user_history"].([]any)) != 1 || len(stored["scope_agent_history"].([]any)) != 1 {
+		t.Fatalf("caller scope claims were not preserved as history: %#v", stored)
+	}
 
 	_, err = e.Execute(context.Background(), "sara.continuity.recover@1.0.0", nil, map[string]string{
 		"sara_scope_user":  "attacker-user",
