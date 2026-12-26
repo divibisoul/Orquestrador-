@@ -315,7 +315,9 @@ A autoridade permanece no SARA. O N07 não mantém uma cópia canônica da memó
 
 ### 23.2 Preflight no N07 antes do roteamento
 
-O Engine N07 recebe um hook de preflight por `SetSubmitPreflight`. Quando a mensagem contém escopo confiável, o hook consulta `sara.continuity.recover` antes de resolver e executar o handler. A resposta é reintegrada à mensagem como `continuity_recovery_json`, `continuity_preflight_state` e `continuity_recovery_count`, e a evidência também é devolvida nos metadados do resultado.
+O Engine N07 recebe um hook de preflight por `SetSubmitPreflight`. Antes de rotear cada submissão externa, o hook tenta recuperar tarefas abertas no SARA quando há escopo confiável e também tenta descobrir o Campo atual (peers, capacidades do SARA, inventário de provedores externos e estado local do N07). O snapshot do Campo é anexado à mensagem como `soul_field_snapshot_json`; a recuperação de continuidade é anexada como `continuity_recovery_json`. Ambos são devolvidos nos metadados do resultado e ficam disponíveis ao handler. A operação `sara.cycle` reintegra automaticamente os dois no contexto federado enviado ao SARA.
+
+A descoberta é uma observação somente de leitura. Ela não executa os provedores externos, não prova conectividade de cada serviço e não transfere a autoridade de um núcleo. Mensagens internas de continuidade, a própria operação de descoberta e a consulta externa de inventário não disparam uma segunda descoberta, evitando recursão.
 
 As operações internas `sara.continuity.*` ignoram o hook para evitar recursão. A falha de recuperação bloqueia a execução daquela mensagem; se a implantação exigir durabilidade e SARA reportar `PROCESS_LOCAL_NOT_DURABLE`, o preflight também bloqueia.
 
@@ -334,7 +336,8 @@ O N07 aceita os metadados `continuity_scope_user`, `continuity_scope_agent` e `c
 
 - `SOUL_CONTINUITY_SCOPE_USER`: identificador opaco de escopo, definido pela implantação;
 - `SOUL_CONTINUITY_SCOPE_AGENT`: agente proprietário, com fallback `SOUL.N07`;
-- `SOUL_CONTINUITY_PREFLIGHT_REQUIRED`: quando `true`, ausência de escopo ou memória não durável bloqueia a operação.
+- `SOUL_CONTINUITY_PREFLIGHT_REQUIRED`: quando `true`, ausência de escopo ou memória não durável bloqueia a operação;
+- `SOUL_FIELD_DISCOVERY_REQUIRED`: quando `true`, ausência do mecanismo de descoberta ou snapshot diferente de `COMPLETE` bloqueia a operação.
 
 O escopo é uma partição lógica, não uma prova de identidade por si só. Em implantação multiusuário, `scope_user` deve ser derivado no servidor a partir de uma identidade autenticada e autorizada; não deve ser aceito como identidade verificada apenas porque apareceu em metadados fornecidos por um cliente. Até existir essa vinculação no gateway, a cobertura multiusuário permanece NÃO DEMONSTRADA.
 
