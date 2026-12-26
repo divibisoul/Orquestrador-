@@ -231,6 +231,36 @@ func operationForTool(tool string) string {
 
 func mapIntent(tool string, input map[string]any) ([]float64, map[string]string, error) {
 	metadata := map[string]string{}
+	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent"} {
+		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
+			metadata[key] = strings.TrimSpace(value)
+		}
+	}
+	if required, exists := input["continuity_preflight_required"]; exists {
+		parsed, ok := required.(bool)
+		if !ok {
+			return nil, nil, errors.New("continuity_preflight_required must be boolean")
+		}
+		metadata["continuity_preflight_required"] = strconv.FormatBool(parsed)
+	}
+	if record, exists := input["continuity_record"]; exists {
+		checkpoint, ok := record.(map[string]any)
+		if !ok || len(checkpoint) == 0 {
+			return nil, nil, errors.New("continuity_record must be a non-empty object")
+		}
+		raw, err := json.Marshal(checkpoint)
+		if err != nil {
+			return nil, nil, errors.New("continuity_record cannot be serialized")
+		}
+		metadata["continuity_record_json"] = string(raw)
+	}
+	if requireDurable, exists := input["continuity_record_require_durable"]; exists {
+		parsed, ok := requireDurable.(bool)
+		if !ok {
+			return nil, nil, errors.New("continuity_record_require_durable must be boolean")
+		}
+		metadata["continuity_record_require_durable"] = strconv.FormatBool(parsed)
+	}
 	switch strings.ToLower(strings.TrimSpace(tool)) {
 	case "neural.forward":
 		return numberArray(input["values"])
