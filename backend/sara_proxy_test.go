@@ -261,6 +261,42 @@ func TestSARAContinuityOperationsEnforceTrustedDeploymentScope(t *testing.T) {
 	}
 }
 
+func TestSARACycleMarksCallerSuppliedSnapshotsUnverified(t *testing.T) {
+	var gotBody map[string]any
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/cycle" {
+			http.NotFound(w, r)
+			return
+		}
+		if err := json.NewDecoder(r.Body).Decode(&gotBody); err != nil {
+			t.Fatalf("decode cycle request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"cycle_id":"cycle-unverified-context"}`))
+	}))
+	defer server.Close()
+
+	e := newSARARegistrationEngine(t)
+	defer e.Shutdown(context.Background())
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "sara-token"})
+	if err := RegisterSARAOperations(e, proxy); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
+		"sara_input": "audit untrusted context",
+		"sara_context_json": `{"soul_field_snapshot":{"overall_state":"COMPLETE"},"continuity_recovery":{"recovered_count":999}}`,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	contextPayload := gotBody["context"].(map[string]any)
+	if contextPayload["request_context_provenance"] != "CALLER_SUPPLIED_UNVERIFIED" ||
+		contextPayload["soul_field_snapshot_provenance"] != "CALLER_SUPPLIED_UNVERIFIED" ||
+		contextPayload["continuity_recovery_provenance"] != "CALLER_SUPPLIED_UNVERIFIED" {
+		t.Fatalf("caller-provided context was not explicitly marked unverified: %#v", contextPayload)
+	}
+}
+
 func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	var gotBody map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -285,9 +321,11 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
 		"sara_input":               "revisar o campo federado",
 		"sara_context_json":        `{"request_context":{"purpose":"field integration"},"soul_field_snapshot":{"overall_state":"STALE"},"continuity_recovery":{"recovered_count":0}}`,
-		"continuity_recovery_json": `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
-		"soul_field_snapshot_json": `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
-		"correlation_id":           "corr-cycle-field-1",
+		"continuity_recovery_json":         `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
+		"continuity_recovery_provenance":   "N07_PREFLIGHT_RECOVERY",
+		"soul_field_snapshot_json":         `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
+		"soul_field_snapshot_provenance":   "N07_PREFLIGHT_DISCOVERY",
+		"correlation_id":                   "corr-cycle-field-1",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -297,6 +335,10 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 		t.Fatalf("federated field and recovered continuity context were not passed to SARA: %#v", gotBody)
 	}
 	fieldSnapshot := contextPayload["soul_field_snapshot"].(map[string]any)
+	if contextPayload["soul_field_snapshot_provenance"] != "N07_PREFLIGHT_DISCOVERY" ||
+		contextPayload["continuity_recovery_provenance"] != "N07_PREFLIGHT_RECOVERY" {
+		t.Fatalf("verified field/recovery provenance missing: %#v", contextPayload)
+	}
 	if fieldSnapshot["overall_state"] != "COMPLETE" {
 		t.Fatalf("field snapshot was not reintegrated into SARA context: %#v", fieldSnapshot)
 	}
