@@ -192,6 +192,75 @@ func TestSARAProxyContinuityEndpointsPreserveScopeAndCorrelation(t *testing.T) {
 	}
 }
 
+func TestSARAContinuityOperationsEnforceTrustedDeploymentScope(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "trusted-agent")
+
+	var recordBody, recoverBody map[string]any
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/continuity/record":
+			if err := json.NewDecoder(r.Body).Decode(&recordBody); err != nil {
+				t.Fatalf("decode record request: %v", err)
+			}
+			_, _ = w.Write([]byte(`{"record":{"record_id":"task-1","revision":1},"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
+		case "/v1/continuity/recover":
+			if err := json.NewDecoder(r.Body).Decode(&recoverBody); err != nil {
+				t.Fatalf("decode recovery request: %v", err)
+			}
+			_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user","scope_agent":"trusted-agent"},"records":[],"recovered_count":0,"total_count":0,"offset":0,"limit":20,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"integrity_verified":true,"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	e := newSARARegistrationEngine(t)
+	defer e.Shutdown(context.Background())
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "sara-token"})
+	if err := RegisterSARAOperations(e, proxy); err != nil {
+		t.Fatal(err)
+	}
+
+	_, err := e.Execute(context.Background(), "sara.continuity.record@1.0.0", nil, map[string]string{
+		"sara_record_json": `{"record_id":"task-1","scope_user":"attacker-user","scope_agent":"attacker-agent","title":"task","source":"test","next_action":"continue","completion_condition":"done","last_confirmed_state":{"stage":"open"}}`,
+		"sara_require_durable": "false",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	stored := recordBody["record"].(map[string]any)
+	if stored["scope_user"] != "trusted-user" || stored["scope_agent"] != "trusted-agent" {
+		t.Fatalf("record handler trusted caller-selected scope: %#v", stored)
+	}
+
+	_, err = e.Execute(context.Background(), "sara.continuity.recover@1.0.0", nil, map[string]string{
+		"sara_scope_user": "attacker-user",
+		"sara_scope_agent": "attacker-agent",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recoverBody["scope_user"] != "trusted-user" || recoverBody["scope_agent"] != "trusted-agent" {
+		t.Fatalf("recovery handler trusted caller-selected scope: %#v", recoverBody)
+	}
+
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	_, err = e.Execute(context.Background(), "sara.continuity.recover@1.0.0", nil, map[string]string{
+		"sara_scope_user": "attacker-user",
+		"sara_scope_agent": "attacker-agent",
+	})
+	if err == nil || !strings.Contains(err.Error(), "CONTINUITY_SCOPE_NOT_CONFIGURED") {
+		t.Fatalf("unconfigured deployment scope must fail closed: %v", err)
+	}
+	if requests != 2 {
+		t.Fatalf("unconfigured scope must not reach SARA: requests=%d", requests)
+	}
+}
+
 func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 	var gotBody map[string]any
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
