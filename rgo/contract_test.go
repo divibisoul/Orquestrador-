@@ -56,3 +56,53 @@ func TestMissingRequiredPropertyDoesNotInventDual(t *testing.T) {
 		t.Fatalf("expected unresolved dual, got %s", e.Dual.Status)
 	}
 }
+
+func TestEnvelopeRejectsInvalidEnumAndInconsistentDual(t *testing.T) {
+	t.Run("invalid epistemic mode", func(t *testing.T) {
+		e := validEnvelope()
+		e.Epistemic.Mode = EpistemicMode("MAGIC")
+		if err := e.Validate(); err == nil || !strings.Contains(err.Error(), "RGO_EPISTEMIC_MODE_INVALID") {
+			t.Fatalf("expected invalid epistemic mode, got %v", err)
+		}
+	})
+	t.Run("invalid actionability", func(t *testing.T) {
+		e := validEnvelope()
+		e.Actionability.Status = ActionabilityStatus("MAYBE")
+		if err := e.Validate(); err == nil || !strings.Contains(err.Error(), "RGO_ACTIONABILITY_INVALID") {
+			t.Fatalf("expected invalid actionability, got %v", err)
+		}
+	})
+	t.Run("dual property must match correction boundary", func(t *testing.T) {
+		e := validEnvelope()
+		e.Dual.Property = "different-property"
+		if err := e.Validate(); err == nil || !strings.Contains(err.Error(), "RGO_DUAL_PROPERTY_MISMATCH") {
+			t.Fatalf("expected dual property mismatch, got %v", err)
+		}
+	})
+	t.Run("dual evidence must bind every evidence ref in order", func(t *testing.T) {
+		e := validEnvelope()
+		e.Dual.EvidenceRefs = []string{"other-evidence"}
+		if err := e.Validate(); err == nil || !strings.Contains(err.Error(), "RGO_DUAL_EVIDENCE_MISMATCH") {
+			t.Fatalf("expected dual evidence mismatch, got %v", err)
+		}
+	})
+	t.Run("invalid capability state", func(t *testing.T) {
+		e := validEnvelope()
+		e.Capability.State = CapabilityState("DONE")
+		if err := e.Validate(); err == nil || !strings.Contains(err.Error(), "RGO_CAPABILITY_STATE_INVALID") {
+			t.Fatalf("expected invalid capability state, got %v", err)
+		}
+	})
+}
+
+func TestEnvelopeAllowsUnresolvedDualWithoutInventingProperty(t *testing.T) {
+	e := validEnvelope()
+	e.CorrectionBoundary.RequiredProperty = ""
+	e = DeriveDual(e)
+	if err := e.Validate(); err != nil {
+		t.Fatalf("unresolved dual should remain valid: %v", err)
+	}
+	if e.Dual.Status != DualUnresolved || e.Dual.Property != "" || len(e.Dual.EvidenceRefs) != 0 {
+		t.Fatalf("unexpected unresolved dual: %#v", e.Dual)
+	}
+}
