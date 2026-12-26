@@ -19,17 +19,17 @@ func signedTypeScriptMetaNonceRequest(t *testing.T, metaNonce, headerNonce strin
 	wire["meta"] = meta
 
 	raw := canonicalWireEnvelope{
-		Protocol: wire["protocol"].(string),
+		Protocol:        wire["protocol"].(string),
 		ContractVersion: wire["contractVersion"].(string),
-		ID: wire["id"].(string),
-		CorrelationID: wire["correlationId"].(string),
-		Source: wire["source"].(string),
-		Target: wire["target"].(string),
-		Kind: wire["kind"].(string),
-		Capability: wire["capability"].(string),
-		Payload: wire["payload"].(map[string]any),
-		Timestamp: wire["timestamp"].(int64),
-		Meta: meta,
+		ID:              wire["id"].(string),
+		CorrelationID:   wire["correlationId"].(string),
+		Source:          wire["source"].(string),
+		Target:          wire["target"].(string),
+		Kind:            wire["kind"].(string),
+		Capability:      wire["capability"].(string),
+		Payload:         wire["payload"].(map[string]any),
+		Timestamp:       wire["timestamp"].(int64),
+		Meta:            meta,
 	}
 	canonical, err := canonicalN01Bytes(raw, headerNonce)
 	if err != nil {
