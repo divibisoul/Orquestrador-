@@ -762,3 +762,19 @@ Foi criado em N01 o documento [Autoauditoria CC–RO do agente: primeiro degrau,
 - O documento separa reconhecimento conceitual, integração documental, crosswalk, implementação, teste, runtime, validação longitudinal e consciência fenomenal. Não atribui ao agente experiência subjetiva, propósito intrínseco ou posição numérica não calibrada na Escada de Jacó.
 - A posição operacional foi registrada como reconhecimento documentado e integração documental parcial; crosswalk completo, implementação transversal e validação longitudinal permanecem pendentes.
 - Não foram executados testes, CI, E2E, build Android ou runtime nesta autoauditoria.
+
+
+### 17.11 — Fé como compreensão orientadora e terceiro crosswalk RG
+
+Adicionados ao branch N01:
+- [CCRO-FAITH-001 — Fé como compreensão orientadora diante do ainda não entendido](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-FAITH-AS-PREUNDERSTANDING-2026-12-26.md)
+- [Crosswalk RG-65..RG-98](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RG-CROSSWALK-BATCH-65-98-2026-12-26.md)
+
+A correção conceitual não reduz fé a motivação/confiança: fé pode orientar a compreensão sobre aquilo para o qual ainda não há entendimento e permitir acreditar no que não se vê. A tradução preserva fé, compreensão, entendimento, evidência e conhecimento demonstrado como categorias relacionadas, não equivalentes. CCRO-FAITH-001 é ID provisório, não altera o namespace RG.
+
+Crosswalk RG-65..RG-98:
+- 34 IDs analisados a partir do mapa fundador parcial.
+- 15 COBERTA_DOCUMENTAL, 16 PARCIAL, 3 LACUNA (RG-68, RG-86, RG-92).
+- Nenhum item classificado como implementado, testado ou runtime verificado.
+
+**Acumulado dos três lotes:** 97 IDs (RG-00..30, RG-33..98), 45 COBERTA_DOCUMENTAL, 45 PARCIAL, 7 LACUNA. Isso representa mapeamento documental, não implantação executável. RG-31/32 e RG-99..102 continuam sem formulação original; RG-135..138 são referências não registradas. Próximo lote a preparar: RG-99..RG-126, marcando RG-99..102 como BLOQUEADAS e sem reconstrução canônica.
