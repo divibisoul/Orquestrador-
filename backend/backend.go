@@ -193,6 +193,9 @@ func (s *Server) execute(w http.ResponseWriter, r *http.Request) {
 		metadata["correlation_id"] = correlationID
 	}
 	result, executeErr := s.Engine.Execute(ctx, req.Operation, req.Payload, metadata)
+	if executeErr != nil && result.Error == "" {
+		result.Error = executeErr.Error()
+	}
 	result.Metadata = s.persistRunResult(r.Context(), req.Operation, req.Payload, metadata, result)
 	if executeErr != nil {
 		writeJSON(w, http.StatusBadRequest, result)
@@ -234,6 +237,9 @@ func (s *Server) intent(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	operation := operationForTool(toolName)
 	result, executeErr := s.Engine.Execute(ctx, operation, values, metadata)
+	if executeErr != nil && result.Error == "" {
+		result.Error = executeErr.Error()
+	}
 	result.Metadata = s.persistRunResult(r.Context(), operation, values, metadata, result)
 	if executeErr != nil {
 		writeJSON(w, http.StatusBadRequest, result)
