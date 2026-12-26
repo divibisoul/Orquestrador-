@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/divibisoul/Orquestrador-/orchestrator"
+	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
 type Config struct {
@@ -110,6 +111,57 @@ func (s *Server) authorize(r *http.Request) error {
 	return nil
 }
 
+
+func (s *Server) persistRunResult(ctx context.Context, operation string, input any, requestMetadata map[string]string, result protocol.Result) map[string]string {
+	metadata := make(map[string]string, len(result.Metadata)+5)
+	for key, value := range result.Metadata {
+		metadata[key] = value
+	}
+	metadata["persistence_target"] = "supabase.n07_runs"
+	if s == nil || s.Store == nil {
+		metadata["persistence_state"] = "BLOCKED"
+		metadata["persistence_error"] = "Supabase run store is unavailable"
+		return metadata
+	}
+	row := map[string]any{
+		"trace_id":       result.TraceID,
+		"correlation_id": result.CorrelationID,
+		"source":         result.Source,
+		"operation":      operation,
+		"status":         result.Status,
+		"payload":        input,
+		"result":         result.Payload,
+		"error":          result.Error,
+		"metadata": map[string]any{
+			"request": requestMetadata,
+			"result":  result.Metadata,
+		},
+	}
+	receipt, err := s.Store.RecordRunVerified(ctx, row)
+	if err != nil {
+		metadata["persistence_state"] = "BLOCKED"
+		metadata["persistence_error"] = err.Error()
+		return metadata
+	}
+	metadata["persistence_state"] = "VERIFIED"
+	metadata["persistence_receipt_id"] = receipt.ID
+	metadata["persistence_receipt_created_at"] = receipt.CreatedAt.UTC().Format(time.RFC3339Nano)
+	return metadata
+}
+
+func artifactPersistenceReceipt(receipt ArtifactReceipt, err error) map[string]any {
+	result := map[string]any{"target": "supabase.n07_artifacts"}
+	if err != nil {
+		result["state"] = "BLOCKED"
+		result["error"] = err.Error()
+		return result
+	}
+	result["state"] = "VERIFIED"
+	result["receipt_id"] = receipt.ID
+	result["created_at"] = receipt.CreatedAt.UTC().Format(time.RFC3339Nano)
+	return result
+}
+
 type executeRequest struct {
 	Operation     string            `json:"operation"`
 	Payload       []float64         `json:"payload"`
@@ -140,22 +192,12 @@ func (s *Server) execute(w http.ResponseWriter, r *http.Request) {
 	if correlationID := strings.TrimSpace(req.CorrelationID); correlationID != "" {
 		metadata["correlation_id"] = correlationID
 	}
-	result, err := s.Engine.Execute(ctx, req.Operation, req.Payload, metadata)
-	if err != nil {
+	result, executeErr := s.Engine.Execute(ctx, req.Operation, req.Payload, metadata)
+	result.Metadata = s.persistRunResult(r.Context(), req.Operation, req.Payload, metadata, result)
+	if executeErr != nil {
 		writeJSON(w, http.StatusBadRequest, result)
 		return
 	}
-	_ = s.Store.RecordRun(r.Context(), map[string]any{
-		"trace_id":       result.TraceID,
-		"correlation_id": result.CorrelationID,
-		"source":         result.Source,
-		"operation":      req.Operation,
-		"status":         result.Status,
-		"payload":        req.Payload,
-		"result":         result.Payload,
-		"error":          result.Error,
-		"metadata":       metadata,
-	})
 	writeJSON(w, http.StatusOK, result)
 }
 
@@ -190,8 +232,10 @@ func (s *Server) intent(w http.ResponseWriter, r *http.Request) {
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), s.Config.RequestTimeout)
 	defer cancel()
-	result, err := s.Engine.Execute(ctx, operationForTool(toolName), values, metadata)
-	if err != nil {
+	operation := operationForTool(toolName)
+	result, executeErr := s.Engine.Execute(ctx, operation, values, metadata)
+	result.Metadata = s.persistRunResult(r.Context(), operation, values, metadata, result)
+	if executeErr != nil {
 		writeJSON(w, http.StatusBadRequest, result)
 		return
 	}
@@ -431,8 +475,15 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 			writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
 			return
 		}
-		_ = s.Store.RecordArtifact(r.Context(), map[string]any{"cid": cid, "filename": header.Filename, "size_bytes": size})
-		writeJSON(w, http.StatusOK, map[string]any{"cid": cid, "filename": header.Filename, "size": size, "gateway": s.Storage.ObjectURL(cid)})
+		receipt, persistenceErr := s.Store.RecordArtifactVerified(r.Context(), map[string]any{
+			"cid": cid, "filename": header.Filename, "size_bytes": size,
+			"metadata": map[string]any{"request_id": r.Header.Get("X-Request-ID")},
+		})
+		writeJSON(w, http.StatusOK, map[string]any{
+			"cid": cid, "filename": header.Filename, "size": size,
+			"gateway": s.Storage.ObjectURL(cid),
+			"persistence": artifactPersistenceReceipt(receipt, persistenceErr),
+		})
 		return
 	}
 	limited := io.LimitReader(r.Body, s.Config.MaxUploadBytes+1)
@@ -441,11 +492,21 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadGateway, map[string]any{"error": err.Error()})
 		return
 	}
-	_ = s.Store.RecordArtifact(r.Context(), map[string]any{"cid": cid, "filename": r.Header.Get("X-Filename"), "size_bytes": size})
-	writeJSON(w, http.StatusOK, map[string]any{"cid": cid, "size": size, "gateway": s.Storage.ObjectURL(cid)})
+	receipt, persistenceErr := s.Store.RecordArtifactVerified(r.Context(), map[string]any{
+		"cid": cid, "filename": r.Header.Get("X-Filename"), "size_bytes": size,
+		"metadata": map[string]any{"request_id": r.Header.Get("X-Request-ID")},
+	})
+	writeJSON(w, http.StatusOK, map[string]any{
+		"cid": cid, "size": size, "gateway": s.Storage.ObjectURL(cid),
+		"persistence": artifactPersistenceReceipt(receipt, persistenceErr),
+	})
 }
 
 func (s *Server) storageStatus(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "GET required"})
+		return
+	}
 	cid := strings.TrimPrefix(r.URL.Path, "/v1/storage/status/")
 	if cid == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "cid is required"})
@@ -460,6 +521,10 @@ func (s *Server) storageStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) storageObject(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodGet {
+		writeJSON(w, http.StatusMethodNotAllowed, map[string]any{"error": "GET required"})
+		return
+	}
 	cid := strings.TrimPrefix(r.URL.Path, "/v1/storage/object/")
 	if cid == "" {
 		writeJSON(w, http.StatusBadRequest, map[string]any{"error": "cid is required"})
