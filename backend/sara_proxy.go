@@ -238,14 +238,14 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.continuity_recovery_json: %w", err)
 				}
-				federatedContext["continuity_recovery"] = recovery
+				replaceContextValueWithHistory(federatedContext, "continuity_recovery", recovery)
 			}
 			if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
 				var fieldSnapshot map[string]any
 				if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.soul_field_snapshot_json: %w", err)
 				}
-				federatedContext["soul_field_snapshot"] = fieldSnapshot
+				replaceContextValueWithHistory(federatedContext, "soul_field_snapshot", fieldSnapshot)
 			}
 			if len(federatedContext) > 0 {
 				out, err = proxy.CycleWithContext(ctx, input, cycleID, message.CorrelationID, federatedContext)
@@ -337,6 +337,21 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 		}
 	}
 	return nil
+}
+
+func replaceContextValueWithHistory(target map[string]any, key string, value any) {
+	if previous, exists := target[key]; exists && previous != nil {
+		historyKey := key + "_history"
+		history, ok := target[historyKey].([]any)
+		if !ok {
+			if prior, exists := target[historyKey]; exists {
+				history = append(history, prior)
+			}
+		}
+		history = append(history, previous)
+		target[historyKey] = history
+	}
+	target[key] = value
 }
 
 func saraResult(message protocol.Message, payload map[string]any, err error) (protocol.Result, error) {
