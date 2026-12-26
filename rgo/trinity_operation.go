@@ -18,6 +18,27 @@ type HortaStageSink interface {
 	CallWithCorrelation(context.Context, string, string, map[string]any, string) (map[string]any, error)
 }
 
+type hortaStageReceipt struct {
+	Durable        bool
+	StoredInMemory bool
+	StorageScope   string
+}
+
+func inspectHortaStageReceipt(result map[string]any) hortaStageReceipt {
+	payload, ok := result["payload"].(map[string]any)
+	if !ok {
+		payload = result
+	}
+	durable, _ := payload["durable"].(bool)
+	storedInMemory, _ := payload["storedInMemory"].(bool)
+	scope, _ := payload["storage_scope"].(string)
+	return hortaStageReceipt{
+		Durable: durable,
+		StoredInMemory: storedInMemory || scope == "PROCESS_LOCAL",
+		StorageScope: scope,
+	}
+}
+
 // RegisterTrinityOperation composes SARA's RGO/Trinity runtime with the existing
 // N07 peer transport to N01 HortaCore. N07 remains the routing authority.
 func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, horta HortaStageSink) error {
@@ -49,43 +70,87 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 		trinityValidated := finalStatus == "VALIDATED"
 		stages, _ := out["stages"].([]any)
 		hortaResults := make([]any, 0, len(stages))
-		hortaOK := horta != nil
-		if horta == nil {
-			hortaOK = false
-		}
+		hortaReceipts := make([]any, 0, len(stages))
+		hortaOK := horta != nil && len(stages) > 0
+		allDurable := hortaOK
+		allStoredInMemory := hortaOK
+
 		for _, rawStage := range stages {
 			stage, ok := rawStage.(map[string]any)
 			if !ok {
 				hortaOK = false
+				allDurable = false
+				allStoredInMemory = false
 				hortaResults = append(hortaResults, map[string]any{"status": "invalid_stage"})
+				hortaReceipts = append(hortaReceipts, map[string]any{"status": "INVALID_STAGE"})
 				continue
 			}
-			if !hortaOK {
+			if horta == nil {
+				hortaOK = false
+				allDurable = false
+				allStoredInMemory = false
 				hortaResults = append(hortaResults, map[string]any{"status": "BLOCKED_HORTA_SINK"})
+				hortaReceipts = append(hortaReceipts, map[string]any{"stage": stage["stage"], "finding_id": stage["finding_id"], "cycle_id": stage["cycle_id"], "status": "BLOCKED_HORTA_SINK"})
 				continue
 			}
 			result, sinkErr := horta.CallWithCorrelation(ctx, "N01", "rgo.hortacore.store", stage, message.CorrelationID)
 			if sinkErr != nil {
 				hortaOK = false
+				allDurable = false
+				allStoredInMemory = false
 				hortaResults = append(hortaResults, map[string]any{"status": "BLOCKED_HORTA", "error": sinkErr.Error()})
+				hortaReceipts = append(hortaReceipts, map[string]any{"stage": stage["stage"], "finding_id": stage["finding_id"], "cycle_id": stage["cycle_id"], "status": "BLOCKED_HORTA", "error": sinkErr.Error()})
 				continue
 			}
+			receipt := inspectHortaStageReceipt(result)
+			if !receipt.Durable {
+				allDurable = false
+			}
+			if !receipt.StoredInMemory {
+				allStoredInMemory = false
+			}
 			hortaResults = append(hortaResults, result)
+			hortaReceipts = append(hortaReceipts, map[string]any{
+				"stage": stage["stage"],
+				"finding_id": stage["finding_id"],
+				"cycle_id": stage["cycle_id"],
+				"durable": receipt.Durable,
+				"stored_in_memory": receipt.StoredInMemory,
+				"storage_scope": receipt.StorageScope,
+			})
 		}
-		out["hortacore_persisted"] = hortaOK
+
+		storageScope := "UNCONFIRMED"
+		if !hortaOK {
+			storageScope = "PARTIAL"
+		} else if allDurable {
+			storageScope = "DURABLE"
+		} else if allStoredInMemory {
+			storageScope = "PROCESS_LOCAL"
+		}
+		out["hortacore_persisted"] = allDurable
+		out["hortacore_durable"] = allDurable
+		out["hortacore_stored_in_memory"] = hortaOK && allStoredInMemory
+		out["hortacore_storage_scope"] = storageScope
+		out["hortacore_transport_ok"] = hortaOK
 		out["hortacore_results"] = hortaResults
+		out["hortacore_receipts"] = hortaReceipts
 		switch {
 		case !trinityValidated:
 			out["integration_status"] = "BLOCKED_TRINITY_NOT_VALIDATED"
 		case !hortaOK:
 			out["integration_status"] = "PARTIAL_BLOCKED_HORTA"
+		case allDurable:
+			out["integration_status"] = "VALIDATED_WITH_DURABLE_HORTA"
+		case allStoredInMemory:
+			out["integration_status"] = "VALIDATED_PROCESS_LOCAL_ONLY"
 		default:
-			out["integration_status"] = "VALIDATED_WITH_HORTA"
+			out["integration_status"] = "VALIDATED_HORTA_DURABILITY_UNCONFIRMED"
 		}
 
 		rawOut, _ := json.Marshal(out)
 		status := "ok"
-		if !trinityValidated || !hortaOK {
+		if !trinityValidated || !hortaOK || !allDurable {
 			status = "blocked"
 		}
 		return protocol.Result{
@@ -99,6 +164,9 @@ func RegisterTrinityOperation(e *orchestrator.Engine, source TrinitySource, hort
 				}
 				if !hortaOK {
 					return errors.New("RGO_TRINITY_HORTACORE_BLOCKED")
+				}
+				if !allDurable {
+					return errors.New("RGO_TRINITY_HORTACORE_NOT_DURABLE")
 				}
 				return nil
 			}()
