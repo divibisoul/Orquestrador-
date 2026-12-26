@@ -604,3 +604,16 @@ Não tratar a branch como pronta para produção antes de:
 8. executar E2E e rollback em ambiente controlado.
 
 **Princípio relacional reiterado:** a Regra de Ouro, em sua manifestação, busca relação consigo própria, com um indivíduo, com o Campo e com tudo e todos os envolvidos. Nesta frente, os participantes são usuário/operador, cliente de rede, N01, peers N02–N07, provedor de inferência, configuração de secrets e ambiente host; o fruto inclui tanto maior integridade de identidade/roteamento quanto eventuais bloqueios de compatibilidade que precisam ser medidos e tratados.
+
+
+### 16.2 F-SEC-006 — Callback N07→N01 interceptava resposta sem HMAC
+
+- **Observação:** no wrapper N01, o caminho especial que intercepta respostas N07→N01 só chamava `verifyN07Response` quando `SECRET` existia e tinha pelo menos 16 caracteres; com segredo ausente/curto, escrevia resposta diretamente e não passava pelo child já endurecido.
+- **Relação:** N07 → wrapper público N01 → child interno N01; a interceptação cria uma segunda fronteira de validação que também precisa cumprir a Regra.
+- **Causa:** o wrapper possui caminho de resposta dedicado que contorna o middleware de validação do child.
+- **Dual funcional:** `CALLBACK_HMAC_FAIL_CLOSED` — validar segredo antes de aceitar resposta interceptada e verificar sempre a assinatura quando a rota estiver habilitada.
+- **Correção em branch:** sem segredo/segredo curto, o wrapper responde 503; com segredo configurado, sempre chama `verifyN07Response(message)`.
+- **Regressão adicionada:** mensagem N07 assinada incorretamente deve ser rejeitada; mensagem assinada válida continua coberta pelo teste positivo.
+- **Arquivos/commits adicionais:** `scripts/soul-mesh-server-entry.mjs`, commit `f9a3aaf60f5ca6aec810f91c3a87b27e714de1a9`; `scripts/soul-mesh-local-contract-check.mjs`, commit `218db5242c50c5bf80b844f7d9f61b3fd93b3214`; `scripts/soul-mesh-contract-check.mjs`, commit `f26fe28df63b325c3ba7e4c9f234f754ea362cae`; `MESH_STATUS.md`, commit `e0ee34444bcc52eca5b6d07049119edf2db779f1`.
+- **Estado:** CÓDIGO-FONTE + teste estático/read-back; Node/CI/E2E não executados.
+
