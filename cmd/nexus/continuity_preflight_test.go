@@ -155,6 +155,12 @@ func TestContinuityPreflightMarksUnscopedRequestsWithoutInventingIdentity(t *tes
 		if message.Metadata["continuity_preflight_state"] != "UNSCOPED" {
 			t.Fatalf("unscoped state not visible to handler: %#v", message.Metadata)
 		}
+		if _, exists := message.Metadata["continuity_scope_user"]; exists {
+			t.Fatalf("untrusted scope leaked past preflight: %#v", message.Metadata)
+		}
+		if _, exists := message.Metadata["continuity_scope_agent"]; exists {
+			t.Fatalf("untrusted agent scope leaked past preflight: %#v", message.Metadata)
+		}
 		return protocol.Result{Status: "ok"}, nil
 	}); err != nil {
 		t.Fatal(err)
