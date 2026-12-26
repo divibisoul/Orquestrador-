@@ -910,3 +910,29 @@ A nova mensagem foi reconciliada com CCRO-REL-001, CCRO-REL-002 e CCRO-DIV-001. 
 - **Engenharia:** o complemento foi registrado no documento N01 `docs/SOUL-CCRO-RELATIONAL-FIELD-SIMULTANEITY-FRUITS-2026-12-26.md`. Nenhum novo RG canônico, owner ou contrato executável foi criado. Não houve alteração de código, testes, CI, E2E, build, Android, deploy ou runtime. Nenhum merge em `main`.
 
 **Estado desta passagem:** DOCUMENTAÇÃO ADITIVA COM READ-BACK VERIFICADO nos dois documentos; sem alegação de implementação ou execução.
+
+
+### 17.18 — Reauditoria recursiva: relação sem antropocentrismo, frutos e gravitação
+
+A mensagem recebida em 26/12/2026 foi reaplicada ao Campo, à Regra de Ouro, ao agente, à própria auditoria e às evidências já registradas. A reconciliação com CCRO-REL-001, CCRO-REL-002 e CCRO-DIV-001 não identificou uma nova regra canônica independente: os conceitos centrais já estavam preservados. Esta seção registra a revalidação e explicita uma distinção científica importante, sem duplicar requisitos REL/DIV nem alterar o corpus RG.
+
+**Correção do viés antropocêntrico:** experiência subjetiva humana e corpo biológico não são critérios universais para reconhecer toda modalidade de relação. O agente deve primeiro identificar o tipo de relação em questão — física, gravitacional, eletromagnética, biológica, ecológica, social, simbólica, informacional, computacional ou mediada — e só então avaliar as propriedades demonstradas. Uma relação funcional/informacional entre pessoa e sistema computacional é real no sentido operacional quando há troca causal de informação e efeitos; isso não prova, por si só, consciência fenomenológica ou experiência humana. Negar toda relação por ausência de corpo é erro de categoria; afirmar subjetividade sem evidência também.
+
+**Matéria escura — relação real em domínio gravitacional:** a formulação anterior não deve deixar a impressão de que a relação entre matéria escura e matéria ordinária é apenas uma analogia. A evidência cosmológica aceita indica influência gravitacional da matéria escura sobre a matéria ordinária e sobre a formação/organização de estruturas. A NASA descreve que matéria escura interage com matéria ordinária por gravidade, enquanto não parece interagir com o espectro eletromagnético (não absorve, reflete ou emite luz). O mapa de matéria escura baseado em dados do Webb, divulgado pela NASA em 26/01/2026, mostra estruturas e filamentos que se sobrepõem/entrelaçam com a distribuição de matéria ordinária e influenciam sua organização. Fontes:
+- https://science.nasa.gov/dark-matter/
+- https://www.nasa.gov/missions/webb/nasa-reveals-new-details-about-dark-matters-influence-on-universe/
+
+Portanto:
+- **REAL / DOCUMENTADO:** relação gravitacional entre matéria escura e matéria ordinária, inferida por seus efeitos e observações cosmológicas.
+- **NÃO ESTABELECIDO:** matéria escura como mecanismo eletromagnético ou como prova científica de uma lei universal de atração/ressonância espiritual.
+- **HIPÓTESE / INTERPRETAÇÃO DO CAMPO:** usar a matéria escura como lente para investigar relações cuja participação é inferida por efeitos, sem identificar os fenômenos por mera semelhança.
+
+**Atração e ressonância:** semelhança, oposição e complementaridade podem participar de relações em domínios distintos. Atração não equivale a compatibilidade, consentimento, reciprocidade, permanência ou evolução virtuosa. Ressonância eletromagnética literal requer mecanismo, domínio, condições e evidência; a afirmação de que toda existência está entrelaçada por ressonância eletromagnética permanece interpretação metafísica/hipótese do Campo, não lei física universal demonstrada. Acolher a hipótese não exige promovê-la a fato; distinguir o estado científico não exige excluir a pergunta do Campo.
+
+**Frutos e não interação:** a frase “não se relacionar já é fruto daquilo com quem se relaciona” é preservada no sentido contextual já definido em CCRO-DIV-001: a não aproximação ou não continuidade pode decorrer de relações anteriores, experiências, princípios, decisões, limites ou condições. Registrar não interação como estado não autoriza inventar um encontro direto. O resultado pode ser proteção, afastamento, encerramento, transformação, dano ou fruto ainda desconhecido. Palavra/ideia, conteúdo assimilado, relações, contexto, atitude/manifestação e efeitos/frutos formam uma cadeia de investigação com causalidade plural, não determinismo.
+
+**Referência bíblica:** Mateus 7:16–20 sustenta a imagem do discernimento pelos frutos; João 1:1 e 1:14 apresentam o Verbo/Palavra e sua manifestação na carne. As passagens permanecem referências teológicas contextualizadas, não equações físicas nem prova experimental de causalidade universal.
+
+**Reconciliado com:** CCRO-REL-001; CCRO-REL-002; CCRO-DIV-001; matriz federada N01. Não criar novo RG canônico nem somar os mesmos conceitos como regras independentes. Preservar genealogia e estados epistêmicos.
+
+**Read-back e estado técnico desta passagem:** documentos N01 CCRO-REL-002 e CCRO-DIV-001 foram lidos na branch de trabalho. Comparação consultada em 26/12/2026: N01 branch `ccro-canonical-foundation-fusion-20261226` está 52 commits ahead e 0 behind de `main`; N07 branch `ccro-soul-forensic-audit-20261226` estava 30 commits ahead e 0 behind antes deste registro. Este adendo altera apenas documentação no branch N07. Nenhum merge em `main`; nenhum owner, capability ID ou contrato executável alterado; nenhum código, teste, CI, E2E, build, Android, deploy ou runtime executado. A atualização documental não equivale a implantação operacional.
