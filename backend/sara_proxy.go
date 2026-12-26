@@ -156,10 +156,10 @@ func (p *SARAProxy) ContinuityRecord(ctx context.Context, record map[string]any,
 }
 
 func (p *SARAProxy) ContinuityRecover(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, limit int, correlationID string) (map[string]any, error) {
-	return p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, limit, 0, correlationID)
+	return p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, limit, 0, "", correlationID)
 }
 
-func (p *SARAProxy) ContinuityRecoverPage(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, limit, offset int, correlationID string) (map[string]any, error) {
+func (p *SARAProxy) ContinuityRecoverPage(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, limit, offset int, snapshotAt, correlationID string) (map[string]any, error) {
 	scopeUser = strings.TrimSpace(scopeUser)
 	scopeAgent = strings.TrimSpace(scopeAgent)
 	if scopeUser == "" || scopeAgent == "" {
@@ -179,6 +179,9 @@ func (p *SARAProxy) ContinuityRecoverPage(ctx context.Context, scopeUser, scopeA
 		"scope_user": scopeUser, "scope_agent": scopeAgent,
 		"include_closed": includeClosed, "query": query, "limit": limit, "offset": offset,
 	}
+	if strings.TrimSpace(snapshotAt) != "" {
+		body["snapshot_at"] = snapshotAt
+	}
 	if err := p.request(ctx, http.MethodPost, "/v1/continuity/recover", body, correlationID, &out); err != nil {
 		return nil, err
 	}
@@ -191,15 +194,25 @@ func (p *SARAProxy) ContinuityRecoverAll(ctx context.Context, scopeUser, scopeAg
 	var allRecords []any
 	var lastPage map[string]any
 	offset := 0
+	snapshotAt := ""
 	totalCount := -1
 	pagesFetched := 0
 	for pageNumber := 0; pageNumber < maxPages; pageNumber++ {
-		page, err := p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, pageSize, offset, correlationID)
+		page, err := p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, pageSize, offset, snapshotAt, correlationID)
 		if err != nil {
 			return nil, err
 		}
 		lastPage = page
 		pagesFetched++
+		pageSnapshot, ok := page["snapshot_at"].(string)
+		if !ok || strings.TrimSpace(pageSnapshot) == "" {
+			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: SARA response omitted snapshot_at")
+		}
+		if snapshotAt == "" {
+			snapshotAt = pageSnapshot
+		} else if snapshotAt != pageSnapshot {
+			return nil, errors.New("CONTINUITY_RECOVERY_SNAPSHOT_CHANGED")
+		}
 		integrityVerified, ok := page["integrity_verified"].(bool)
 		if !ok || !integrityVerified {
 			return nil, errors.New("CONTINUITY_RECOVERY_INTEGRITY_UNVERIFIED")
@@ -438,7 +451,7 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				}
 				offset = parsed
 			}
-			out, err := proxy.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, message.Metadata["sara_query"], limit, offset, message.CorrelationID)
+			out, err := proxy.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, message.Metadata["sara_query"], limit, offset, message.Metadata["sara_snapshot_at"], message.CorrelationID)
 			return saraResult(message, out, err)
 		}},
 		{"sara.continuity.status@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
