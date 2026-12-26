@@ -1,6 +1,9 @@
 package rgo
 
 import (
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -104,5 +107,22 @@ func TestEnvelopeAllowsUnresolvedDualWithoutInventingProperty(t *testing.T) {
 	}
 	if e.Dual.Status != DualUnresolved || e.Dual.Property != "" || len(e.Dual.EvidenceRefs) != 0 {
 		t.Fatalf("unexpected unresolved dual: %#v", e.Dual)
+	}
+}
+
+func TestCanonicalCrossRuntimeFixture(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("schema", "fixtures", "valid-envelope-1.0.0.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var envelope Envelope
+	if err := json.Unmarshal(raw, &envelope); err != nil {
+		t.Fatal(err)
+	}
+	if err := envelope.Validate(); err != nil {
+		t.Fatalf("canonical fixture rejected: %v", err)
+	}
+	if envelope.SchemaVersion != SchemaVersion || envelope.Dual.Property != envelope.CorrectionBoundary.RequiredProperty {
+		t.Fatalf("fixture does not match canonical contract: %#v", envelope)
 	}
 }
