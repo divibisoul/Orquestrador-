@@ -208,6 +208,13 @@ func RegisterFieldDiscoveryOperation(e *Engine, sources FieldDiscoverySources) e
 			"sara_relation": sara,
 			"external_provider_relation": external,
 			"relations": relations,
+			"fruit": map[string]any{
+				"kind": "federated-field-discovery-snapshot",
+				"correlation_id": correlation,
+				"generated_at": now,
+				"persistence_state": "NOT_PERSISTED_BY_DISCOVERY_OPERATION",
+				"reusable_in_current_flow": true,
+			},
 			"semantics": map[string]any{
 				"discovery_is_not_execution": true,
 				"configured_is_not_connected": true,
