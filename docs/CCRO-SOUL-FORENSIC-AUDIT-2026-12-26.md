@@ -778,3 +778,13 @@ Crosswalk RG-65..RG-98:
 - Nenhum item classificado como implementado, testado ou runtime verificado.
 
 **Acumulado dos três lotes:** 97 IDs (RG-00..30, RG-33..98), 45 COBERTA_DOCUMENTAL, 45 PARCIAL, 7 LACUNA. Isso representa mapeamento documental, não implantação executável. RG-31/32 e RG-99..102 continuam sem formulação original; RG-135..138 são referências não registradas. Próximo lote a preparar: RG-99..RG-126, marcando RG-99..102 como BLOQUEADAS e sem reconstrução canônica.
+
+
+### 17.12 — Crosswalk RG-99..RG-126 e estado acumulado
+
+Foi adicionado [Crosswalk RG-99..RG-126](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RG-CROSSWALK-BATCH-99-126-2026-12-26.md).
+
+- 28 posições examinadas; RG-99..102 mantidas BLOQUEADA_FONTE por ausência das formulações originais; 15 COBERTA_DOCUMENTAL e 9 PARCIAL entre as 24 com resumo.
+- Acumulado dos quatro lotes: 125 posições (RG-00..30 e RG-33..126), 60 COBERTA_DOCUMENTAL, 54 PARCIAL, 7 LACUNA e 4 BLOQUEADA_FONTE.
+- Nenhum crosswalk promoveu regra a IMPLEMENTADA, TESTADA ou RUNTIME_VERIFICADA.
+- Próxima etapa: RG-127..RG-152, após conferir migrações, snapshots, contagens e as referências não registradas RG-135..138. Não inferir conteúdo ausente nem fundir fontes versionadas.
