@@ -202,6 +202,30 @@ func TestContinuityPreflightBlocksRequiredUnscopedRequest(t *testing.T) {
 	}
 }
 
+func TestContinuityPreflightSkipMetadataCannotBeForged(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, backend.NewSARAProxy(backend.Config{})); err != nil {
+		t.Fatal(err)
+	}
+	handlerCalled := false
+	if err := e.Register("test.continuity.forged-skip@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		handlerCalled = true
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.forged-skip@1.0.0", nil)
+	message.Metadata["continuity_preflight_skip"] = "true"
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" || handlerCalled {
+		t.Fatalf("caller-forged skip metadata bypassed required preflight: result=%+v err=%v called=%v", result, err, handlerCalled)
+	}
+}
+
 func TestContinuityOperationsBypassRecursivePreflight(t *testing.T) {
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	e := newContinuityPreflightEngine(t)
@@ -259,14 +283,14 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 
 	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.checkpoint@1.0.0", nil)
 	message.CorrelationID = "corr-checkpoint-1"
-	message.Metadata["continuity_preflight_skip"] = "true"
+	message.Metadata["continuity_preflight_skip"] = "true" // must be ignored; context marker is authoritative
 	message.Metadata["continuity_scope_user"] = "attacker-selected-scope"
 	message.Metadata["continuity_scope_agent"] = "ATTACKER.AGENT"
 	message.Metadata["continuity_relation_id"] = "relation-user-agent-field-1"
 	message.Metadata["soul_field_snapshot_json"] = `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`
 	message.Metadata["continuity_recovery_json"] = `{"recovered_count":1,"records":[]}`
 	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","scope_user":"attacker-record-scope","scope_agent":"ATTACKER.RECORD","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes"}`
-	result, err := e.Submit(context.Background(), message)
+	result, err := e.Submit(skipContinuityPreflight(context.Background()), message)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -303,10 +327,10 @@ func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *tes
 	fieldCalls := 0
 	if err := e.Register(orchestrator.FieldDiscoveryOperation, func(_ context.Context, message protocol.Message) (protocol.Result, error) {
 		fieldCalls++
-		if fieldCalls == 1 && message.Metadata["continuity_preflight_skip"] != "true" {
+		if fieldCalls == 1 && message.Metadata["continuity_preflight_state"] != "SKIPPED_INTERNAL_CONTINUITY_OPERATION" {
 			t.Fatalf("internal field discovery did not carry recursion guard: %#v", message.Metadata)
 		}
-		if fieldCalls > 1 && message.Metadata["continuity_preflight_skip"] == "true" {
+		if fieldCalls > 1 && message.Metadata["continuity_preflight_state"] == "SKIPPED_INTERNAL_CONTINUITY_OPERATION" {
 			t.Fatalf("direct field discovery was incorrectly marked as internal: %#v", message.Metadata)
 		}
 		return protocol.Result{
