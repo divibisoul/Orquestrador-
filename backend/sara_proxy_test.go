@@ -289,7 +289,7 @@ func TestSARACycleMarksCallerSuppliedSnapshotsUnverified(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
-		"sara_input": "audit untrusted context",
+		"sara_input":        "audit untrusted context",
 		"sara_context_json": `{"soul_field_snapshot":{"overall_state":"COMPLETE"},"continuity_recovery":{"recovered_count":999}}`,
 	})
 	if err != nil {
@@ -325,13 +325,13 @@ func TestSARAProxyCycleOperationPassesFederatedContext(t *testing.T) {
 		t.Fatal(err)
 	}
 	result, err := e.Execute(context.Background(), "sara.cycle@1.0.0", nil, map[string]string{
-		"sara_input":               "revisar o campo federado",
-		"sara_context_json":        `{"request_context":{"purpose":"field integration"},"soul_field_snapshot":{"overall_state":"STALE"},"continuity_recovery":{"recovered_count":0}}`,
-		"continuity_recovery_json":         `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
-		"continuity_recovery_provenance":   "N07_PREFLIGHT_RECOVERY",
-		"soul_field_snapshot_json":         `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
-		"soul_field_snapshot_provenance":   "N07_PREFLIGHT_DISCOVERY",
-		"correlation_id":                   "corr-cycle-field-1",
+		"sara_input":                     "revisar o campo federado",
+		"sara_context_json":              `{"request_context":{"purpose":"field integration"},"soul_field_snapshot":{"overall_state":"STALE"},"continuity_recovery":{"recovered_count":0}}`,
+		"continuity_recovery_json":       `{"recovered_count":2,"records":[{"record_id":"task-1"}]}`,
+		"continuity_recovery_provenance": "N07_PREFLIGHT_RECOVERY",
+		"soul_field_snapshot_json":       `{"overall_state":"COMPLETE","native_peer_relations":[{"peer":"N01"}]}`,
+		"soul_field_snapshot_provenance": "N07_PREFLIGHT_DISCOVERY",
+		"correlation_id":                 "corr-cycle-field-1",
 	})
 	if err != nil {
 		t.Fatal(err)
