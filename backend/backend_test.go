@@ -121,3 +121,48 @@ func TestSupabaseValidation(t *testing.T) {
 		t.Fatal("expected unconfigured store to fail")
 	}
 }
+
+
+func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
+	values, metadata, err := mapIntent("sara.continuity.record", map[string]any{
+		"record": map[string]any{
+			"record_id": "task-1",
+			"scope_user": "user-scope",
+			"scope_agent": "SOUL.N07",
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(values) != 1 || metadata["sara_require_durable"] != "true" || !strings.Contains(metadata["sara_record_json"], `"record_id":"task-1"`) {
+		t.Fatalf("continuity record intent was not mapped safely: values=%v metadata=%#v", values, metadata)
+	}
+
+	_, recoverMetadata, err := mapIntent("sara.continuity.recover", map[string]any{
+		"scope_user": "user-scope",
+		"scope_agent": "SOUL.N07",
+		"include_closed": false,
+		"limit": float64(12),
+		"query": "field",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if recoverMetadata["sara_scope_user"] != "user-scope" || recoverMetadata["sara_scope_agent"] != "SOUL.N07" || recoverMetadata["sara_limit"] != "12" || recoverMetadata["sara_query"] != "field" {
+		t.Fatalf("continuity recovery intent lost its scope or query: %#v", recoverMetadata)
+	}
+	if operationForTool("sara.continuity.recover") != "sara.continuity.recover@1.0.0" {
+		t.Fatal("continuity tool did not resolve to its versioned operation")
+	}
+
+	_, cycleMetadata, err := mapIntent("sara.cycle", map[string]any{
+		"input": "integrate field",
+		"context": map[string]any{"field_snapshot": map[string]any{"peers": []any{"N01", "N02"}}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(cycleMetadata["sara_context_json"], "field_snapshot") {
+		t.Fatalf("federated context was not mapped into SARA cycle: %#v", cycleMetadata)
+	}
+}
