@@ -1,0 +1,61 @@
+name: N07 Trusted Continuity Scope Security
+
+on:
+  push:
+    branches:
+      - fix/n07-trusted-continuity-scope-20261226
+    paths:
+      - 'cmd/nexus/continuity_preflight.go'
+      - 'cmd/nexus/continuity_preflight_test.go'
+      - 'backend/backend.go'
+      - 'backend/backend_test.go'
+      - 'backend/sara_proxy.go'
+      - 'backend/sara_proxy_test.go'
+      - 'docs/CONTINUITY_SCOPE_SECURITY.md'
+      - '.github/workflows/n07-continuity-scope-security.yml'
+  pull_request:
+    branches:
+      - main
+      - feat/soul-field-continuity-discovery-20261226
+    paths:
+      - 'cmd/nexus/continuity_preflight.go'
+      - 'cmd/nexus/continuity_preflight_test.go'
+      - 'backend/backend.go'
+      - 'backend/backend_test.go'
+      - 'backend/sara_proxy.go'
+      - 'backend/sara_proxy_test.go'
+      - 'docs/CONTINUITY_SCOPE_SECURITY.md'
+      - '.github/workflows/n07-continuity-scope-security.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: n07-continuity-scope-security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: true
+      - name: Verify formatting
+        run: |
+          set -euo pipefail
+          files="$(gofmt -l cmd/nexus/continuity_preflight.go cmd/nexus/continuity_preflight_test.go backend/backend.go backend/backend_test.go backend/sara_proxy.go backend/sara_proxy_test.go)"
+          if [ -n "$files" ]; then
+            gofmt -d $files
+            printf '%s\n' "$files"
+            exit 1
+          fi
+      - name: Test complete N07 module
+        run: go test ./...
+      - name: Vet complete N07 module
+        run: go vet ./...
+      - name: Build complete N07 module
+        run: go build ./...

@@ -231,10 +231,10 @@ func operationForTool(tool string) string {
 
 func mapIntent(tool string, input map[string]any) ([]float64, map[string]string, error) {
 	metadata := map[string]string{}
-	for _, key := range []string{"continuity_scope_user", "continuity_scope_agent", "continuity_relation_id"} {
-		if value, ok := input[key].(string); ok && strings.TrimSpace(value) != "" {
-			metadata[key] = strings.TrimSpace(value)
-		}
+	// Tenant scope is intentionally not copied from request input. N07 uses
+	// deployment-owned scope until an authenticated per-user principal exists.
+	if value, ok := input["continuity_relation_id"].(string); ok && strings.TrimSpace(value) != "" {
+		metadata["continuity_relation_id"] = strings.TrimSpace(value)
 	}
 	if required, exists := input["continuity_preflight_required"]; exists {
 		parsed, ok := required.(bool)
@@ -373,7 +373,16 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		if !ok || len(record) == 0 {
 			return nil, nil, errors.New("SARA continuity record intent requires record object")
 		}
-		raw, err := json.Marshal(record)
+		// Scope fields are not accepted from request payloads. The registered
+		// operation applies the deployment-owned scope again at the service edge.
+		recordPayload := make(map[string]any, len(record))
+		for key, value := range record {
+			if key == "scope_user" || key == "scope_agent" {
+				continue
+			}
+			recordPayload[key] = value
+		}
+		raw, err := json.Marshal(recordPayload)
 		if err != nil {
 			return nil, nil, errors.New("SARA continuity record cannot be serialized")
 		}
@@ -389,13 +398,8 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 		metadata["sara_require_durable"] = strconv.FormatBool(requireDurable)
 		return []float64{0}, metadata, nil
 	case "sara.continuity.recover":
-		scopeUser, okUser := input["scope_user"].(string)
-		scopeAgent, okAgent := input["scope_agent"].(string)
-		if !okUser || strings.TrimSpace(scopeUser) == "" || !okAgent || strings.TrimSpace(scopeAgent) == "" {
-			return nil, nil, errors.New("SARA continuity recovery requires scope_user and scope_agent")
-		}
-		metadata["sara_scope_user"] = strings.TrimSpace(scopeUser)
-		metadata["sara_scope_agent"] = strings.TrimSpace(scopeAgent)
+		// Scope is resolved by the operation handler from trusted deployment
+		// configuration; request-supplied scope_user/scope_agent are ignored.
 		if includeClosed, exists := input["include_closed"]; exists {
 			parsed, ok := includeClosed.(bool)
 			if !ok {
@@ -429,12 +433,6 @@ func mapIntent(tool string, input map[string]any) ([]float64, map[string]string,
 				return nil, nil, errors.New("include_state must be boolean")
 			}
 			metadata["include_state"] = strconv.FormatBool(parsed)
-		}
-		if scopeUser, ok := input["continuity_scope_user"].(string); ok {
-			metadata["continuity_scope_user"] = strings.TrimSpace(scopeUser)
-		}
-		if scopeAgent, ok := input["continuity_scope_agent"].(string); ok {
-			metadata["continuity_scope_agent"] = strings.TrimSpace(scopeAgent)
 		}
 		if required, exists := input["continuity_preflight_required"]; exists {
 			parsed, ok := required.(bool)

@@ -14,10 +14,21 @@ import (
 	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
+type continuityPreflightContextKey struct{}
+
+func skipContinuityPreflight(ctx context.Context) context.Context {
+	return context.WithValue(ctx, continuityPreflightContextKey{}, true)
+}
+
+func continuityPreflightSkipped(ctx context.Context) bool {
+	skipped, _ := ctx.Value(continuityPreflightContextKey{}).(bool)
+	return skipped
+}
+
 // registerContinuityLifecycle discovers the current field and recovers scoped
 // open work before routing; an optional append-only checkpoint is persisted
-// after execution. Scope values must come from trusted caller or deployment
-// configuration, never inferred identity.
+// after execution. Until N07 has a verified per-user principal, continuity scope
+// is deployment-owned only. Client metadata must never select a tenant scope.
 func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend.SARAProxy) error {
 	if engine == nil {
 		return errors.New("orchestrator engine is required")
@@ -29,19 +40,36 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if message.Metadata == nil {
 			message.Metadata = make(map[string]string)
 		}
-		if strings.HasPrefix(message.Operation, "sara.continuity.") || strings.EqualFold(message.Metadata["continuity_preflight_skip"], "true") {
+		internalSkip := continuityPreflightSkipped(ctx)
+		// Remove all caller-asserted preflight outputs before deriving fresh
+		// evidence. Only this hook may repopulate these fields as verified.
+		for _, key := range []string{
+			"continuity_preflight_skip",
+			"continuity_scope_user",
+			"continuity_scope_agent",
+			"continuity_preflight_state",
+			"continuity_recovery_json",
+			"continuity_recovery_count",
+			"continuity_recovery_complete",
+			"continuity_recovery_provenance",
+			"soul_field_snapshot_json",
+			"soul_field_discovery_state",
+			"soul_field_snapshot_provenance",
+		} {
+			delete(message.Metadata, key)
+		}
+		if strings.HasPrefix(message.Operation, "sara.continuity.") || internalSkip {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
 		}
 
-		scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"])
-		if scopeUser == "" {
-			scopeUser = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
-		}
-		scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"])
-		if scopeAgent == "" {
-			scopeAgent = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
-		}
+		// A shared N07 application bearer authenticates the application, not
+		// an individual end user. Until a verified principal adapter exists,
+		// only deployment configuration may select the continuity partition.
+		delete(message.Metadata, "continuity_scope_user")
+		delete(message.Metadata, "continuity_scope_agent")
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
 		if scopeAgent == "" {
 			scopeAgent = "SOUL.N07"
 		}
@@ -52,7 +80,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 
 		if scopeUser == "" {
 			if continuityRequired {
-				return errors.New("CONTINUITY_SCOPE_REQUIRED: set trusted continuity_scope_user or SOUL_CONTINUITY_SCOPE_USER")
+				return errors.New("CONTINUITY_SCOPE_REQUIRED: set SOUL_CONTINUITY_SCOPE_USER in trusted deployment configuration")
 			}
 			message.Metadata["continuity_preflight_state"] = "UNSCOPED"
 		} else {
@@ -75,6 +103,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 				return fmt.Errorf("encode continuity recovery: %w", err)
 			}
 			message.Metadata["continuity_recovery_json"] = string(raw)
+			message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
 			message.Metadata["continuity_preflight_state"] = "RECOVERED"
 			if durability == "PROCESS_LOCAL_NOT_DURABLE" {
 				message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
@@ -104,10 +133,10 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		}
 
 		fieldCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		fieldCtx = skipContinuityPreflight(fieldCtx)
 		fieldMessage := protocol.NewMessage(
 			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation, nil,
 		)
-		fieldMessage.Metadata["continuity_preflight_skip"] = "true"
 		fieldMessage.CorrelationID = message.CorrelationID
 		fieldResult, err := engine.Submit(fieldCtx, fieldMessage)
 		cancel()
@@ -127,6 +156,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		message.Metadata["soul_field_discovery_state"] = fieldState
 		if fieldReport != "" {
 			message.Metadata["soul_field_snapshot_json"] = fieldReport
+			message.Metadata["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
 		}
 		if fieldRequired && (fieldState != "COMPLETE" || fieldReport == "") {
 			return fmt.Errorf("SOUL_FIELD_DISCOVERY_REQUIRED: field snapshot state=%s", fieldState)
@@ -145,71 +175,37 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if err := json.Unmarshal([]byte(rawRecord), &record); err != nil {
 			return fmt.Errorf("CONTINUITY_RECORD_JSON_INVALID: %w", err)
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_user"])) == "" || record["scope_user"] == nil {
-			if scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"]); scopeUser != "" {
-				record["scope_user"] = scopeUser
-			}
+		// Postflight derives scope, participants, operation, trace and
+		// correlation from trusted execution context. Caller-supplied values
+		// are preserved in history with explicit unverified provenance.
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		if scopeUser == "" {
+			return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required for checkpoint writes")
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_agent"])) == "" || record["scope_agent"] == nil {
-			if scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"]); scopeAgent != "" {
-				record["scope_agent"] = scopeAgent
-			}
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+		if scopeAgent == "" {
+			scopeAgent = "SOUL.N07"
 		}
-		if strings.TrimSpace(fmt.Sprint(record["relation_id"])) == "" || record["relation_id"] == nil {
-			if relationID := strings.TrimSpace(message.Metadata["continuity_relation_id"]); relationID != "" {
-				record["relation_id"] = relationID
-			}
-		}
-		relationContext, ok := record["relation_context"].(map[string]any)
-		if !ok {
-			if record["relation_context"] != nil {
-				return errors.New("CONTINUITY_RELATION_CONTEXT_MUST_BE_OBJECT")
-			}
-			relationContext = make(map[string]any)
-		}
-		if _, exists := relationContext["participants"]; !exists {
-			participants := make([]map[string]string, 0, 2)
-			if scopeUser := strings.TrimSpace(fmt.Sprint(record["scope_user"])); scopeUser != "" && scopeUser != "<nil>" {
-				participants = append(participants, map[string]string{"id": scopeUser, "role": "user"})
-			}
-			if scopeAgent := strings.TrimSpace(fmt.Sprint(record["scope_agent"])); scopeAgent != "" && scopeAgent != "<nil>" {
-				participants = append(participants, map[string]string{"id": scopeAgent, "role": "assistant"})
-			}
-			relationContext["participants"] = participants
-		}
-		if _, exists := relationContext["n07_operation"]; !exists {
-			relationContext["n07_operation"] = message.Operation
-		}
-		if _, exists := relationContext["correlation_id"]; !exists {
-			relationContext["correlation_id"] = message.CorrelationID
-		}
-		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
-			var fieldSnapshot map[string]any
+		var fieldSnapshot map[string]any
+		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" &&
+			message.Metadata["soul_field_snapshot_provenance"] == "N07_PREFLIGHT_DISCOVERY" {
 			if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 				return fmt.Errorf("CONTINUITY_FIELD_SNAPSHOT_INVALID: %w", err)
 			}
-			if _, exists := relationContext["soul_field_snapshot"]; !exists {
-				relationContext["soul_field_snapshot"] = fieldSnapshot
-			}
 		}
-		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
-			var recovery map[string]any
+		var recovery map[string]any
+		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" &&
+			message.Metadata["continuity_recovery_provenance"] == "N07_PREFLIGHT_RECOVERY" {
 			if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 				return fmt.Errorf("CONTINUITY_RECOVERY_SNAPSHOT_INVALID: %w", err)
 			}
-			if _, exists := relationContext["continuity_recovery"]; !exists {
-				relationContext["continuity_recovery"] = recovery
-			}
 		}
-		record["relation_context"] = relationContext
-		if strings.TrimSpace(fmt.Sprint(record["source"])) == "" || record["source"] == nil {
-			record["source"] = "N07:" + message.Operation
-		}
-		if strings.TrimSpace(fmt.Sprint(record["source_ref"])) == "" || record["source_ref"] == nil {
-			record["source_ref"] = message.TraceID
-		}
-		if strings.TrimSpace(fmt.Sprint(record["correlation_id"])) == "" || record["correlation_id"] == nil {
-			record["correlation_id"] = message.CorrelationID
+		if err := backend.EnrichContinuityRecord(
+			record, scopeUser, scopeAgent, message.Operation, message.TraceID,
+			message.CorrelationID, message.Metadata["continuity_relation_id"],
+			fieldSnapshot, recovery,
+		); err != nil {
+			return fmt.Errorf("CONTINUITY_RECORD_ENRICHMENT_FAILED: %w", err)
 		}
 		requireDurable := true
 		if rawDurable := strings.TrimSpace(message.Metadata["continuity_record_require_durable"]); rawDurable != "" {
