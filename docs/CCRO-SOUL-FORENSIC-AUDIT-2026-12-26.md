@@ -739,3 +739,14 @@ Foi criado em N01 o documento [Crosswalk preliminar RG-00..RG-30](https://github
 - Próximo lote planejado: RG-33..RG-64.
 
 **Correção de autoauditoria:** a primeira contagem textual do documento foi recontada e corrigida antes do encerramento: 15 + 14 + 2 = 31. O ajuste foi aditivo e preservou o histórico do commit anterior.
+
+
+### 17.9 — Segundo lote do crosswalk individual de regras RG
+
+Foi criado o documento [Crosswalk preliminar RG-33..RG-64](https://github.com/divibisoul/aeternum-core-29/blob/ccro-canonical-foundation-fusion-20261226/docs/SOUL-CCRO-RG-CROSSWALK-BATCH-33-64-2026-12-26.md).
+
+- 32 IDs analisados a partir dos resumos do índice.
+- Resultado: 15 COBERTA_DOCUMENTAL, 15 PARCIAL, 2 LACUNA.
+- RG-44 (distinção Avatar/divindade/coluna/arquétipo) e RG-46 (profundidade não substituída por síntese) permanecem sem representação suficientemente explícita no conjunto documental SOUL consultado.
+- Nenhum estado implica implementação, teste ou runtime verificado.
+- Próximo lote: RG-65..RG-98.
