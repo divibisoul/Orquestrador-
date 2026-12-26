@@ -274,8 +274,11 @@ func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *tes
 	fieldCalls := 0
 	if err := e.Register(orchestrator.FieldDiscoveryOperation, func(_ context.Context, message protocol.Message) (protocol.Result, error) {
 		fieldCalls++
-		if message.Metadata["continuity_preflight_skip"] != "true" {
+		if fieldCalls == 1 && message.Metadata["continuity_preflight_skip"] != "true" {
 			t.Fatalf("internal field discovery did not carry recursion guard: %#v", message.Metadata)
+		}
+		if fieldCalls > 1 && message.Metadata["continuity_preflight_skip"] == "true" {
+			t.Fatalf("direct field discovery was incorrectly marked as internal: %#v", message.Metadata)
 		}
 		return protocol.Result{
 			Status: "ok",
