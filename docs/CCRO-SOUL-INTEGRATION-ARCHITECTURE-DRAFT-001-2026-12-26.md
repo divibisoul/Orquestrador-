@@ -493,7 +493,7 @@ Esta proposta deriva, sem substituir, dos seguintes artefatos consultados:
 - N06 PR #49: gate de capacidade externa ainda não ativada; ainda aberto.
 - N07 `docs/SARA_INTEGRATION.md`, `RELEASE_GATES_V1.md`, `SOUL_EXECUTION_QUEUE.md`, `soul-nuclei.json` e workflows: autoridade de coordenação, gates, manifesto e estado de CI.
 - SARA `docs/SARA_FEDERATION_BLUEPRINT.md` e código de RegenerativeMemory/DecisionTrace: arquitetura de continuidade e limites atuais de persistência.
-- CC–RO PR #15: primeiro núcleo relacional executável e preflight do horizonte em branch Draft; ainda não integrado ao SOUL.
+- CC–RO PR #15: validador relacional e preflight em branch Draft; horizon.py não é importada nem chamada por engine_v2.py, portanto o preflight ainda não está integrado à CLI principal nem ao SOUL.
 
 ### Estado da evidência desta edição
 
@@ -816,9 +816,9 @@ Os workflows principais de N07 e o verificador de sourceRefs são manuais; N05 t
 
 ### 27.4 Estado do núcleo CC–RO em desenvolvimento
 
-O PR #15 em divibisoul/campo-da-compreensao-regra-de-ouro está Draft/open, empilhado sobre a PR #14, HEAD d6f1cca. O diff atual contém seis arquivos, 1667 adições e uma remoção. O artefato declarativo representa três núcleos duais, seis identidades, três relações internas, três relações cruzadas, um campo operacional CC–RO e os quatro modos CCxCC, ROxRO, CCxRO e ROxCC. As referências de fonte do artefato coincidem com os Git blob SHA-1 dos três arquivos desta branch. Os fruit_ref permanecem NOT_OBSERVED/INDETERMINATE e os modos NOT_RUN.
+O PR #15 em divibisoul/campo-da-compreensao-regra-de-ouro está Draft/open, empilhado sobre a PR #14, HEAD 0d120c2b911d59b3e0260d16be375360b43bd647. O diff atual contém seis arquivos, 1667 adições e uma remoção. O artefato declarativo representa três núcleos duais, seis identidades, três relações internas, três relações cruzadas, um campo operacional CC–RO e os quatro modos CCxCC, ROxRO, CCxRO e ROxCC. As referências de fonte do artefato coincidem com os Git blob SHA-1 dos três arquivos desta branch. Os fruit_ref permanecem NOT_OBSERVED/INDETERMINATE e os modos NOT_RUN.
 
-O horizonte semântico existente reutiliza o contrato comum de quatro modos e bloqueia a conclusão de alvos quando o modelo ou sua proveniência falha. Isso é uma integração dentro do repositório CC–RO, não uma implantação distribuída em N01–N07/SARA. O workflow de testes não executa automaticamente para esta PR porque o destino é a branch da PR #14, não main. A execução anterior #435 aprovou 117 testes no SHA 325ab68, anterior ao HEAD atual; não é evidência de aprovação do HEAD d6f1cca. Os testes adicionados ao HEAD atual ainda não foram executados.
+horizon.py contém um preflight e um validador de ciclo que bloqueiam resultados quando o modelo ou sua proveniência falha, mas engine_v2.py não importa nem chama esse módulo. O código valida resultados recebidos; não executa por si só o raciocínio CC/RO nem chama os peers. Portanto é uma implementação isolada em branch, não integração no motor/CLI. O workflow não executa automaticamente para esta PR porque seu destino é a branch da PR #14, não main. A execução anterior #435 aprovou 117 testes no SHA 325ab68; é anterior ao HEAD atual e não prova a HEAD 0d120c2. Não há CI na HEAD atual.
 
 ### 27.5 Inventário RG: duas versões não equivalentes
 
@@ -880,3 +880,14 @@ O adapter CC–RO deverá transportar referências, não duplicar dados nem muda
 - resultados de execução de N04 sem promovê-los automaticamente a duráveis.
 
 Até os contratos N01–N07/SARA serem reconciliados e suas PRs incorporadas, este adapter permanece PROJETADO, não implementado.
+
+
+## 29. Reconciliacão do grafo de branches e correções de continuidade — 2026-12-27
+
+- PRs CC–RO #16 e #17 contêm os mesmos blobs de manifestation.py e test_manifestation_capability.py; a #17 não está atualizada sobre a HEAD atual da #15. PR #18 deriva da #17. As três branches divergem da HEAD atual da #15; qualquer integração deve ocorrer em branch sucessora, preservando as originais.
+- manifestation.py ainda permite promoção por evidência de hash sem vínculo semântico suficiente entre evidência, artifact_id, teste e runtime. Histórico inválido também não deve ser silenciosamente substituído por lista vazia.
+- PR #18 acrescenta 39 alvos propostos (19 órgãos, 14 slots T01–T14 e 6 slots de classe). A referência data/manifestations.v6.json dos 19 órgãos não foi encontrada; não promover esses órgãos como fonte verificada.
+- A PR #181 contém o relatório forense e o schema CC–RO v0.2 aditivo: docs/CCRO_SOUL_FORENSIC_AUDIT_EXECUTION_PLAN_2026-12-27.md e contracts/ccro-cycle.schema.v0.2.json. #179 permanece o crosswalk federado de ownership; #181 é o contrato/auditoria mestre.
+- SARA #48 teve 191 testes aprovados e 3 falhos. A #50 é branch irmã e não está incorporada à #48.
+- N07 #178 recebeu hardening para exigir recovery completo, integridade e prova vinculada para DURABLE_VERIFIED; o primeiro CI falhou somente no gofmt, corrigido depois, mas a HEAD 40ef238 ainda aguarda nova execução.
+- Nenhum merge, deploy ou runtime distribuído é declarado.
