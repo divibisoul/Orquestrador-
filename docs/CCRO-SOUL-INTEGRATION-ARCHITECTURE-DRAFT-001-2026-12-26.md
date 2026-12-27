@@ -836,3 +836,47 @@ O horizonte semântico existente reutiliza o contrato comum de quatro modos e bl
 5. Executar os workflows no HEAD exato e registrar resultados antes de promover qualquer estado de STRUCTURAL para TESTED ou INTEGRATED.
 
 **Estado do snapshot:** REAL — branches, PRs, commits e arquivos consultados; PROPOSTO — integração transversal CC–RO; BLOQUEADO — refresh de sourceRefs, prova de ledger durável e adaptadores distribuídos; NÃO EXECUTADO — merge, deploy e E2E federado.
+
+
+## 28. Crosswalk de contratos existentes — sem duplicação de ownership
+
+A integração do núcleo CC–RO deve referenciar os contratos que já pertencem aos núcleos. Os contratos abaixo foram lidos nas branches das PRs abertas; isso demonstra o conteúdo proposto nessas branches, não que já estejam incorporados ao main ou em runtime.
+
+| Componente/contrato | Estado e propriedade observados | Relação correta com CC–RO | Limite que não deve ser ultrapassado |
+|---|---|---|---|
+| N01 HortaCore / RgoHortaCore | PR #111 aberta. O receipt declara persisted=false, durable=false, storedInMemory=true e storage_scope=PROCESS_LOCAL. | Pode receber eventos/estágios correlacionados e referências de auditoria. | Não tratar HortaCore como ledger durável nem autoridade de continuidade. |
+| N02 RgoFinding v1.0.0 | PR #65 aberta, com validator e fixture de envelope canônico N07. | Registrar findings de falha, correção, evidência e proveniência quando uma relação produzir um resultado adverso/actionable. | RgoFinding não é sinônimo de fruto relacional genérico. Não converter todo fruto em falha. |
+| N03 RgoFinding v1.0.0 | PR #23 aberta; o validator observado é menos estrito que N02/N05 quanto a timestamp e enums. | Adaptador futuro deve preservar a mesma semântica e envelope canônico. | Não declarar paridade completa enquanto as diferenças de validação permanecerem. |
+| N04 ToolExecutionEvidence | PR #53 aberta. Observações declaram evidence_scope=PROCESS_LOCAL; observer é opcional e falhas do observer são contabilizadas. | Pode fornecer evidência de execução para um relation_ref/rule_ref correlacionado, mediante extensão explícita e compatível. | Evidência process-local não comprova persistência, e o contrato atual não declara campos CC–RO específicos. |
+| N05 RgoFinding v1.0.0 | PR #55 aberta, com validator e fixture de paridade com o envelope N07. | Mesmo papel de N02 no domínio de retrieval/findings. | Não criar um segundo formato de finding para CC–RO; preservar o envelope canônico e extensões compatíveis. |
+| N06 ExecutionPolicy / ExternalCapabilitySources | PR #49 aberta. O despacho externo exige sourceId canônico de N02 e rejeita capability fornecida pelo chamador quando diverge. | Uma regra CC–RO que solicite capacidade externa deve passar pelo gate de autorização já existente. | O núcleo CC–RO não concede permissões nem contorna N06. |
+| SARA ContinuityLedger | PR #48 aberta. O ledger declara ser índice append-only sobre RegenerativeMemory existente, sem banco paralelo; sua durabilidade depende do armazenamento subjacente e da configuração. | Persistir continuidade e recuperação de registros CC–RO por meio do owner SARA, após integração e prova de read-back/recovery. | Não criar um segundo memory store no CC–RO; não declarar persistência durável apenas porque o ledger foi definido. |
+| N07 ContinuityPreflight | PR #175 aberta. O preflight recupera escopo de SARA antes do roteamento; quando continuidade é obrigatória, bloqueia PROCESS_LOCAL_NOT_DURABLE. | Compor governança semântica CC–RO com recuperação de continuidade N07/SARA. | O preflight N07 não substitui a validação semântica CC–RO; o preflight CC–RO não substitui escopo, recuperação ou durabilidade SARA. |
+
+### 28.1 Distinções que o adapter deve preservar
+
+1. **RGO Finding ≠ fruto relacional.** RGO Finding é um envelope de finding/falha/ação/evidência. Fruto pode ser benéfico, adverso, misto, neutro ou indeterminado; só alguns frutos podem gerar um finding acionável.
+2. **ToolExecutionEvidence ≠ prova durável.** Uma observação de execução process-local comprova, no máximo, que o wrapper observou um resultado naquela execução. Persistência exige outro contrato e read-back.
+3. **HortaCore process-local ≠ SARA ContinuityLedger.** O receipt de N01 declara explicitamente não durável. O ledger SARA é a autoridade arquitetural designada, mas PR #48 e os testes de persistência ainda precisam ser incorporados e executados.
+4. **N07 continuity preflight ≠ CC–RO relational preflight.** O primeiro recupera trabalho por escopo e testa durabilidade; o segundo valida a estrutura relacional, as fontes e a coerência dos contratos semânticos.
+5. **N06 autorização ≠ CC–RO regra.** O CC–RO pode declarar precondições e efeito pretendido; N06 continua dono da decisão de autorização de capacidade externa.
+6. **SARA não deve receber um segundo ledger concorrente.** O horizonte CC–RO pode preservar o registro hash-chained de seu ciclo sem se declarar a memória geral do SOUL.
+
+### 28.2 Composição futura, sem afirmar sequência já implantada
+
+Os componentes podem ser correlacionados por IDs e proveniência, preservando seus owners: o núcleo CC–RO valida o modelo e a regra situada; N07/SARA recuperam continuidade sob escopo; N06 autoriza capacidade externa; N04 observa execução; N01 pode registrar estado process-local; N02/N05/N03 emitem findings quando houver falha ou ação corretiva pertinente; o horizonte existente registra o ciclo e seus frutos quando observados.
+
+Essa composição é um crosswalk arquitetural, não um fluxo runtime já conectado. A ordem efetiva depende dos contratos, dos gatilhos e das condições de cada operação; não transforma os três núcleos divinos em etapas cronológicas.
+
+### 28.3 Contrato mínimo proposto para o futuro adapter
+
+O adapter CC–RO deverá transportar referências, não duplicar dados nem mudar a semântica dos owners:
+- relation_ref, foundation_ref, principle_ref, law_ref, situated_rule_ref;
+- fruit_ref, fruit_status, fruit_classification — separados do finding e do rule;
+- correlation_id, trace_id, source_ref, evidence_refs;
+- estados epistemológicos e estados de engenharia separados;
+- owner de persistência explícito (SARA quando integrado), escopo e política de recuperação;
+- estado de autorização produzido por N06, nunca inferido pelo CC–RO;
+- resultados de execução de N04 sem promovê-los automaticamente a duráveis.
+
+Até os contratos N01–N07/SARA serem reconciliados e suas PRs incorporadas, este adapter permanece PROJETADO, não implementado.
