@@ -62,7 +62,14 @@ func validateContinuityDurabilityProof(recovered map[string]any, scopeUser, scop
 	if _, err := time.Parse(time.RFC3339Nano, verifiedAt); err != nil {
 		return errors.New("CONTINUITY_DURABILITY_PROOF_TIMESTAMP_INVALID")
 	}
-	for _, key := range []string{"source_commit", "test_run_ref", "verification_ref"} {
+	sourceCommit, ok := proof["source_commit"].(string)
+	if !ok || (len(sourceCommit) != 40 && len(sourceCommit) != 64) {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SOURCE_COMMIT_INVALID")
+	}
+	if _, err := hex.DecodeString(sourceCommit); err != nil {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SOURCE_COMMIT_INVALID")
+	}
+	for _, key := range []string{"test_run_ref", "verification_ref"} {
 		value, ok := proof[key].(string)
 		if !ok || strings.TrimSpace(value) == "" {
 			return fmt.Errorf("CONTINUITY_DURABILITY_PROOF_%s_MISSING", strings.ToUpper(key))
