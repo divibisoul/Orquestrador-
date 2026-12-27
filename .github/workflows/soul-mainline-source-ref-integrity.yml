@@ -6,6 +6,21 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "fix/soul-source-ref-refresh-*"
+    paths:
+      - soul-nuclei.json
+      - scripts/verify-soul-mainline-refs.mjs
+      - .github/workflows/soul-mainline-source-ref-integrity.yml
+  pull_request:
+    branches:
+      - main
+    paths:
+      - soul-nuclei.json
+      - scripts/verify-soul-mainline-refs.mjs
+      - .github/workflows/soul-mainline-source-ref-integrity.yml
 
 permissions:
   contents: read
