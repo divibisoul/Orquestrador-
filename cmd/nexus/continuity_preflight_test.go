@@ -70,7 +70,7 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := e.Register("test.continuity.work@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
-		if message.Metadata["continuity_preflight_state"] != "RECOVERED" {
+		if message.Metadata["continuity_preflight_state"] != "RECOVERED_NOT_RESTART_VERIFIED" {
 			t.Fatalf("handler did not receive recovered state: %#v", message.Metadata)
 		}
 		var recovered map[string]any
@@ -95,7 +95,7 @@ func TestContinuityPreflightRecoversBeforeHandler(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Metadata["continuity_preflight_state"] != "RECOVERED" {
+	if result.Metadata["continuity_preflight_state"] != "RECOVERED_NOT_RESTART_VERIFIED" {
 		t.Fatalf("preflight state missing from result: %#v", result.Metadata)
 	}
 	if gotScope["scope_user"] != "trusted-user-scope" || gotScope["scope_agent"] != "SOUL.N07" {
@@ -109,7 +109,7 @@ func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) 
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"truncated":false,"next_offset":null,"snapshot_at":"2026-12-26T01:00:00Z","records":[],"integrity_verified":true,"durability_state":"PROCESS_LOCAL_NOT_DURABLE"}`))
 	}))
 	defer server.Close()
 
@@ -134,6 +134,95 @@ func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) 
 	}
 	if handlerCalled {
 		t.Fatal("handler executed without durable continuity")
+	}
+}
+
+
+func TestContinuityPreflightBlocksFileBackedNotRestartVerifiedWhenRequired(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(\`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}\`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	handlerCalled := false
+	if err := e.Register("test.continuity.restart-required@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		handlerCalled = true
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.restart-required@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" || handlerCalled {
+		t.Fatalf("file-backed but restart-unverified continuity must block required work: result=%+v err=%v called=%v", result, err, handlerCalled)
+	}
+}
+
+func TestContinuityPreflightBlocksMissingDurabilityStateWhenRequired(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(\`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true}\`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	handlerCalled := false
+	if err := e.Register("test.continuity.unknown-durability@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		handlerCalled = true
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.unknown-durability@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" || handlerCalled {
+		t.Fatalf("unknown durability must block required work: result=%+v err=%v called=%v", result, err, handlerCalled)
+	}
+}
+
+func TestContinuityPrefixBypassRequiresInternalN07SourceAndTarget(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy("http://127.0.0.1:1")); err != nil {
+		t.Fatal(err)
+	}
+	handlerCalled := false
+	if err := e.Register("sara.continuity.external@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		handlerCalled = true
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "sara.continuity.external@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" || handlerCalled {
+		t.Fatalf("external continuity-prefixed operation bypassed required preflight: result=%+v err=%v called=%v", result, err, handlerCalled)
+	}
+}
+
+func TestContinuityLifecycleRequiresSARAProxy(t *testing.T) {
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, nil); err == nil {
+		t.Fatal("nil SARA proxy must be rejected at registration")
 	}
 }
 
@@ -270,7 +359,7 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.Path {
 		case "/v1/continuity/recover":
-			_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-postflight-user","scope_agent":"trusted-postflight-agent"},"records":[{"record_id":"recovered-task"}],"recovered_count":1,"total_count":1,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_PERSISTED_NOT_DURABLE"}`))
+			_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-postflight-user","scope_agent":"trusted-postflight-agent"},"records":[{"record_id":"recovered-task"}],"recovered_count":1,"total_count":1,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 		case "/v1/continuity/record":
 			if err := json.NewDecoder(r.Body).Decode(&storedBody); err != nil {
 				t.Errorf("decode continuity checkpoint: %v", err)
@@ -316,13 +405,17 @@ func TestContinuityPostflightPersistsSuppliedCheckpoint(t *testing.T) {
 	message.Metadata["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
 	message.Metadata["continuity_recovery_json"] = `{"recovered_count":999}`
 	message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
+	message.Metadata["continuity_record_require_durable"] = "false"
 	message.Metadata["continuity_record_json"] = `{"record_id":"task-checkpoint","scope_user":"attacker-record-scope","scope_agent":"ATTACKER.RECORD","source":"CALLER-SOURCE","source_ref":"caller-ref","correlation_id":"caller-correlation","relation_id":"caller-relation","title":"Checkpoint field integration","last_confirmed_state":{"stage":"discovery"},"next_action":"verify SARA recovery","completion_condition":"recovery test passes","relation_context":{"participants":[{"id":"attacker","role":"user"}],"n07_operation":"fake.operation","correlation_id":"fake-correlation","soul_field_snapshot":{"overall_state":"FAKE"},"continuity_recovery":{"recovered_count":999}}}`
 	result, err := e.Submit(context.Background(), message)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Metadata["continuity_record_state"] != "RECORDED" {
-		t.Fatalf("checkpoint was not recorded: %#v", result.Metadata)
+	if result.Metadata["continuity_record_state"] != "RECORDED_NOT_RESTART_VERIFIED" {
+		t.Fatalf("checkpoint durability was misreported: %#v", result.Metadata)
+	}
+	if storedBody["require_durable"] != true {
+		t.Fatalf("caller metadata weakened deployment durability policy: %#v", storedBody)
 	}
 	stored := storedBody["record"].(map[string]any)
 	if stored["source"] != "N07:test.continuity.checkpoint@1.0.0" || stored["correlation_id"] != "corr-checkpoint-1" {
