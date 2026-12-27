@@ -144,7 +144,7 @@ func TestContinuityPreflightBlocksFileBackedNotRestartVerifiedWhenRequired(t *te
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(\`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}\`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"FILE_BACKED_NOT_RESTART_VERIFIED"}`))
 	}))
 	defer server.Close()
 
@@ -173,7 +173,7 @@ func TestContinuityPreflightBlocksMissingDurabilityStateWhenRequired(t *testing.
 	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(\`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true}\`))
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true}`))
 	}))
 	defer server.Close()
 
