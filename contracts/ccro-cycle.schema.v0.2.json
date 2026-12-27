@@ -462,12 +462,14 @@
         "additionalProperties": false,
         "required": [
           "faith_ref",
+          "relation_ref",
           "subject_ref",
           "object_ref",
           "orientation",
           "scope",
           "epistemic_boundary",
           "status",
+          "epistemic_status",
           "fruit_refs"
         ],
         "properties": {
@@ -503,6 +505,7 @@
           "status": {
             "type": "string",
             "enum": [
+              "DECLARED",
               "PROPOSED",
               "ACTIVE",
               "NOT_ASSESSED",
@@ -517,6 +520,20 @@
               "minLength": 1
             },
             "uniqueItems": true
+          },
+          "relation_ref": {
+            "type": "string",
+            "minLength": 1
+          },
+          "epistemic_status": {
+            "type": "string",
+            "enum": [
+              "USER_MODEL_PREMISE",
+              "MODEL_INTERPRETATION",
+              "HYPOTHESIS",
+              "OBSERVED",
+              "INDETERMINATE"
+            ]
           }
         }
       }
