@@ -183,8 +183,8 @@ func (p *SARAProxy) CCROTransition(ctx context.Context, currentState, nextState 
 	}
 	body := map[string]any{
 		"current_state": currentState,
-		"next_state": nextState,
-		"evidence": evidence,
+		"next_state":    nextState,
+		"evidence":      evidence,
 	}
 	var out map[string]any
 	err := p.request(ctx, http.MethodPost, "/v1/ccro/transition", body, correlationID, &out)
@@ -199,9 +199,9 @@ func (p *SARAProxy) CCROReopen(ctx context.Context, currentState, targetState, r
 		return nil, errors.New("current state, target state, reason and provenance references are required")
 	}
 	body := map[string]any{
-		"current_state": currentState,
-		"target_state": targetState,
-		"reason": reason,
+		"current_state":   currentState,
+		"target_state":    targetState,
+		"reason":          reason,
 		"provenance_refs": provenanceRefs,
 	}
 	var out map[string]any
