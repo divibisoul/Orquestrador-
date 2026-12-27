@@ -891,3 +891,10 @@ Até os contratos N01–N07/SARA serem reconciliados e suas PRs incorporadas, es
 - SARA #48 teve 191 testes aprovados e 3 falhos. A #50 é branch irmã e não está incorporada à #48.
 - N07 #178 recebeu hardening para exigir recovery completo, integridade e prova vinculada para DURABLE_VERIFIED; o primeiro CI falhou somente no gofmt, corrigido depois, mas a HEAD 40ef238 ainda aguarda nova execução.
 - Nenhum merge, deploy ou runtime distribuído é declarado.
+
+
+## 30. Integração do preflight ao motor principal — PR #19
+
+A PR #19 no repositório CC–RO é uma branch sucessora da #15 e consolida a cadeia #12–#15 para CI contra main. Ela conecta o preflight relacional ao engine_v2.cycle antes de qualquer escrita de runtime ou criação da fila. Falha de modelo/proveniência retorna BLOCKED_RELATIONAL_CORE_PREFLIGHT, cycle_executed=false e NOT_ENQUEUED. O caminho do modelo é confinado ao diretório data/.
+
+A PR #19 está Draft/open, HEAD cdc9a23be39936ee2f432ba87c1425aa4e8deb0a, com 52 arquivos no diff por incluir a cadeia herdada; workflow CCRO Cycle Engine Tests 52057880915 estava QUEUED no último read-back. Esta é integração de preflight estrutural, não execução semântica dos 364 alvos nem integração distribuída N01–N07/SARA.
