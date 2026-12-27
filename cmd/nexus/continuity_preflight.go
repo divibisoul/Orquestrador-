@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -23,6 +24,51 @@ func skipContinuityPreflight(ctx context.Context) context.Context {
 func continuityPreflightSkipped(ctx context.Context) bool {
 	skipped, _ := ctx.Value(continuityPreflightContextKey{}).(bool)
 	return skipped
+}
+
+func validateContinuityDurabilityProof(recovered map[string]any, scopeUser, scopeAgent string) error {
+	proof, ok := recovered["durability_proof"].(map[string]any)
+	if !ok {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_MISSING")
+	}
+	if proof["scope_user"] != scopeUser || proof["scope_agent"] != scopeAgent {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SCOPE_MISMATCH")
+	}
+	for _, key := range []string{
+		"write_readback_verified",
+		"restart_recovery_verified",
+		"restore_verified",
+		"integrity_verified",
+	} {
+		if verified, ok := proof[key].(bool); !ok || !verified {
+			return fmt.Errorf("CONTINUITY_DURABILITY_PROOF_%s_MISSING", strings.ToUpper(key))
+		}
+	}
+	proofHash, ok := proof["snapshot_sha256"].(string)
+	if !ok || len(proofHash) != 64 {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SNAPSHOT_HASH_INVALID")
+	}
+	if _, err := hex.DecodeString(proofHash); err != nil {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SNAPSHOT_HASH_INVALID")
+	}
+	recoveredHash, ok := recovered["snapshot_sha256"].(string)
+	if !ok || !strings.EqualFold(proofHash, recoveredHash) {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SNAPSHOT_HASH_MISMATCH")
+	}
+	verifiedAt, ok := proof["verified_at"].(string)
+	if !ok {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_TIMESTAMP_INVALID")
+	}
+	if _, err := time.Parse(time.RFC3339Nano, verifiedAt); err != nil {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_TIMESTAMP_INVALID")
+	}
+	for _, key := range []string{"source_commit", "test_run_ref", "verification_ref"} {
+		value, ok := proof[key].(string)
+		if !ok || strings.TrimSpace(value) == "" {
+			return fmt.Errorf("CONTINUITY_DURABILITY_PROOF_%s_MISSING", strings.ToUpper(key))
+		}
+	}
+	return nil
 }
 
 // registerContinuityLifecycle discovers the current field and recovers scoped
@@ -119,6 +165,14 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 					return errors.New("CONTINUITY_DURABILITY_UNKNOWN: SARA did not return an explicit durability state")
 				}
 				durability = "DURABILITY_UNKNOWN"
+			}
+			if durability == "DURABLE_VERIFIED" {
+				if proofErr := validateContinuityDurabilityProof(recovered, scopeUser, scopeAgent); proofErr != nil {
+					if continuityRequired {
+						return proofErr
+					}
+					durability = "DURABILITY_PROOF_INVALID"
+				}
 			}
 			if continuityRequired && durability != "DURABLE_VERIFIED" {
 				return fmt.Errorf("CONTINUITY_DURABILITY_NOT_VERIFIED: state=%s; restart recovery and restore verification are required", durability)
