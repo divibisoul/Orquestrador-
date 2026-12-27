@@ -311,7 +311,7 @@ A auditoria detalhada, com inventário de repositórios/HEADs, grafo de PRs, est
 - docs/CCRO_SOUL_FORENSIC_AUDIT_EXECUTION_PLAN_2026-12-27.md
 
 Correções importantes desta reauditoria:
-- A PR #15 possui validador relacional e preflight em horizon.py, mas engine_v2.py não importa nem chama esse módulo. Portanto o núcleo ainda não está integrado ao motor principal/CLI.
+- A PR #15 possui validador relacional e preflight em horizon.py. A integração ao engine_v2.cycle foi implementada na PR #19, Draft/open e aguardando CI; até a aprovação dessa branch, não promover a integração ao motor principal/CLI.
 - As PRs #16/#17 contêm os mesmos blobs de manifestação e ambas divergem da HEAD atual da #15; #18 está empilhada sobre #17. Não fazer merge direto.
 - manifestation.py ainda não vincula evidência ao artifact_id, ao teste e ao runtime observado. Hash válido não prova pertinência semântica.
 - data/manifestations.v6.json, fonte declarada dos 19 órgãos da proposta #18, não foi encontrada nas referências consultadas; seu SHA não foi verificado.
