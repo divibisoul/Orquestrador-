@@ -103,6 +103,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			"continuity_preflight_skip",
 			"continuity_record_require_durable",
 			"continuity_record_state",
+			"continuity_record_durability_state",
 			"continuity_record_result_json",
 			"continuity_checkpoint_after_handler_error",
 			"continuity_recovery_durability_state",
