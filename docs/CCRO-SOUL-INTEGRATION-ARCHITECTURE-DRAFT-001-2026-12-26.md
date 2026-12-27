@@ -787,7 +787,7 @@ O manifesto declara que sourceRefs externos são afirmações exatas do HEAD pri
 | SARA, no crosswalk CC–RO | 2da3c96 | bad23bf | 21 commits |
 | N07 | release-identity:self | c4582f1 | Política própria de identidade do repositório |
 
-O campo SARA também aparece em transversal.SARA do manifesto. O verificador scripts/verify-soul-mainline-refs.mjs existe, mas soul-mainline-source-ref-integrity.yml está configurado para workflow_dispatch. Portanto, a defasagem não é corrigida nem bloqueada automaticamente por push/PR. O manifesto não foi alterado neste PR documental; o refresh deve ser uma mudança separada, com comparação de cada HEAD e read-back.
+O campo SARA também aparece em transversal.SARA do manifesto. O verificador scripts/verify-soul-mainline-refs.mjs existe, mas soul-mainline-source-ref-integrity.yml está configurado para workflow_dispatch. Portanto, a defasagem não é corrigida nem bloqueada automaticamente por push/PR. A PR #180 (fix/manifest: refresh exact SOUL source refs) foi aberta em Draft para atualizar esses sete sourceRefs; o main continua inalterado até revisão e merge, e o verificador oficial ainda não foi executado.
 
 ### 27.2 Estado real da continuidade SARA
 
@@ -829,7 +829,7 @@ O horizonte semântico existente reutiliza o contrato comum de quatro modos e bl
 
 ### 27.6 Decisões operacionais decorrentes
 
-1. Atualizar os sourceRefs externos do manifesto SOUL em PR própria, sem alterar silenciosamente o histórico.
+1. Revisar e executar o verificador oficial da PR #180, que propõe atualizar os sourceRefs externos do manifesto SOUL, sem alterar silenciosamente o histórico.
 2. Reconciliar o contrato de fruto da PR #11 com o preflight e o horizonte da PR #15; não criar ledger paralelo.
 3. Confirmar persistência SARA com configuração real, write/read-back, restart recovery, integridade e restore antes de atribuir autoridade operacional durável.
 4. Só depois definir o contrato de adapter CC–RO para N01–N07/SARA, respeitando os PRs e owners já existentes.
