@@ -21,24 +21,24 @@ A expressão EA é preservada como parte da designação desta integração; sua
 ### 2.1 Evidências diretamente observadas
 
 - O repositório CC–RO contém um engine Python independente, versões de engine, construção de horizonte, manifesto de regras e testes.
-- O README do CC–RO declara engine v0.6.0, 149 registros RG e horizonte de 364 alvos em 38 categorias; a execução semântica individual desses alvos é declarada pendente.
-- A configuração `engine-config.v1.json` declara ausentes os critérios dos três portões, as nove fases SDTAN, as 14 dimensões de auditoria e as definições dos oito estados. O próprio arquivo proíbe inventar essas definições.
+- Os arquivos data/rules.index.v1.json, data/tocha.v4.json e data/horizon-cycle.v2.json registram engine v0.6.0, 149 registros RG e horizonte de 364 alvos em 38 categorias; a execução semântica individual desses alvos está pendente. O README atual de main é apenas um stub e não é a fonte dessas contagens.
+- `engine-config.v1.json` registra ausentes os critérios dos três portões, as nove fases SDTAN, os critérios/métodos/evidências operacionais das 14 dimensões e as definições dos oito estados. `manifestations.v1.json` já contém os nomes das 14 dimensões; portanto, o estado correto é NOMES_RECUPERADOS / CONTRATOS_OPERACIONAIS_PENDENTES, não nomes ausentes. Não inventar os campos canônicos ainda não recuperados.
 - A implementação de horizonte cria registros por alvo, mas mantém escopo compartilhado; fila não equivale a execução.
 - O SOUL/N07 já possui pacote `rgo`, envelope de achados, validação, hash, derivação de dualidade, registro de operação, integração Trinity e testes.
 - O contrato mestre do SOUL estabelece N07 como plano de controle, SARA como integração regenerativa e N01–N06 como runtimes independentes; exige proveniência, validação fail-closed e evidência real.
-- O branch base observado é antigo (commit de 2026-10-20). A data de consulta atual é 2026-12-27; portanto este branch não pode ser confundido com confirmação de estado de produção atual.
+- O HEAD de main do N07 consultado em 2026-12-27 é c4582f178a6bc82ad7a7a2ebbe4332cd7982439d. O problema atual não é um branch-base de outubro: são sourceRefs externos do manifesto defasados e workflows de integridade configurados para execução manual.
 
 ### 2.2 Achados e lacunas
 
 | ID | Achado | Estado | Consequência |
 |---|---|---|---|
 | F-001 | Há dois modelos existentes: engine CC–RO em Python e pacote RGO em Go no N07. | REAL | Integrar por contrato/adaptador; não duplicar autoridade. |
-| F-002 | RGO já valida identidade, timestamp, correlação, fonte, epistemologia, evidência e proveniência. | REAL | Reutilizar Envelope como transporte de finding; não confundi-lo com ciclo completo. |
+| F-002 | O RGO main valida presença de campos de identidade, timestamp, correlação, fonte, epistemologia, evidência e proveniência; ainda não valida todos os enums nem a consistência da dualidade. | REAL por inspeção | Reutilizar Envelope como transporte de finding; PR #173 propõe endurecimento de enums e consistência. Não confundi-lo com ciclo completo. |
 | F-003 | RGO atual não representa integralmente ciclo CC + RO + retorno + re-nivelamento do horizonte. | REAL por inspeção do código lido | Criar contrato de ciclo independente, ligado ao Envelope. |
 | F-004 | O contrato canônico de SDTAN, portões, 14 dimensões e oito estados está incompleto na fonte consultada. | REAL — declarado pela fonte | Manter campos como não resolvidos; bloquear promoção que dependa deles. |
 | F-005 | A CI histórica aprovada não prova execução semântica individual de todos os alvos. | REAL — limite declarado na auditoria | Separar teste de software, validação de contrato e ciclo semântico. |
-| F-006 | O branch principal do N07 observado não demonstra estado atualizado em 2026-12-27. | REAL | Revalidar HEAD/CI antes de qualquer implementação ou merge. |
-| F-007 | As regras históricas RG-31/32 e RG-99–102 e RG-135–138 aparecem como lacunas em registros consultados. | REAL no snapshot do README de 2026-12-22 | Não reconstruir formulações por inferência. |
+| F-006 | Os sourceRefs N01–N06 e SARA do manifesto N07 estão defasados em relação aos HEADs principais observados. | REAL | PR #180 propõe refresh; executar o verificador oficial antes de promover. |
+| F-007 | RG-31/32, RG-99–102 e RG-135–138 aparecem como lacunas em data/rules.index.v1.json e data/tocha.v4.json. | REAL no snapshot atual consultado | Não reconstruir formulações por inferência. |
 | F-008 | A topologia, autonomia dos núcleos e limites de commissioning do N07 restringem o local de execução. | REAL — contrato SOUL | Esta entrega é apenas uma especificação em branch; não altera runtime, main ou commissioning. |
 
 ### 2.3 Limites desta auditoria
@@ -302,3 +302,31 @@ Só poderá ser promovida a INTEGRATED quando os contratos entre núcleos e SARA
 - Próxima ação: reconciliar HEADs atuais e aprovar os contratos faltantes antes de implementação de runtime.
 
 **Princípio final:** o SOUL não deve apenas armazenar o CC–EA–RO como conhecimento. Deve materializar suas operações em mecanismos verificáveis, sem confundir representação com realidade, execução com intenção ou preservação com estagnação.
+
+
+## 14. Auditoria forense cumulativa — atualização de 2026-12-27
+
+A auditoria detalhada, com inventário de repositórios/HEADs, grafo de PRs, estados de CI, achados priorizados P0/P1/P2 e plano de execução de início, meio e fim está em:
+
+- docs/CCRO_SOUL_FORENSIC_AUDIT_EXECUTION_PLAN_2026-12-27.md
+
+Correções importantes desta reauditoria:
+- A PR #15 possui validador relacional e preflight em horizon.py, mas engine_v2.py não importa nem chama esse módulo. Portanto o núcleo ainda não está integrado ao motor principal/CLI.
+- As PRs #16/#17 contêm os mesmos blobs de manifestação e ambas divergem da HEAD atual da #15; #18 está empilhada sobre #17. Não fazer merge direto.
+- manifestation.py ainda não vincula evidência ao artifact_id, ao teste e ao runtime observado. Hash válido não prova pertinência semântica.
+- data/manifestations.v6.json, fonte declarada dos 19 órgãos da proposta #18, não foi encontrada nas referências consultadas; seu SHA não foi verificado.
+- O schema v0.1 desta PR é preservado. O contrato aditivo contracts/ccro-cycle.schema.v0.2.json acrescenta autoauditoria obrigatória, consentimento e autorização condicionais, evidências tipadas, múltiplas fontes, quatro modos recursivos, fé como relação própria, frutos separados de regras e três eixos como comprimento/altura-responsabilidade/profundidade. O schema foi parseado como JSON, mas ainda não foi validado por um validator JSON Schema nem implementado em runtime.
+- O schema v0.1 permitia ciclo COMPLETED sem self_audit obrigatório, sem concessão de consentimento quando exigido e com findings CRITICAL/OPEN. A v0.2 fecha esses casos na estrutura; validação de referências, transições e hash chain ainda exige código.
+- SARA #48 falhou com 191 testes aprovados e 3 falhos. A #50 passou em workflow específico, mas é branch irmã e não está incorporada à #48.
+- N07 #178 corrige escopo e bypass forjável por metadata, mas o preflight ainda não exige estado DURABLE_VERIFIED; FILE_BACKED_NOT_RESTART_VERIFIED não comprova restart recovery. A metadata continuity_record_require_durable também precisa deixar de ser controlada pelo chamador.
+
+## 15. Estado atual da entrega documental
+
+- PR #181 continua Draft/open, sem merge.
+- HEAD atual desta branch: feff9c91635da30ec87e8b9397282876f8a90416.
+- Arquivos nesta PR: documento de arquitetura, schema v0.1, schema v0.2 e auditoria/plano mestre.
+- Nenhum runtime N07 foi alterado por esta PR.
+- O schema v0.2 é PROJETADO / NÃO VALIDADO POR RUNTIME.
+- A auditoria é um baseline forense atualizado; fases 1–8 do plano permanecem em execução ou bloqueadas conforme a tabela do relatório.
+
+A sigla EA permanece sem expansão canônica recuperada. Ela é preservada no histórico do documento, mas não é introduzida como novo conceito do CC–RO sem definição e fonte.
