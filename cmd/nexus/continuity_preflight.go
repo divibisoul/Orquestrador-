@@ -33,6 +33,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 	if engine == nil {
 		return errors.New("orchestrator engine is required")
 	}
+	if saraProxy == nil {
+		return errors.New("SARA proxy is required for continuity lifecycle")
+	}
 	if err := engine.SetSubmitPreflight(func(ctx context.Context, message *protocol.Message) error {
 		if message == nil {
 			return errors.New("continuity preflight message is required")
@@ -45,6 +48,11 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		// evidence. Only this hook may repopulate these fields as verified.
 		for _, key := range []string{
 			"continuity_preflight_skip",
+			"continuity_record_require_durable",
+			"continuity_record_state",
+			"continuity_record_result_json",
+			"continuity_checkpoint_after_handler_error",
+			"continuity_durability_state",
 			"continuity_scope_user",
 			"continuity_scope_agent",
 			"continuity_preflight_state",
@@ -58,7 +66,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		} {
 			delete(message.Metadata, key)
 		}
-		if strings.HasPrefix(message.Operation, "sara.continuity.") || internalSkip {
+		internalContinuityOperation := strings.HasPrefix(message.Operation, "sara.continuity.") &&
+			message.Source == protocol.N07 && message.Target == protocol.N07
+		if internalContinuityOperation || internalSkip {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
 		}
@@ -94,9 +104,24 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			if err != nil {
 				return fmt.Errorf("CONTINUITY_PREFLIGHT_FAILED: %w", err)
 			}
-			durability, _ := recovered["durability_state"].(string)
-			if continuityRequired && durability == "PROCESS_LOCAL_NOT_DURABLE" {
-				return errors.New("CONTINUITY_DURABILITY_REQUIRED: SARA continuity memory is process-local")
+			integrityVerified, ok := recovered["integrity_verified"].(bool)
+			if !ok || !integrityVerified {
+				return errors.New("CONTINUITY_RECOVERY_INTEGRITY_UNVERIFIED")
+			}
+			recoveryComplete, ok := recovered["recovery_complete"].(bool)
+			if !ok || !recoveryComplete {
+				return errors.New("CONTINUITY_RECOVERY_INCOMPLETE")
+			}
+			durability, ok := recovered["durability_state"].(string)
+			durability = strings.TrimSpace(durability)
+			if !ok || durability == "" {
+				if continuityRequired {
+					return errors.New("CONTINUITY_DURABILITY_UNKNOWN: SARA did not return an explicit durability state")
+				}
+				durability = "DURABILITY_UNKNOWN"
+			}
+			if continuityRequired && durability != "DURABLE_VERIFIED" {
+				return fmt.Errorf("CONTINUITY_DURABILITY_NOT_VERIFIED: state=%s; restart recovery and restore verification are required", durability)
 			}
 			raw, err := json.Marshal(recovered)
 			if err != nil {
@@ -104,9 +129,17 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			}
 			message.Metadata["continuity_recovery_json"] = string(raw)
 			message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
+			message.Metadata["continuity_durability_state"] = durability
 			message.Metadata["continuity_preflight_state"] = "RECOVERED"
-			if durability == "PROCESS_LOCAL_NOT_DURABLE" {
+			switch durability {
+			case "DURABLE_VERIFIED":
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_DURABLE_VERIFIED"
+			case "PROCESS_LOCAL_NOT_DURABLE":
 				message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
+			case "FILE_BACKED_NOT_RESTART_VERIFIED", "FILE_BACKED_LOADED_NOT_RESTART_VERIFIED":
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_NOT_RESTART_VERIFIED"
+			default:
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_DURABILITY_UNKNOWN"
 			}
 			message.Metadata["continuity_recovery_count"] = fmt.Sprintf("%v", recovered["recovered_count"])
 			message.Metadata["continuity_recovery_complete"] = fmt.Sprintf("%v", recovered["recovery_complete"])
@@ -207,13 +240,16 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		); err != nil {
 			return fmt.Errorf("CONTINUITY_RECORD_ENRICHMENT_FAILED: %w", err)
 		}
+		// Durability policy is deployment-owned. Caller metadata cannot weaken it.
 		requireDurable := true
-		if rawDurable := strings.TrimSpace(message.Metadata["continuity_record_require_durable"]); rawDurable != "" {
-			parsed := strings.EqualFold(rawDurable, "true")
-			if !parsed && !strings.EqualFold(rawDurable, "false") {
-				return errors.New("CONTINUITY_RECORD_REQUIRE_DURABLE_MUST_BE_BOOLEAN")
+		if rawDurable := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_RECORD_REQUIRE_DURABLE")); rawDurable != "" {
+			if strings.EqualFold(rawDurable, "true") {
+				requireDurable = true
+			} else if strings.EqualFold(rawDurable, "false") {
+				requireDurable = false
+			} else {
+				return errors.New("SOUL_CONTINUITY_RECORD_REQUIRE_DURABLE_MUST_BE_BOOLEAN")
 			}
-			requireDurable = parsed
 		}
 		recordCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
@@ -225,9 +261,23 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			result.Metadata = make(map[string]string)
 		}
 		durability, _ := stored["durability_state"].(string)
-		result.Metadata["continuity_record_state"] = "RECORDED"
-		if durability == "PROCESS_LOCAL_NOT_DURABLE" {
+		durability = strings.TrimSpace(durability)
+		result.Metadata["continuity_durability_state"] = durability
+		switch durability {
+		case "DURABLE_VERIFIED":
+			result.Metadata["continuity_record_state"] = "RECORDED_DURABLE_VERIFIED"
+		case "FILE_PERSISTED_NOT_RESTART_VERIFIED":
+			result.Metadata["continuity_record_state"] = "RECORDED_NOT_RESTART_VERIFIED"
+		case "PROCESS_LOCAL_NOT_DURABLE":
+			if requireDurable {
+				return errors.New("CONTINUITY_CHECKPOINT_NOT_DURABLE")
+			}
 			result.Metadata["continuity_record_state"] = "RECORDED_NON_DURABLE"
+		default:
+			if requireDurable {
+				return fmt.Errorf("CONTINUITY_CHECKPOINT_DURABILITY_UNKNOWN: state=%s", durability)
+			}
+			result.Metadata["continuity_record_state"] = "RECORDED_DURABILITY_UNKNOWN"
 		}
 		rawStored, err := json.Marshal(stored)
 		if err != nil {
