@@ -19,6 +19,8 @@ jobs:
         with:
           go-version: "1.25.x"
           cache: true
+      - name: Print gofmt diff
+        run: gofmt -d backend/sara_proxy.go backend/sara_proxy_test.go
       - name: Verify formatting
         run: |
           test -z "$(gofmt -l backend/sara_proxy.go backend/sara_proxy_test.go)"
