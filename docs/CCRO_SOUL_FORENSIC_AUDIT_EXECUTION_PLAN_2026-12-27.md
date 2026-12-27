@@ -268,7 +268,7 @@ A workflow CCRO Cycle Engine Tests dispara para push em main, PR destinada a mai
 ### P0 — bloqueiam promoção/integracão
 
 - P0-01: 364 alvos do horizonte atual continuam sem execução semântica individual.
-- P0-02: integração do preflight ao engine_v2 foi implementada na branch da PR #19, mas aguarda CI e revisão; horizon.py ainda precisa ter seus papéis de fila/ciclo reconciliados para não duplicar ownership.
+- P0-02: integração do preflight ao engine_v2 foi implementada e validada por CI na HEAD 71bb014; a PR #21 é o candidato atual de verificação. A reconciliação dos papéis de fila/ciclo de horizon.py permanece necessária.
 - P0-03: branches #16–#18 estão divergidas da HEAD atual da #15.
 - P0-04: manifestation.py pode promover capacidade com evidência hash-válida mas semanticamente não vinculada ao artefato/teste/runtime.
 - P0-05: continuidade obrigatória pode aceitar FILE_BACKED_NOT_RESTART_VERIFIED; não há estado de durabilidade após restart recovery real.
@@ -287,7 +287,7 @@ A workflow CCRO Cycle Engine Tests dispara para push em main, PR destinada a mai
 - P1-05: 14 dimensões têm nomes, mas critérios/método/evidência incompletos.
 - P1-06: modelo dual-triuno não representa ainda todas as relações entre seis identidades, centros genéricos e totalidade.
 - P1-07: não há registry tipado de Fundamento/Princípio/Lei/Regra nem classificação das espécies de lei.
-- P1-08: fé não está representada como relação/capacidade própria.
+- P1-08: fé agora está representada como FAITH_RELATION no modelo 1.2.0 da PR #19/#21, com epistemic_status USER_MODEL_PREMISE e fruto independente ainda não observado; falta ampliar o vínculo com contratos de regra quando pertinente.
 - P1-09: CI automática foi pausada/manual em múltiplos núcleos; o estado de runner precisa ser reconciliado antes de commissioning.
 - P1-10: a nomenclatura EA em CC–EA–RO não tem expansão canônica recuperada; não promovê-la sem fonte/definição.
 
@@ -391,10 +391,10 @@ Nenhuma PR será mesclada automaticamente por esta auditoria. Nenhum merge em ma
 | Fase 0 — baseline forense | PARCIALMENTE EXECUTADA; snapshot de repositórios, PRs, contratos e CI registrado |
 | Fase 1 — genealogia/fontes | PENDENTE; sourceRefs propostos em #180; fontes históricas ausentes ainda bloqueiam |
 | Fase 2 — schema/modelo | PARCIAL; relational-core v1 e schema v0.1 existem em branches, com lacunas documentadas |
-| Fase 3 — motor CC–RO | IN_PROGRESS / NOT_TESTED; PR #19 conecta preflight a engine_v2 e aguarda CI; branches #16–#18 continuam divergidas |
+| Fase 3 — motor CC–RO | TESTED_PARTIAL; preflight integrado ao engine_v2 e 150 testes passaram na HEAD 71bb; manifestação e branches #16–#18 continuam divergidas |
 | Fase 4 — continuidade | BLOQUEADA; SARA #48 falha CI e durabilidade pós-restart não comprovada |
 | Fase 5 — adapters | PROJETADA; contratos e PRs abertas, integração federada não demonstrada |
-| Fase 6 — commissioning | NÃO INICIADA; CI atual CC–RO ausente |
+| Fase 6 — commissioning | PARCIAL; 150 testes de integração CC–RO passaram na HEAD 71bb; E2E distribuído, fault injection e restore ainda não executados |
 | Fase 7 — horizonte global | NÃO EXECUTADA; 364 alvos pendentes |
 | Fase 8 — release | NÃO INICIADA |
 
@@ -451,7 +451,7 @@ Resultado: 10/10 assertions estruturais passaram; o arquivo também foi parseado
 Foi criada a branch sucessora feat/ccro-engine-v2-relational-preflight-20261227 e a PR #19:
 
 - PR #19: https://github.com/divibisoul/campo-da-compreensao-regra-de-ouro/pull/19
-- HEAD: cdc9a23be39936ee2f432ba87c1425aa4e8deb0a.
+- HEAD de código validada: 71bb01478547d5b03993973265726c20051eb71e.
 - Base: main, com a cadeia #12–#15 herdada para permitir CI de integração.
 - Diff: 52 arquivos, 13143 adições e 32 remoções; o volume inclui a cadeia herdada, não 52 arquivos novos nesta etapa.
 - engine_v2.cycle faz import local do preflight compartilhado antes de carregar inventários ou escrever runtime.
@@ -467,4 +467,21 @@ Testes adicionados:
 - horizon bloqueia caminhos externos e traversal;
 - testes RG-109/RG-31 exercitam o preflight padrão.
 
-**CI:** CCRO Cycle Engine Tests, run 52057880915, está QUEUED no último read-back. Não há resultado de testes ainda. A PR #19 permanece Draft/open, mergeable após atualização do estado GitHub, sem merge ou deploy. A execução semântica dos 364 alvos continua pendente.
+**CI:** CCRO Cycle Engine Tests, run 52058524629, SUCCESS no HEAD 71bb01478547d5b03993973265726c20051eb71e: 150 testes em 0.603s. O smoke confirmou 364 alvos, zero conclusão global, oito pré-requisitos canônicos bloqueantes e uma tentativa RG-150 marcada ATTEMPT_ONLY_NOT_COUNTED. A PR #21 é a sucessora de verificação do mesmo código. Sem merge, deploy ou execução semântica global.
+
+
+## 16. Atualização da auditoria — faith relation e CI do engine_v2
+
+O modelo relacional evoluiu para schema_version 1.2.0:
+- 3 núcleos duais e 6 identidades preservados;
+- 12 relações, incluindo FAITH_RELATION;
+- FAITH_AS_REGRA_DE_OURO e epistemic_status USER_MODEL_PREMISE;
+- subject_ref, object_ref, relation_ref e fruit_refs separados;
+- fruto da fé permanece NOT_OBSERVED/INDETERMINATE;
+- fé não é convertida em hipótese empírica nem em prova automática.
+
+O validator exige que faith_ref, relation_ref, sujeito, objeto, orientação, fronteira epistêmica, status e frutos sejam consistentes. Testes cobrem ausência, referência não resolvida e tipos malformados.
+
+**Evidência:** CI run 52058524629 SUCCESS, 150 testes, HEAD 71bb01478547d5b03993973265726c20051eb71e. O código de engine_v2 preflight está TESTED nesta HEAD. O commit documental posterior no branch principal da PR #19 não alterou código; PR #21 preserva a HEAD de código validada.
+
+**Limite:** o smoke é uma fixture automatizada. Um alvo RG-150 teve uma tentativa local sem findings, mas o receipt foi ATTEMPT_ONLY_NOT_COUNTED; não é execução em produção nem persistência durável. Os 364 alvos permanecem sem conclusão semântica global e oito pré-requisitos canônicos continuam bloqueando o horizonte.
