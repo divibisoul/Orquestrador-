@@ -98,7 +98,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			"continuity_record_state",
 			"continuity_record_result_json",
 			"continuity_checkpoint_after_handler_error",
-			"continuity_durability_state",
+			"continuity_recovery_durability_state",
 			"continuity_scope_user",
 			"continuity_scope_agent",
 			"continuity_preflight_state",
@@ -183,7 +183,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			}
 			message.Metadata["continuity_recovery_json"] = string(raw)
 			message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
-			message.Metadata["continuity_durability_state"] = durability
+			message.Metadata["continuity_recovery_durability_state"] = durability
 			message.Metadata["continuity_preflight_state"] = "RECOVERED"
 			switch durability {
 			case "DURABLE_VERIFIED":
@@ -316,7 +316,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		}
 		durability, _ := stored["durability_state"].(string)
 		durability = strings.TrimSpace(durability)
-		result.Metadata["continuity_durability_state"] = durability
+		result.Metadata["continuity_record_durability_state"] = durability
 		switch durability {
 		case "DURABLE_VERIFIED":
 			result.Metadata["continuity_record_state"] = "RECORDED_DURABLE_VERIFIED"
