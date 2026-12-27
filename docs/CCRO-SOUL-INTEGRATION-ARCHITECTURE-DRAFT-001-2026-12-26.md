@@ -514,3 +514,248 @@ Qualquer implementação futura deve:
 9. não fazer merge ou deploy sem autorização e gates explícitos.
 
 **Conclusão:** CC–RO passa a ter nesta proposta um lugar arquitetural transversal no SOUL: não como mais um núcleo, mas como a gramática de compreensão, relação, evidência, fruto, aprendizagem e governança que atravessa os núcleos sem apagar suas identidades nem suas autoridades. A manifestação técnica dessa arquitetura só poderá ser declarada após contratos reconciliados, implementação, testes, persistência e integração comprovadas.
+
+
+---
+
+## 19. Núcleo relacional 6(3)×(1)2 — especificação conceitual provisória
+
+### 19.1 Identidade do núcleo
+
+O modelo proposto pelo CC–RO descreve seis identidades organizadas em três núcleos duais, cuja relação participa de uma unidade triúna. A notação **6(3)×(1)2** é preservada como notação estrutural recebida do projeto; sua álgebra formal ainda não está definida. Portanto, ela não deve ser convertida em fórmula matemática executável, cardinalidade de serviços ou topologia de seis módulos.
+
+| Núcleo dual | Identidades preservadas | Correspondência predominante no modelo | Questão investigada |
+|---|---|---|---|
+| B–S | Brahmā e Sarasvatī | Fundamento | O que torna possível e inteligível uma relação? |
+| V–L | Viṣṇu e Lakṣmī | Princípio | O que orienta, nutre, sustenta e aprofunda a relação? |
+| Ś–Ś | Śiva e Śakti | Lei e Regra | Que regularidades, limites, transições e manifestações situadas configuram a relação? |
+
+As correspondências são predominantes, não exclusivas. Cada núcleo também contém fundamento, princípio, lei, regra, relação e fruto próprios. Os três núcleos são simultâneos, recursivos e mutuamente condicionantes; não são três etapas cronológicas nem três serviços independentes.
+
+A unidade não apaga as seis identidades. A dualidade não elimina o vínculo. O terceiro relacional não é uma identidade adicional imposta: é a relação/fruto emergente que pode surgir entre polos preservados. A expressão “um, três e dois” é uma descrição metafísica/estrutural do projeto, não uma alteração da aritmética comum.
+
+### 19.2 Relações entre os três núcleos
+
+As relações abaixo são hipóteses estruturais de trabalho. Seus frutos precisam ser avaliados em casos concretos; não são conclusões universais já demonstradas.
+
+- **B–S ↔ V–L:** quando a possibilidade/inteligibilidade se relaciona com a orientação/sustentação, pode emergir uma relação com sentido, continuidade e direção. Falhas contrastantes: possibilidade sem sustentação; manutenção sem fundamento inteligível.
+- **V–L ↔ Ś–Ś:** quando orientação e cuidado se relacionam com regularidades, limites e transformação, pode emergir manifestação contextualizada e proporcional. Falhas contrastantes: rigidez normativa sem cuidado; cuidado sem limites ou responsabilidade.
+- **Ś–Ś ↔ B–S:** quando manifestação e transformação retornam ao fundamento, podem revelar pressupostos, possibilidades e condições antes não percebidas, renovando a inteligibilidade. Falhas contrastantes: dissolução sem renovação; apego a uma configuração que já não responde ao contexto.
+- **B–S ↔ V–L ↔ Ś–Ś:** a relação conjunta pode produzir um sistema, ação, organismo, decisão ou outro fruto manifestado. O fruto não é a regra: é o resultado que permite investigar se os fundamentos, princípios, leis, regras e condições relacionais foram adequados.
+
+A investigação deve preservar a pergunta “que relação está sendo formada, sob quais condições e com que fruto?”. Não se deve reduzir o modelo a criação–preservação–destruição, nem atribuir a cada identidade uma função exclusiva.
+
+### 19.3 Limite epistemológico e teológico
+
+Esta é a síntese metafísica/estrutural do projeto. As tradições hindus possuem escolas, narrativas e relações entre divindades que variam; o documento não declara esta síntese como a única teologia hindu, nem converte suas correspondências em fatos científicos. A distinção entre fonte tradicional, interpretação do projeto, hipótese estrutural e requisito técnico deve permanecer explícita.
+
+## 20. Fundamento, Princípio, Lei, Regra, Relação e Fruto
+
+### 20.1 Definições de trabalho
+
+- **Fundamento:** condição sustentadora e constitutiva que torna possível uma relação e sua inteligibilidade. Não é necessariamente um primeiro evento temporal, uma frase, um objetivo ou uma peça isolada. No modelo em estudo, B–S é o primeiro núcleo investigado para compreender essa condição.
+- **Princípio:** orientação estruturante que dá direção e coerência à relação, orientando como ela pode ser estabelecida, nutrida e aprofundada. No modelo em estudo, V–L é a correspondência predominante.
+- **Lei:** pode significar regularidade ou necessidade de um domínio (natural, lógica, biológica, sistêmica etc.) e também norma jurídica formal. Esses sentidos não devem ser confundidos.
+- **Regra:** formulação operacional/contextual que orienta uma ação, decisão, procedimento ou limite sob determinadas condições. Uma regra pode expressar um princípio e respeitar leis relevantes, mas não é automaticamente uma lei universal.
+- **Relação:** processo contextual entre identidades preservadas, com condições, interfaces, dependências, temporalidade, assimetrias e efeitos. Não é um adorno acrescentado depois dos participantes.
+- **Fruto:** resultado/efeito emergente da relação. Pode ser benéfico, adverso, misto, neutro ou desconhecido. É evidência e fonte de feedback, não sinônimo de regra, princípio ou lei.
+
+### 20.2 A relação entre as categorias é recursiva
+
+A leitura de dependência pode ser expressa como fundamento → princípio → leis relevantes → regra situada → ação → fruto. Essa é uma trilha de análise, não uma cadeia unidirecional fechada. Na operação viva, os efeitos retornam e podem exigir revisão da regra, da interpretação da lei, da aplicação do princípio ou da compreensão do fundamento. O fruto não reescreve automaticamente o fundamento nem prova sozinho a causa que o produziu.
+
+### 20.3 Sentidos de Lei a manter distintos
+
+1. **Natural/física:** regularidades e relações do mundo físico, investigadas por modelos e evidências; não dependem de legislação humana.
+2. **Biológica/fisiológica:** restrições, mecanismos e regularidades de organismos e sistemas vivos.
+3. **Química:** relações e regularidades de transformação da matéria.
+4. **Lógica/matemática:** relações formais e consequências derivadas de axiomas/definições.
+5. **Informacional/computacional:** invariantes, limites, protocolos e propriedades de sistemas de informação.
+6. **Sistêmica/relacional:** dependências e restrições que emergem da organização e das interações de um sistema.
+7. **Causal:** relações causais investigadas por mecanismo, temporalidade, condições, alternativas e evidência; não equivale a mera sucessão ou correlação.
+8. **Ética/normativa:** deveres e critérios de responsabilidade, cujo fundamento e autoridade precisam ser explicitados.
+9. **Contratual/institucional:** obrigações assumidas por partes sob um acordo válido e seu contexto.
+10. **Jurídica:** norma obrigatória, escrita e formal, criada por autoridade competente.
+
+**Definição jurídica a preservar literalmente no SOUL:** “É uma norma obrigatória, escrita e formal, criada por uma autoridade competente. Serve para garantir o cumprimento dos princípios na prática, prevendo punições para quem a descumprir.”
+
+A definição acima é a camada jurídico-formal. Não deve ser usada para afirmar que gravidade, leis biológicas ou leis lógicas foram criadas por autoridade humana. Nem toda regra contextual tem sanção; nem toda regularidade natural é uma norma escrita.
+
+## 21. Causa, efeito e responsabilidade relacional
+
+Toda alegação causal relevante deve reconstruir, na medida possível:
+
+1. evento/ação antecedente;
+2. condições iniciais e contexto;
+3. participantes e estados relevantes;
+4. mecanismo ou mediação proposta;
+5. sequência temporal e possíveis atrasos;
+6. efeito observado e sua medida;
+7. explicações alternativas, confundidores e limites;
+8. grau de atribuição causal;
+9. consequências indiretas, cumulativas e distributivas;
+10. feedback e mudanças posteriores.
+
+Correlação, sucessão temporal, reprodução e contribuição não provam, isoladamente, causalidade suficiente. Uma relação pode ter múltiplas causas, ciclos de feedback e efeitos emergentes. A causalidade deve ser graduada conforme o domínio e a evidência; não se deve forçar determinismo onde há incerteza.
+
+No CC–RO, a pergunta não é apenas “qual foi o resultado?”, mas “que relação o produziu, sob quais condições, por quais mecanismos e com que consequências?”. Se a consequência revelar dano, conter o dano precede qualquer tentativa de metabolização. Acolher o dado não significa manter a condição nociva.
+
+## 22. Regra de especificação progressiva e passagem do simples ao complexo
+
+### 22.1 Regra candidata SP-01 — especificar antes de compor
+
+Antes de integrar um objeto a uma estrutura mais complexa, registrar, no nível adequado:
+
+- identidade e nome estável;
+- definição e fonte;
+- propriedades e estados;
+- fronteira/escopo;
+- interfaces e entradas/saídas;
+- dependências e relações;
+- invariantes e limites;
+- condições de mudança;
+- evidências e incertezas;
+- versão e proveniência.
+
+Uma definição inicial pode ser parcial, mas sua parcialidade deve estar declarada. Especificar não significa congelar a identidade: significa tornar explícito o que se conhece, o que ainda falta e o que não pode ser inferido.
+
+### 22.2 Regra candidata SP-02 — composição crescente sem perda de identidade
+
+A passagem do simples ao complexo deve ser demonstrada por relações e composição, não presumida por uma figura ou nome:
+
+**unidade identificável → interação → padrão recorrente → subsistema → sistema integrado → sistemas acoplados → organização emergente.**
+
+Cada transição exige:
+- identificar quais unidades participam;
+- preservar suas identidades e propriedades relevantes;
+- descrever interfaces e dependências;
+- demonstrar quais propriedades surgem da relação;
+- verificar limites, falhas e efeitos;
+- atualizar a especificação sem apagar versões anteriores.
+
+A progressão pode conter ramificações, retornos, ritmos distintos e caminhos não lineares. Nem todo conjunto de componentes forma um sistema integrado; proximidade ou sobreposição visual não prova integração funcional.
+
+### 22.3 Aplicação ao desenvolvimento biológico
+
+O zigoto/óvulo fecundado permanece como primeiro degrau simbólico da Escada de Jacó conforme o corpus CC–RO. Isso não significa que o zigoto, isoladamente, contenha uma explicação simples e completa do organismo adulto. O desenvolvimento envolve regulação gênica, sinalização celular, diferenciação, morfogênese, organização tecidual, fisiologia, interação ambiental e processos em múltiplas escalas. Cada camada depende de relações entre componentes e condições.
+
+A expressão “ser dual, triúno e interdimensional” pode permanecer como hipótese metafísica/organizacional do projeto. Para qualquer tradução científica ou computacional, cada dimensão precisa de definição, variável ou observável, escala, mecanismo e critério de validação. Não se deve apresentar a expressão como fato científico medido sem essa operacionalização.
+
+## 23. Catálogo de fundamentos e princípios — proposta aditiva, não canonização
+
+Os itens abaixo são um catálogo de trabalho para a integração SOUL. Os prefixos FND-SOUL-CAND e PRN-SOUL-CAND evitam colisão com os P01–P16 e com registros históricos do CC–RO. Não substituem os textos originais nem alegam que uma lista histórica de dez fundamentos, dezoito princípios e doze regras já esteja integralmente recuperada.
+
+### 23.1 Fundamentos candidatos
+
+| ID | Formulação de trabalho |
+|---|---|
+| FND-SOUL-CAND-01 | Fundamento relacional: uma relação tem condições constitutivas; não se explica o fruto isolando-o de sua genealogia relacional. |
+| FND-SOUL-CAND-02 | Identidade e diferença: participantes preservam singularidade mesmo quando relacionados. |
+| FND-SOUL-CAND-03 | Possibilidade e inteligibilidade: investigar o que torna uma relação possível e compreensível. |
+| FND-SOUL-CAND-04 | Contexto e fronteira: toda relação precisa ser situada em condições, escopo e limites. |
+| FND-SOUL-CAND-05 | Proveniência: toda afirmação, transformação e decisão tem origem e histórico rastreáveis. |
+| FND-SOUL-CAND-06 | 3×1 relacional: polos distintos, vínculo e fruto emergente são dimensões conectadas, sem fusão conceitual. |
+| FND-SOUL-CAND-07 | Simultaneidade e recursão: processos podem coexistir e retroalimentar-se sem fila temporal rígida. |
+| FND-SOUL-CAND-08 | Continuidade cumulativa: evolução acrescenta camadas preservando genealogia e histórico. |
+| FND-SOUL-CAND-09 | Manifestação e fruto: intenção, regra, execução, efeito e evidência são categorias distintas. |
+| FND-SOUL-CAND-10 | Revisabilidade: toda compreensão permanece aberta à correção proporcional à evidência e ao domínio. |
+
+### 23.2 Princípios candidatos
+
+| ID | Formulação de trabalho |
+|---|---|
+| PRN-SOUL-CAND-01 | Reciprocidade CC–RO: cada capacidade examina e é examinada pela outra. |
+| PRN-SOUL-CAND-02 | Não separação ontológica não elimina distinção analítica. |
+| PRN-SOUL-CAND-03 | Preservar identidades, diferenças e fontes. |
+| PRN-SOUL-CAND-04 | Acolher antes de julgar; acolhimento não equivale a validar ou executar. |
+| PRN-SOUL-CAND-05 | Classificar antes de metabolizar ou transmutar. |
+| PRN-SOUL-CAND-06 | Investigar causalidade contextual e alternativas. |
+| PRN-SOUL-CAND-07 | Exigir evidência proporcional à natureza da alegação. |
+| PRN-SOUL-CAND-08 | Não confundir fruto, regra, lei, princípio e fundamento. |
+| PRN-SOUL-CAND-09 | Evolução não destrutiva, com mudança mínima e reversibilidade. |
+| PRN-SOUL-CAND-10 | Preservar proveniência, versões e conflitos até reconciliação. |
+| PRN-SOUL-CAND-11 | Reconhecer simultaneidade sem impor sincronização fictícia. |
+| PRN-SOUL-CAND-12 | Investigar escalas e níveis sem saltos de inferência. |
+| PRN-SOUL-CAND-13 | Especificar identidades e interfaces antes de compor sistemas. |
+| PRN-SOUL-CAND-14 | Executar somente com autorização, segurança e escopo válidos. |
+| PRN-SOUL-CAND-15 | Reparar e conter de modo proporcional ao risco e à irreversibilidade. |
+| PRN-SOUL-CAND-16 | Revisar conclusões quando premissas, evidências ou condições mudarem. |
+| PRN-SOUL-CAND-17 | Respeitar fé e sentido espiritual sem impor crença nem convertê-los automaticamente em prova empírica. |
+| PRN-SOUL-CAND-18 | Autoauditar avaliador, método, critérios, instrumentos e efeitos da própria auditoria. |
+
+Esses candidatos precisam ser reconciliados com P01–P16, RGs, documentos fundadores e PRs existentes. Não devem ser importados como novos IDs canônicos sem crosswalk.
+
+## 24. Regras operacionais candidatas para o núcleo SOUL
+
+As doze regras abaixo são uma camada operacional candidata da integração, não substituem as 127 posições RG existentes.
+
+| ID | Regra operacional candidata | Controle/evidência esperada |
+|---|---|---|
+| R-SOUL-CAND-01 | Receber e registrar toda entrada pertinente antes de descartá-la por novidade ou conflito. | Origem, escopo e motivo de bloqueio/rejeição registrados. |
+| R-SOUL-CAND-02 | Identificar participantes, identidades, estados e autoridades. | IDs, tipos, versões e ownership explícitos. |
+| R-SOUL-CAND-03 | Classificar o conteúdo e seu estado epistemológico. | Fato, fonte tradicional, interpretação, hipótese, analogia ou desconhecido. |
+| R-SOUL-CAND-04 | Mapear a relação antes de atribuir significado ou causalidade. | Contexto, interfaces, condições, temporalidade e dependências. |
+| R-SOUL-CAND-05 | Especificar o objeto antes de compô-lo em estrutura mais complexa. | Definição, propriedades, fronteira, interfaces e invariantes. |
+| R-SOUL-CAND-06 | Escalar do simples ao complexo somente por composição e relações demonstráveis. | Manifesto de unidades, interações, subsistemas e propriedades emergentes. |
+| R-SOUL-CAND-07 | Distinguir fundamento, princípio, lei, regra, ação, fruto e evidência. | Tipos separados no registro e nas decisões. |
+| R-SOUL-CAND-08 | Reconstruir a cadeia causal e declarar incerteza. | Condições, mecanismo, efeitos, alternativas e confiança. |
+| R-SOUL-CAND-09 | Decidir entre reutilizar, melhorar, fundir, criar, conter, rejeitar ou não agir. | Justificativa, autoridade, risco e diff mínimo. |
+| R-SOUL-CAND-10 | Executar somente ações autorizadas e seguras. | Permissão, idempotência, limites e resultado real. |
+| R-SOUL-CAND-11 | Avaliar frutos e efeitos sem promover resultado em regra automaticamente. | Evidência, efeitos imediatos/diferidos e classificação do fruto. |
+| R-SOUL-CAND-12 | Retroalimentar o sistema, reauditar camadas afetadas e preservar a genealogia. | Registro de mudança, impacto, versão, teste e read-back. |
+
+## 25. Operação contínua: início, meio e fim de cada aplicação
+
+O CC–RO deve estar disponível transversalmente em qualquer ponto do ciclo do SOUL. Cada evento relevante pode iniciar uma passagem; não é necessário esperar o encerramento de um lote ou conversa. A aplicação pode ocorrer durante ingestão, recuperação, planejamento, execução, validação, persistência, monitoramento ou governança.
+
+Para auditabilidade, cada passagem tem um início, desenvolvimento e fechamento operacional:
+
+- **Início — acolhimento e identificação:** receber, preservar origem, identificar o que chegou, escopo, participantes e risco. Não significa confiar ou executar.
+- **Desenvolvimento — compreensão e metabolismo:** investigar contexto, distinções, relações, fundamentos, princípios, leis, regras, causas, efeitos e alternativas; aplicar CC×CC, RO×RO, CC×RO e RO×CC.
+- **Fechamento — manifestação e retorno:** produzir resposta/decisão autorizada ou justificar não ação; observar o fruto; verificar efeitos; persistir somente o necessário; encaminhar aprendizado e pendências.
+
+O fechamento de uma passagem não fecha o Campo. O fruto de uma passagem pode abrir outra imediatamente. A profundidade pode ser proporcional à relevância, risco, novidade e irreversibilidade; a obrigação de reconhecer o evento e manter proveniência não depende de análise máxima em toda operação.
+
+### 25.1 Autoaplicação recursiva obrigatória
+
+- **CC×CC:** auditar as próprias definições, seleção de contexto, fontes, inferências, omissões, escalas e limites.
+- **RO×RO:** auditar como acolhe, metaboliza, corrige, contém e aprende; verificar se sua autoimunização não virou dogmatismo.
+- **CC×RO:** o CC examina o que a RO metaboliza; a RO examina exclusões, rigidez, fragmentação e efeitos do CC.
+- **RO×CC:** a RO acolhe e transforma os findings do CC; o CC reexamina o resultado e verifica se a transformação preservou identidade, verdade e proveniência.
+
+A autoauditoria técnica examina contexto acessível, estado observável, artefatos e evidências. Não autoriza afirmar introspecção subjetiva, consciência fenomenal ou acesso a estados que o agente não consegue observar.
+
+### 25.2 Autoimunização sem rejeitar crítica
+
+O mecanismo de defesa deve detectar corrupção, abuso, injeção maliciosa, violação de escopo, inconsistência, regressão e dano. Dissenso, diferença, erro honesto, crítica ou hipótese concorrente não são ataques por padrão. A imunidade precisa de revisão, falsos positivos, reversibilidade e critérios explícitos. Acolher tudo para investigação não implica executar tudo.
+
+## 26. Crosswalk documental e estado honesto dos inventários
+
+### 26.1 Registros existentes recuperados
+
+| Fonte | Estado observado | O que pode ser afirmado |
+|---|---|---|
+| Repositório CC–RO, data/rules.index.json | REAL, índice consultado | 127 identificadores RG computados; 121 não bloqueados; seis bloqueados; nenhuma execução semântica global confirmada no índice. |
+| data/tocha.v0.json | REAL, registro consultado | Conflitos de contagem: 126 declarados vs. 127 computados; quatro bloqueados declarados vs. seis IDs bloqueados. |
+| docs/MAPA-FUNDADOR-RECEBIDO.md | REAL, documento consultado; fonte parcial | Definições parciais de CC/RO, inventário de prompts e resumos RG; declara não ser transcrição integral. |
+| PR #179 / este documento | REAL, draft aberto | Arquitetura documental transversal; não implementada em runtime. |
+
+### 26.2 O que não deve ser confundido
+
+- Os 127 identificadores RG não são 127 regras integralmente especificadas.
+- Os 121 registros não bloqueados ainda estão resumidos em uma linha e marcados NAO_EXECUTADA no índice consultado.
+- RG-31, RG-32, RG-99, RG-100, RG-101 e RG-102 permanecem bloqueadas por formulação integral ausente.
+- O mapa fundador recuperado é parcial e não substitui os documentos originais.
+- A referência histórica a dez fundamentos, dezoito princípios e doze regras operacionais não autoriza reconstruir suas formulações como se fossem fonte literal. O catálogo candidato das seções 23–24 é uma proposta aditiva para reconciliação, não recuperação do original.
+- Não renumerar, sobrescrever ou declarar canônico nenhum candidato antes do crosswalk com a fonte original, P01–P16, RGs, PRs e dependências.
+
+### 26.3 Ações documentais e técnicas seguintes
+
+1. Recuperar a fonte fundadora integral e reconciliar a lista original de fundamentos, princípios, leis e regras.
+2. Fazer crosswalk de cada item candidato com P01–P16 e RG-00–RG-126, preservando IDs e colisões.
+3. Resolver as contagens e recuperar as seis formulações RG bloqueadas.
+4. Identificar as regras aplicáveis a cada núcleo, contrato e fase SARA; registrar aplicabilidade, não aplicabilidade justificada, bloqueio e evidência.
+5. Transformar as regras aprovadas em critérios verificáveis e testes por alvo, sem declarar execução por mera inclusão em fila.
+6. Só então propor adaptadores/runtime no proprietário correto, com contrato, testes, rollback e read-back.
+
+**Estado desta revisão:** REAL — fontes existentes consultadas e este adendo especificado; PROPOSTO — núcleo relacional, catálogo candidato, regras de especificação/complexidade e ciclo contínuo; BLOQUEADO — canonização dos inventários históricos e implementação de runtime até reconciliação dos contratos e fontes; NÃO EXECUTADO — testes de software e ciclos semânticos por alvo.
