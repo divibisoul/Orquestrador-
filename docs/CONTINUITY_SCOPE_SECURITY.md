@@ -1,6 +1,6 @@
 # N07 Continuity Scope Security Contract
 
-Status: `IMPLEMENTED` for deployment-owned single-tenant scope; `BLOCKED` for authenticated multi-user scope.
+Status: IMPLEMENTED for deployment-owned single-tenant scope and caller-metadata isolation; BLOCKED for authenticated multi-user scope. Continuity requiring durable recovery remains BLOCKED until SARA emits DURABLE_VERIFIED after restart recovery and restore verification.
 
 ## Why this boundary exists
 
@@ -41,3 +41,18 @@ Any future principal adapter must preserve:
 - Missing scope is not repaired by inventing an identity or accepting a caller-provided string.
 - Existing records remain intact; this contract changes only how new requests select their scope.
 - This document does not claim a production deployment, multi-user authorization, or a successful live SARA round trip.
+
+
+## Durability gate and policy authority
+
+- A successful file write is not the same as restart-verified durability.
+- SARA states FILE_PERSISTED_NOT_RESTART_VERIFIED, FILE_BACKED_NOT_RESTART_VERIFIED and FILE_BACKED_LOADED_NOT_RESTART_VERIFIED are explicit, useful states, but none satisfies a request that requires durable continuity.
+- When SOUL_CONTINUITY_PREFLIGHT_REQUIRED=true, N07 now requires the exact state DURABLE_VERIFIED; every other state, including missing/unknown state, blocks before the handler.
+- ContinuityRecoverAll must also return a complete recovery and verified integrity. Incomplete pagination or missing snapshot remains a hard failure.
+- Optional preflight may continue with explicit states RECOVERED_NON_DURABLE, RECOVERED_NOT_RESTART_VERIFIED or RECOVERED_DURABILITY_UNKNOWN; it must not relabel them RECOVERED_DURABLE_VERIFIED.
+- The caller cannot weaken checkpoint persistence by setting continuity_record_require_durable=false. That field is stripped. The trusted deployment variable SOUL_CONTINUITY_RECORD_REQUIRE_DURABLE controls the write requirement and defaults to true.
+- Postflight distinguishes RECORDED_DURABLE_VERIFIED, RECORDED_NOT_RESTART_VERIFIED, RECORDED_NON_DURABLE and RECORDED_DURABILITY_UNKNOWN.
+- The internal continuity-operation bypass requires an N07-to-N07 message or the private context recursion marker; an external caller cannot bypass by selecting an operation name with the sara.continuity. prefix.
+- Lifecycle registration rejects a nil SARA proxy rather than allowing a later nil dereference.
+
+No current SARA branch emits DURABLE_VERIFIED; this is intentional fail-closed behavior, not a claim that continuity is already durable. SARA must implement and test the write/read-back/restart/recovery/restore contract before that state can be emitted.
