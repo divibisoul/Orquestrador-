@@ -315,7 +315,7 @@ Correções importantes desta reauditoria:
 - As PRs #16/#17 contêm os mesmos blobs de manifestação e ambas divergem da HEAD atual da #15; #18 está empilhada sobre #17. Não fazer merge direto.
 - manifestation.py ainda não vincula evidência ao artifact_id, ao teste e ao runtime observado. Hash válido não prova pertinência semântica.
 - data/manifestations.v6.json, fonte declarada dos 19 órgãos da proposta #18, não foi encontrada nas referências consultadas; seu SHA não foi verificado.
-- O schema v0.1 desta PR é preservado. O contrato aditivo contracts/ccro-cycle.schema.v0.2.json acrescenta autoauditoria obrigatória, consentimento e autorização condicionais, evidências tipadas, múltiplas fontes, quatro modos recursivos, fé como relação própria, frutos separados de regras e três eixos como comprimento/altura-responsabilidade/profundidade. O schema foi parseado como JSON, mas ainda não foi validado por um validator JSON Schema nem implementado em runtime.
+- O schema v0.1 desta PR é preservado. O contrato aditivo contracts/ccro-cycle.schema.v0.2.json acrescenta autoauditoria obrigatória, consentimento e autorização condicionais, evidências tipadas, múltiplas fontes, quatro modos recursivos, fé como relação própria, frutos separados de regras e três eixos como comprimento/altura-responsabilidade/profundidade. O schema foi parseado como JSON e passou 10 assertions estruturais; ainda não foi validado por um validator JSON Schema draft 2020-12 nem implementado em runtime.
 - O schema v0.1 permitia ciclo COMPLETED sem self_audit obrigatório, sem concessão de consentimento quando exigido e com findings CRITICAL/OPEN. A v0.2 fecha esses casos na estrutura; validação de referências, transições e hash chain ainda exige código.
 - SARA #48 falhou com 191 testes aprovados e 3 falhos. A #50 passou em workflow específico, mas é branch irmã e não está incorporada à #48.
 - N07 #178 corrige escopo e bypass forjável por metadata, mas o preflight ainda não exige estado DURABLE_VERIFIED; FILE_BACKED_NOT_RESTART_VERIFIED não comprova restart recovery. A metadata continuity_record_require_durable também precisa deixar de ser controlada pelo chamador.
@@ -323,7 +323,7 @@ Correções importantes desta reauditoria:
 ## 15. Estado atual da entrega documental
 
 - PR #181 continua Draft/open, sem merge.
-- HEAD atual desta branch: 39aefc67d9d6f777a6e988e75d4e3933ba44bddd.
+- HEAD atual desta branch: d00a9ed76cdf088b85098af67126abd7cf1977f0.
 - Arquivos nesta PR: documento de arquitetura, schema v0.1, schema v0.2 e auditoria/plano mestre.
 - Nenhum runtime N07 foi alterado por esta PR.
 - O schema v0.2 é PROJETADO / NÃO VALIDADO POR RUNTIME.
