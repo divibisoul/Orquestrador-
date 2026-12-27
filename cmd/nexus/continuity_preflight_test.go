@@ -137,7 +137,6 @@ func TestContinuityPreflightRequiresPersistentStorageWhenRequired(t *testing.T) 
 	}
 }
 
-
 func TestContinuityPreflightBlocksFileBackedNotRestartVerifiedWhenRequired(t *testing.T) {
 	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
 	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
@@ -225,7 +224,6 @@ func TestContinuityLifecycleRequiresSARAProxy(t *testing.T) {
 		t.Fatal("nil SARA proxy must be rejected at registration")
 	}
 }
-
 
 func TestContinuityPreflightRejectsDurableLabelWithoutProof(t *testing.T) {
 	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
