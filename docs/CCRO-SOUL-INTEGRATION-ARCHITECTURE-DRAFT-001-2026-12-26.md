@@ -5,7 +5,7 @@
 **Data:** 2026-12-26  
 **Estado:** PROPOSTA ARQUITETURAL DOCUMENTAL; NÃO CANONIZADA; NÃO IMPLEMENTADA; NÃO TESTADA EM RUNTIME.  
 **Escopo:** integração transversal CC–RO na arquitetura federada SOUL, sem criar núcleo adicional e sem substituir autoridades existentes.  
-**Base de evidência:** documentação e contratos recuperados dos repositórios N01, N03, N07, SARA e do repositório CC–RO.  
+**Base de evidência:** documentação, código e contratos auditados nos repositórios N01–N07, SARA e CC–RO; snapshot federado atualizado em 2026-12-27.  
 **Regra de preservação:** aditivo, não destrutivo, sem renumeração de RG, sem alteração de contratos Mesh existentes, sem mudança de runtime, sem alteração de main.
 
 ---
@@ -20,7 +20,7 @@ A arquitetura distingue três planos:
 
 1. **Plano de execução:** N01–N07 e SARA continuam executando suas capacidades próprias.
 2. **Plano de governança e metabolismo:** CC–RO orienta ingestão, distinção, relação, avaliação, correção, reinvestimento e autoauditoria por meio de SARA e de contratos transversais.
-3. **Plano de continuidade:** a persistência durável, a proveniência, os checkpoints e a recuperação permanecem sob a autoridade de memória/continuidade já definida em SARA; N07 orquestra, mas não se torna uma autoridade de memória concorrente.
+3. **Plano de continuidade:** SARA é o proprietário arquitetural designado para memória/continuidade; a autoridade operacional de persistência durável ainda depende de ledger, read-back e recuperação demonstrados no head integrado. O código atual de SARA oferece persistência configurável, não prova por si só um ledger durável sempre ativo. N07 coordena, mas não se torna autoridade concorrente.
 
 A integração deve ser incremental, compatível e verificável. Uma formulação conceitual não é implementação; um contrato documentado não é execução; um teste local não é integração distribuída; CI verde não é prova de operação online.
 
@@ -233,7 +233,7 @@ Não colapsar esses estados num único selo “concluído”. “PASS” exige a
 
 ## 9. Continuidade, proveniência e autoridade de memória
 
-A continuidade persistente permanece sob SARA, utilizando os mecanismos de memória, DecisionTrace, ProvenanceTracker, snapshots e recuperação que forem realmente suportados no head integrado. N07 mantém correlação e coordenação distribuída, mas não mantém uma cópia concorrente do ledger como autoridade.
+A responsabilidade arquitetural pela continuidade é atribuída a SARA, mas a implementação durável ainda não está comprovada. No head atual, RegenerativeMemory pode persistir quando SARA_MEMORY_PATH está configurado; o ciclo chama persist_if_configured. DecisionTrace mantém uma cadeia local em memória e a integração IPFS permanece pendente. As PRs SARA #47–#50 continuam abertas. Até existir confirmação de escrita, read-back, restart recovery e teste de restauração no head integrado, não declarar SARA como ledger durável operacional. N07 mantém correlação e coordenação distribuída, sem cópia concorrente do ledger.
 
 ### 9.1 Registro de aprendizagem
 
@@ -251,7 +251,7 @@ Uma resposta HTTP 200 sem read-back não prova persistência. Memória process-l
 
 ### 9.2 Evitar memórias concorrentes
 
-- SARA é a autoridade de continuidade regenerativa.
+- SARA é o proprietário designado da continuidade regenerativa; a autoridade durável permanece PENDENTE até prova de persistência, read-back, restart recovery, integridade e restore.
 - N07 mantém estado operacional de execução e referências/correlation, não cópia autoritativa de memória semântica.
 - Núcleos podem manter cache local com TTL e origem explícita; cache nunca prevalece sobre a fonte autoritativa.
 - CC–RO define critérios de significado, proveniência e reinvestimento, mas não cria um novo ledger.
@@ -485,20 +485,27 @@ Esta proposta deriva, sem substituir, dos seguintes artefatos consultados:
 - Repositório CC–RO, PR #11: auditoria fundacional, CTC, matriz 27, Escada de Jacó, fruto relacional e autoaplicação.
 - Repositório CC–RO, PR #13: inventário/crosswalk de famílias e persistência (estado relatado/documental a reconciliar).
 - Repositório CC–RO, PR #14: centro CC–RO, relações deva–devī, simultaneidade dos ciclos, fé, manifestação e fruto.
-- N01 `MESH_STATUS.md`: autoridade de coordenação/registry e limites de prova de runtime.
-- N03 `README.md` e `MESH_STATUS.md`: especialização auditiva/fala e separação entre capacidade declarada e handler executável.
-- N07 `docs/SARA_INTEGRATION.md`, `RELEASE_GATES_V1.md` e `SOUL_EXECUTION_QUEUE.md`: autoridade N07/SARA, gates e estados de conclusão.
-- SARA `docs/SARA_FEDERATION_BLUEPRINT.md`: camadas, fluxo de 12 fases, autoridade, endpoints e proveniência.
+- N01 `MESH_STATUS.md` e PR #111: coordenação/registry, HortaCore e limite atual de persistência process-local.
+- N02 PR #65: proposta de adaptador RGO; ainda aberta.
+- N03 PR #23 e documentação de áudio/fala: fronteira RGO e especialização auditiva; ainda sem integração federada concluída.
+- N04 PR #53: proposta de proveniência de execução e artefatos; ainda aberta.
+- N05 PR #55: proposta de RGO Finding/retrieval; ainda aberta.
+- N06 PR #49: gate de capacidade externa ainda não ativada; ainda aberto.
+- N07 `docs/SARA_INTEGRATION.md`, `RELEASE_GATES_V1.md`, `SOUL_EXECUTION_QUEUE.md`, `soul-nuclei.json` e workflows: autoridade de coordenação, gates, manifesto e estado de CI.
+- SARA `docs/SARA_FEDERATION_BLUEPRINT.md` e código de RegenerativeMemory/DecisionTrace: arquitetura de continuidade e limites atuais de persistência.
+- CC–RO PR #15: primeiro núcleo relacional executável e preflight do horizonte em branch Draft; ainda não integrado ao SOUL.
 
 ### Estado da evidência desta edição
 
-- **REAL:** os documentos acima foram recuperados dos repositórios indicados.
+- **REAL:** os documentos e os arquivos de código citados foram recuperados dos repositórios indicados.
 - **REAL:** o branch desta proposta foi criado a partir de `main` no repositório N07.
+- **REAL:** os sourceRefs externos de N01–N06 e SARA no manifesto/crosswalk estão defasados em relação aos HEADs atuais; a verificação de sourceRefs do N07 é manual, não automática.
+- **REAL:** o head atual de SARA tem persistência configurável em RegenerativeMemory; não foi demonstrado que o ledger durável está sempre ativo ou recuperável.
 - **PROPOSTO:** este modelo de integração transversal, contratos lógicos, fases e critérios de aceitação.
-- **NÃO IMPLEMENTADO:** nenhum runtime, schema, endpoint ou envelope foi alterado por esta proposta.
-- **NÃO TESTADO:** nenhum teste de software ou E2E foi executado por esta proposta.
+- **NÃO IMPLEMENTADO NO SOUL:** nenhum runtime, schema, endpoint ou envelope distribuído foi alterado por esta proposta; o PR #15 do repositório CC–RO permanece Draft e separado.
+- **NÃO TESTADO NESTA PROPOSTA:** nenhum teste de software ou E2E foi executado por este PR documental.
 - **NÃO DEMONSTRADO:** integração online do CC–RO com todos os núcleos.
-- **BLOQUEADO PARA IMPLEMENTAÇÃO:** decisões abertas na seção 16.
+- **BLOQUEADO PARA IMPLEMENTAÇÃO DISTRIBUÍDA:** refresh do manifesto, reconciliação de continuidade e decisões abertas na seção 16.
 
 ## 18. Regra de mudança
 
@@ -759,3 +766,73 @@ O mecanismo de defesa deve detectar corrupção, abuso, injeção maliciosa, vio
 6. Só então propor adaptadores/runtime no proprietário correto, com contrato, testes, rollback e read-back.
 
 **Estado desta revisão:** REAL — fontes existentes consultadas e este adendo especificado; PROPOSTO — núcleo relacional, catálogo candidato, regras de especificação/complexidade e ciclo contínuo; BLOQUEADO — canonização dos inventários históricos e implementação de runtime até reconciliação dos contratos e fontes; NÃO EXECUTADO — testes de software e ciclos semânticos por alvo.
+
+
+## 27. Auditoria federada do estado atual — 2026-12-27
+
+Esta seção é um snapshot de proveniência, não uma afirmação de que os componentes estão integrados. Os commits atuais foram identificados no branch principal de cada repositório e comparados com os sourceRefs declarados no manifesto/crosswalk.
+
+### 27.1 SourceRefs do manifesto
+
+O manifesto declara que sourceRefs externos são afirmações exatas do HEAD principal. As referências abaixo ainda apontam para commits anteriores:
+
+| Componente | SourceRef registrado | HEAD atual identificado | Defasagem |
+|---|---|---|---:|
+| N01 | bba43a8 | da36c41 | 37 commits |
+| N02 | b8c681e | 1fec2ee | 22 commits |
+| N03 | 7a56c4d | 3325cfa | 83 commits |
+| N04 | 2bc605a | 34bf30c | 41 commits |
+| N05 | 3bce0da | b631a01 | 34 commits |
+| N06 | 17c46a0 | 8ea114b | 168 commits |
+| SARA, no crosswalk CC–RO | 2da3c96 | bad23bf | 21 commits |
+| N07 | release-identity:self | c4582f1 | Política própria de identidade do repositório |
+
+O campo SARA também aparece em transversal.SARA do manifesto. O verificador scripts/verify-soul-mainline-refs.mjs existe, mas soul-mainline-source-ref-integrity.yml está configurado para workflow_dispatch. Portanto, a defasagem não é corrigida nem bloqueada automaticamente por push/PR. O manifesto não foi alterado neste PR documental; o refresh deve ser uma mudança separada, com comparação de cada HEAD e read-back.
+
+### 27.2 Estado real da continuidade SARA
+
+- RegenerativeMemory tem persistência opcional/configurável; o ciclo chama persist_if_configured, mas a existência do módulo não prova que SARA_MEMORY_PATH esteja configurado em produção.
+- DecisionTrace mantém uma cadeia local; a integração IPFS aparece como pendente.
+- As PRs SARA #47, #48, #49 e #50 permanecem abertas. A PR #48 é especialmente relevante para a proposta de ledger durável.
+- N01 HortaCore permanece process-local até a integração de backend durável; PR #111 continua aberta.
+- Consequência: SARA é o proprietário arquitetural designado para continuidade, mas não declarar ainda uma autoridade de ledger durável operacional no SOUL.
+
+### 27.3 Frentes de integração ainda não incorporadas
+
+| Componente | Frente observada | Estado |
+|---|---|---|
+| N01 | PR #111 — HortaCore/continuidade | Aberta |
+| N02 | PR #65 — adaptador RGO | Aberta, Draft |
+| N03 | PR #23 — fronteira RGO | Aberta |
+| N04 | PR #53 — proveniência de execução | Aberta, Draft |
+| N05 | PR #55 — RGO Finding/retrieval | Aberta, Draft |
+| N06 | PR #49 — gate de capacidade externa | Aberta, Draft |
+| N07 | PRs #174, #175 e #178 — coordenação/federação | Abertas |
+| N07 | PR #179 — esta arquitetura documental | Aberta, Draft |
+| SARA | PRs #47–#50 — memória, ledger, testes e conectores | Abertas |
+| CC–RO | PRs #10, #12, #13, #14 e #15 em cadeia; PR #11 em branch independente | Abertas, Draft |
+
+Os workflows principais de N07 e o verificador de sourceRefs são manuais; N05 também tem fan-out automático pausado e N06 mantém a maior parte dos workflows principais em workflow_dispatch. Há uma workflow de reparo com gatilho de PR em N06, mas isso não equivale a CI integral do núcleo. Não inferir integração concluída a partir de PR aberto, capacidade declarada ou workflow manual não executado.
+
+### 27.4 Estado do núcleo CC–RO em desenvolvimento
+
+O PR #15 em divibisoul/campo-da-compreensao-regra-de-ouro está Draft/open, empilhado sobre a PR #14, HEAD d6f1cca. O diff atual contém seis arquivos, 1667 adições e uma remoção. O artefato declarativo representa três núcleos duais, seis identidades, três relações internas, três relações cruzadas, um campo operacional CC–RO e os quatro modos CCxCC, ROxRO, CCxRO e ROxCC. As referências de fonte do artefato coincidem com os Git blob SHA-1 dos três arquivos desta branch. Os fruit_ref permanecem NOT_OBSERVED/INDETERMINATE e os modos NOT_RUN.
+
+O horizonte semântico existente reutiliza o contrato comum de quatro modos e bloqueia a conclusão de alvos quando o modelo ou sua proveniência falha. Isso é uma integração dentro do repositório CC–RO, não uma implantação distribuída em N01–N07/SARA. O workflow de testes não executa automaticamente para esta PR porque o destino é a branch da PR #14, não main. A execução anterior #435 aprovou 117 testes no SHA 325ab68, anterior ao HEAD atual; não é evidência de aprovação do HEAD d6f1cca. Os testes adicionados ao HEAD atual ainda não foram executados.
+
+### 27.5 Inventário RG: duas versões não equivalentes
+
+- O índice não versionado consultado anteriormente contém 127 identificadores.
+- data/rules.index.v1.json no main contém 149 identificadores computados, enquanto reported_count_latest declara 148.
+- O índice v1 informa cycle_executed_count = 0, seis formulações canônicas ausentes (RG-31, RG-32, RG-99, RG-100, RG-101 e RG-102) e IDs ausentes RG-135 a RG-138.
+- Preservar as genealogias e conflitos. Não escolher um número, renumerar ou apagar registros sem migração explícita e evidência.
+
+### 27.6 Decisões operacionais decorrentes
+
+1. Atualizar os sourceRefs externos do manifesto SOUL em PR própria, sem alterar silenciosamente o histórico.
+2. Reconciliar o contrato de fruto da PR #11 com o preflight e o horizonte da PR #15; não criar ledger paralelo.
+3. Confirmar persistência SARA com configuração real, write/read-back, restart recovery, integridade e restore antes de atribuir autoridade operacional durável.
+4. Só depois definir o contrato de adapter CC–RO para N01–N07/SARA, respeitando os PRs e owners já existentes.
+5. Executar os workflows no HEAD exato e registrar resultados antes de promover qualquer estado de STRUCTURAL para TESTED ou INTEGRATED.
+
+**Estado do snapshot:** REAL — branches, PRs, commits e arquivos consultados; PROPOSTO — integração transversal CC–RO; BLOQUEADO — refresh de sourceRefs, prova de ledger durável e adaptadores distribuídos; NÃO EXECUTADO — merge, deploy e E2E federado.
