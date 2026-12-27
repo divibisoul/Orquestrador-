@@ -27,6 +27,10 @@ Quando os dois valores de configuração existem, o N07 registra:
 - sara.state@1.0.0
 - sara.capabilities@1.0.0
 - sara.trace@1.0.0
+- sara.ccro.describe@1.0.0
+- sara.ccro.validate@1.0.0
+- sara.ccro.transition@1.0.0
+- sara.ccro.reopen@1.0.0
 
 A descoberta normal do N07 informa essas operações no inventário.
 
@@ -39,6 +43,18 @@ SARA é preservado em metadata.sara_result_json.
 No Mesh `/api/soul-mesh`, o gateway aceita payload estruturado para
 capacidades `sara.*` e continua usando o contrato SOUL Mesh 1.1.0, HMAC,
 correlationId e anti-replay.
+
+As operações CC–RO encaminhadas pelo N07 são:
+- `sara.ccro.describe`: consulta estado, pin do pacote, cobertura e bloqueios.
+- `sara.ccro.validate`: valida o contrato CC–RO canônico.
+- `sara.ccro.transition`: metadata `sara_ccro_current_state`,
+  `sara_ccro_next_state` e `sara_ccro_evidence_json`.
+- `sara.ccro.reopen`: metadata `sara_ccro_current_state`,
+  `sara_ccro_target_state`, `sara_ccro_reason` e
+  `sara_ccro_provenance_refs_json`.
+
+Transição e reabertura são validações contratuais: não mutam nem persistem
+estado epistemológico. A proveniência e a correlação permanecem no SARA.
 
 ## Falha
 

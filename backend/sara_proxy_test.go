@@ -48,6 +48,10 @@ func TestSARAProxyRegistrationOnlyWhenConfigured(t *testing.T) {
 		"sara.state@1.0.0",
 		"sara.capabilities@1.0.0",
 		"sara.trace@1.0.0",
+		"sara.ccro.describe@1.0.0",
+		"sara.ccro.validate@1.0.0",
+		"sara.ccro.transition@1.0.0",
+		"sara.ccro.reopen@1.0.0",
 	} {
 		// Registration itself is deterministic and independent of network reachability.
 		if !contains(e.Operations(), op) {
@@ -85,6 +89,71 @@ func TestSARAProxyPropagatesCorrelationHeader(t *testing.T) {
 	}
 	if out["cycle_id"] != "c-1" {
 		t.Fatalf("expected response cycle_id c-1, got %#v", out["cycle_id"])
+	}
+}
+
+func TestSARAProxyCCROOperationsForwardPayloadAndCorrelation(t *testing.T) {
+	type captured struct {
+		path        string
+		correlation string
+		body        map[string]any
+	}
+	var requests []captured
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		item := captured{path: r.URL.Path, correlation: r.Header.Get("X-Correlation-ID")}
+		if r.Body != nil && r.Method == http.MethodPost {
+			if err := json.NewDecoder(r.Body).Decode(&item.body); err != nil {
+				t.Fatalf("decode %s request: %v", r.URL.Path, err)
+			}
+		}
+		requests = append(requests, item)
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"valid":true,"state_mutated":false}`))
+	}))
+	defer server.Close()
+
+	proxy := NewSARAProxy(Config{SARAServiceURL: server.URL, SARAServiceToken: "token"})
+	ctx := context.Background()
+	if _, err := proxy.CCRODescribe(ctx, "ccro-describe"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := proxy.CCROValidate(ctx, "ccro-validate"); err != nil {
+		t.Fatal(err)
+	}
+	evidence := map[string]any{"identity": "known", "provenance": "source-ref"}
+	if _, err := proxy.CCROTransition(ctx, "IDENTIFIED", "INVESTIGATED", evidence, "ccro-transition"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := proxy.CCROReopen(ctx, "VALIDATED", "INVESTIGATED", "new evidence", []string{"docs/source.md"}, "ccro-reopen"); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(requests) != 4 {
+		t.Fatalf("expected four CCRO requests, got %d", len(requests))
+	}
+	expectedPaths := []string{
+		"/v1/ccro/state",
+		"/v1/ccro/validate",
+		"/v1/ccro/transition",
+		"/v1/ccro/reopen",
+	}
+	expectedCorrelations := []string{"ccro-describe", "ccro-validate", "ccro-transition", "ccro-reopen"}
+	for index, request := range requests {
+		if request.path != expectedPaths[index] {
+			t.Fatalf("request %d path: expected %q, got %q", index, expectedPaths[index], request.path)
+		}
+		if request.correlation != expectedCorrelations[index] {
+			t.Fatalf("request %d correlation: expected %q, got %q", index, expectedCorrelations[index], request.correlation)
+		}
+	}
+	if requests[2].body["current_state"] != "IDENTIFIED" || requests[2].body["next_state"] != "INVESTIGATED" {
+		t.Fatalf("transition payload mismatch: %#v", requests[2].body)
+	}
+	if requests[2].body["evidence"] == nil {
+		t.Fatalf("transition evidence missing: %#v", requests[2].body)
+	}
+	if requests[3].body["target_state"] != "INVESTIGATED" || requests[3].body["reason"] != "new evidence" {
+		t.Fatalf("reopening payload mismatch: %#v", requests[3].body)
 	}
 }
 
