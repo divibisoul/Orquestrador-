@@ -421,4 +421,9 @@ Como parte da Fase 4, foi iniciada uma correção aditiva na branch da PR #178 (
 
 Foram acrescentados testes para arquivo persistido sem restart recovery, durabilidade ausente, rótulo DURABLE_VERIFIED sem prova, prova completa, tentativa externa de bypass, downgrade por metadata e SARA proxy nulo. O arquivo de teste contém 14 funções Test.
 
-**CI:** workflow N07 Trusted Continuity Scope Security, run 52057108855, está IN_PROGRESS no momento deste registro. Não promover para TESTED até conclusão bem-sucedida no HEAD exato. A existência do campo durability_proof no contrato ainda exige implementação correspondente em SARA; nenhuma branch SARA atual emite DURABLE_VERIFIED. Portanto o bloqueio é deliberado até existir prova real.
+**CI:** workflow N07 Trusted Continuity Scope Security, run 52057108855, falhou na etapa de gofmt por duas linhas em branco excedentes no teste; os testes Go não foram executados. A formatação foi corrigida em commits posteriores e a HEAD atual da PR #178 é 40ef2385674e108a43e0574b24c93e6a0b73d259, mas não há nova execução associada a essa HEAD. Estado atual: NOT TESTED. A existência do campo durability_proof no contrato ainda exige implementação correspondente em SARA; nenhuma branch SARA atual emite DURABLE_VERIFIED. Portanto o bloqueio é deliberado até existir prova real.
+
+
+## 14.1 Atualização de estado da Fase 4
+
+A correção fail-closed foi codificada na branch da PR #178 e a descrição da PR registra o escopo. O primeiro CI executado não chegou aos testes: falhou apenas no gate de formatação Go. A formatação foi corrigida; o novo HEAD ainda não foi testado. A Fase 4 continua BLOQUEADA até CI verde e até SARA produzir a prova real de durabilidade requerida. A prova sintética do teste valida o contrato do N07, não comprova a durabilidade do serviço SARA.
