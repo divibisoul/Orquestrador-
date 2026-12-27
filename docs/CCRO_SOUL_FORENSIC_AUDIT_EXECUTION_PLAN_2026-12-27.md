@@ -427,3 +427,20 @@ Foram acrescentados testes para arquivo persistido sem restart recovery, durabil
 ## 14.1 Atualização de estado da Fase 4
 
 A correção fail-closed foi codificada na branch da PR #178 e a descrição da PR registra o escopo. O primeiro CI executado não chegou aos testes: falhou apenas no gate de formatação Go. A formatação foi corrigida; o novo HEAD ainda não foi testado. A Fase 4 continua BLOQUEADA até CI verde e até SARA produzir a prova real de durabilidade requerida. A prova sintética do teste valida o contrato do N07, não comprova a durabilidade do serviço SARA.
+
+
+## 14.2 Autoverificação estrutural do schema v0.2
+
+Foi executada uma inspeção estrutural do JSON Schema recuperado da branch, com 10 assertions sobre:
+- self_audit obrigatório no root;
+- source_snapshots múltiplos;
+- evidence_refs como objetos tipados;
+- faith_relations separado de epistemic_claims;
+- exatamente quatro modos recursivos;
+- eixos length/height_responsibility/depth;
+- fruit_records separado de rule_application;
+- consentimento condicionado;
+- finding CRITICAL/OPEN bloqueando COMPLETED;
+- SUPERSEDED sem coerção indevida de cycle_executed=false.
+
+Resultado: 10/10 assertions estruturais passaram; o arquivo também foi parseado como JSON. Isso não equivale à validação formal pelo draft JSON Schema 2020-12, nem à execução de um validator no runtime N07. Esses dois gates continuam pendentes.
