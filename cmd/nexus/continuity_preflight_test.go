@@ -226,6 +226,66 @@ func TestContinuityLifecycleRequiresSARAProxy(t *testing.T) {
 	}
 }
 
+
+func TestContinuityPreflightRejectsDurableLabelWithoutProof(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"durability_state":"DURABLE_VERIFIED"}`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	handlerCalled := false
+	if err := e.Register("test.continuity.durable-without-proof@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) {
+		handlerCalled = true
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.durable-without-proof@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err == nil || result.Status != "blocked" || handlerCalled {
+		t.Fatalf("durable label without evidence-bound proof must block: result=%+v err=%v called=%v", result, err, handlerCalled)
+	}
+}
+
+func TestContinuityPreflightAcceptsDurabilityOnlyWithCompleteProof(t *testing.T) {
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "trusted-user-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "true")
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"scope":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07"},"recovered_count":0,"total_count":0,"offset":0,"limit":100,"snapshot_at":"2026-12-26T01:00:00Z","truncated":false,"next_offset":null,"records":[],"integrity_verified":true,"snapshot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","durability_state":"DURABLE_VERIFIED","durability_proof":{"scope_user":"trusted-user-scope","scope_agent":"SOUL.N07","write_readback_verified":true,"restart_recovery_verified":true,"restore_verified":true,"integrity_verified":true,"snapshot_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","verified_at":"2026-12-27T00:00:00Z","source_commit":"0123456789abcdef0123456789abcdef01234567","test_run_ref":"https://github.com/org/repo/actions/runs/123","verification_ref":"continuity-restore-test-123"}}`))
+	}))
+	defer server.Close()
+
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, continuitySARAProxy(server.URL)); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.continuity.durable-with-proof@1.0.0", func(_ context.Context, message protocol.Message) (protocol.Result, error) {
+		if message.Metadata["continuity_preflight_state"] != "RECOVERED_DURABLE_VERIFIED" {
+			t.Fatalf("verified durability state missing: %#v", message.Metadata)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	message := protocol.NewMessage("N04", "N07", "command", "test.continuity.durable-with-proof@1.0.0", nil)
+	result, err := e.Submit(context.Background(), message)
+	if err != nil || result.Status != "ok" {
+		t.Fatalf("complete durability proof should pass preflight: result=%+v err=%v", result, err)
+	}
+}
+
 func TestContinuityPreflightMarksUnscopedRequestsWithoutInventingIdentity(t *testing.T) {
 	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
 	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "")
