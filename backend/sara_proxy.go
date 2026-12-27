@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -328,6 +329,104 @@ func (p *SARAProxy) Trace(ctx context.Context, cycleID, correlationID string) (m
 	return out, err
 }
 
+func trustedContinuityScope() (string, string, error) {
+	user := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+	if user == "" {
+		return "", "", errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required")
+	}
+	agent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+	if agent == "" {
+		agent = "SOUL.N07"
+	}
+	if len(user) > 256 || len(agent) > 128 {
+		return "", "", errors.New("CONTINUITY_SCOPE_INVALID: deployment scope exceeds SARA limits")
+	}
+	return user, agent, nil
+}
+
+func preserveContinuityRequestValue(target map[string]any, key string, value any) {
+	if value == nil {
+		return
+	}
+	historyKey := key + "_history"
+	history, _ := target[historyKey].([]any)
+	history = append(history, map[string]any{
+		"value":              value,
+		"source":             "REQUEST_PAYLOAD",
+		"verification_state": "UNVERIFIED",
+	})
+	target[historyKey] = history
+}
+
+func setTrustedContinuityValue(target map[string]any, key string, value any, provenance string) {
+	if previous, exists := target[key]; exists {
+		preserveContinuityRequestValue(target, key, previous)
+	}
+	target[key] = value
+	target[key+"_provenance"] = provenance
+}
+
+func markContinuityRequestValueUnverified(target map[string]any, key string) {
+	if _, exists := target[key]; exists {
+		target[key+"_provenance"] = "REQUEST_PAYLOAD_UNVERIFIED"
+	}
+}
+
+// EnrichContinuityRecord preserves caller payloads as unverified history while
+// applying deployment-owned scope and execution-derived provenance.
+func EnrichContinuityRecord(
+	record map[string]any,
+	scopeUser, scopeAgent, operation, traceID, correlationID, relationID string,
+	fieldSnapshot, recovery map[string]any,
+) error {
+	if record == nil {
+		return errors.New("continuity record is required")
+	}
+	if strings.TrimSpace(scopeUser) == "" || strings.TrimSpace(scopeAgent) == "" {
+		return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: trusted deployment scope is required")
+	}
+
+	setTrustedContinuityValue(record, "scope_user", scopeUser, "TRUSTED_DEPLOYMENT_CONFIGURATION")
+	setTrustedContinuityValue(record, "scope_agent", scopeAgent, "TRUSTED_DEPLOYMENT_CONFIGURATION")
+	setTrustedContinuityValue(record, "source", "N07:"+operation, "N07_EXECUTION")
+	setTrustedContinuityValue(record, "source_ref", traceID, "N07_TRACE")
+	setTrustedContinuityValue(record, "correlation_id", correlationID, "N07_CORRELATION")
+
+	if strings.TrimSpace(relationID) != "" {
+		setTrustedContinuityValue(record, "relation_id", strings.TrimSpace(relationID), "REQUEST_RELATION_METADATA")
+	} else {
+		markContinuityRequestValueUnverified(record, "relation_id")
+	}
+
+	relationContext, ok := record["relation_context"].(map[string]any)
+	if !ok {
+		if existing, exists := record["relation_context"]; exists && existing != nil {
+			return errors.New("continuity record relation_context must be an object")
+		}
+		relationContext = make(map[string]any)
+	}
+	participants := []any{
+		map[string]any{"id": scopeUser, "role": "user", "provenance": "TRUSTED_DEPLOYMENT_CONFIGURATION"},
+		map[string]any{"id": scopeAgent, "role": "agent", "provenance": "TRUSTED_DEPLOYMENT_CONFIGURATION"},
+	}
+	setTrustedContinuityValue(relationContext, "participants", participants, "N07_EXECUTION_CONTEXT")
+	setTrustedContinuityValue(relationContext, "n07_operation", operation, "N07_EXECUTION")
+	setTrustedContinuityValue(relationContext, "correlation_id", correlationID, "N07_CORRELATION")
+
+	if fieldSnapshot != nil {
+		setTrustedContinuityValue(relationContext, "soul_field_snapshot", fieldSnapshot, "N07_PREFLIGHT_DISCOVERY")
+	} else {
+		markContinuityRequestValueUnverified(relationContext, "soul_field_snapshot")
+	}
+	if recovery != nil {
+		setTrustedContinuityValue(relationContext, "continuity_recovery", recovery, "N07_PREFLIGHT_RECOVERY")
+	} else {
+		markContinuityRequestValueUnverified(relationContext, "continuity_recovery")
+	}
+	record["relation_context"] = relationContext
+	return nil
+}
+
 func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
@@ -353,20 +452,29 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				if err := json.Unmarshal([]byte(rawContext), &federatedContext); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.sara_context_json: %w", err)
 				}
+				federatedContext["request_context_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
 			}
-			if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
+			if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" &&
+				message.Metadata["continuity_recovery_provenance"] == "N07_PREFLIGHT_RECOVERY" {
 				var recovery map[string]any
 				if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.continuity_recovery_json: %w", err)
 				}
 				replaceContextValueWithHistory(federatedContext, "continuity_recovery", recovery)
+				federatedContext["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
+			} else if _, exists := federatedContext["continuity_recovery"]; exists {
+				federatedContext["continuity_recovery_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
 			}
-			if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
+			if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" &&
+				message.Metadata["soul_field_snapshot_provenance"] == "N07_PREFLIGHT_DISCOVERY" {
 				var fieldSnapshot map[string]any
 				if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 					return protocol.Result{}, fmt.Errorf("metadata.soul_field_snapshot_json: %w", err)
 				}
 				replaceContextValueWithHistory(federatedContext, "soul_field_snapshot", fieldSnapshot)
+				federatedContext["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
+			} else if _, exists := federatedContext["soul_field_snapshot"]; exists {
+				federatedContext["soul_field_snapshot_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
 			}
 			if len(federatedContext) > 0 {
 				out, err = proxy.CycleWithContext(ctx, input, cycleID, message.CorrelationID, federatedContext)
@@ -413,6 +521,18 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			if err := json.Unmarshal([]byte(raw), &record); err != nil {
 				return protocol.Result{}, fmt.Errorf("metadata.sara_record_json: %w", err)
 			}
+			scopeUser, scopeAgent, err := trustedContinuityScope()
+			if err != nil {
+				return protocol.Result{}, err
+			}
+			// The record payload is untrusted input; preserve it as provenance
+			// history while applying deployment-owned scope and execution context.
+			if err := EnrichContinuityRecord(
+				record, scopeUser, scopeAgent, message.Operation, message.TraceID,
+				message.CorrelationID, message.Metadata["continuity_relation_id"], nil, nil,
+			); err != nil {
+				return protocol.Result{}, err
+			}
 			requireDurable := true
 			if rawDurable := strings.TrimSpace(message.Metadata["sara_require_durable"]); rawDurable != "" {
 				parsed, err := strconv.ParseBool(rawDurable)
@@ -425,8 +545,10 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			return saraResult(message, out, err)
 		}},
 		{"sara.continuity.recover@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
-			scopeUser := strings.TrimSpace(message.Metadata["sara_scope_user"])
-			scopeAgent := strings.TrimSpace(message.Metadata["sara_scope_agent"])
+			scopeUser, scopeAgent, err := trustedContinuityScope()
+			if err != nil {
+				return protocol.Result{}, err
+			}
 			includeClosed := false
 			if raw := strings.TrimSpace(message.Metadata["sara_include_closed"]); raw != "" {
 				parsed, err := strconv.ParseBool(raw)

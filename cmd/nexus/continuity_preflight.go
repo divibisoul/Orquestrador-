@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -14,13 +15,79 @@ import (
 	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
+type continuityPreflightContextKey struct{}
+
+func skipContinuityPreflight(ctx context.Context) context.Context {
+	return context.WithValue(ctx, continuityPreflightContextKey{}, true)
+}
+
+func continuityPreflightSkipped(ctx context.Context) bool {
+	skipped, _ := ctx.Value(continuityPreflightContextKey{}).(bool)
+	return skipped
+}
+
+func validateContinuityDurabilityProof(recovered map[string]any, scopeUser, scopeAgent string) error {
+	proof, ok := recovered["durability_proof"].(map[string]any)
+	if !ok {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_MISSING")
+	}
+	if proof["scope_user"] != scopeUser || proof["scope_agent"] != scopeAgent {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SCOPE_MISMATCH")
+	}
+	for _, key := range []string{
+		"write_readback_verified",
+		"restart_recovery_verified",
+		"restore_verified",
+		"integrity_verified",
+	} {
+		if verified, ok := proof[key].(bool); !ok || !verified {
+			return fmt.Errorf("CONTINUITY_DURABILITY_PROOF_%s_MISSING", strings.ToUpper(key))
+		}
+	}
+	proofHash, ok := proof["snapshot_sha256"].(string)
+	if !ok || len(proofHash) != 64 {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SNAPSHOT_HASH_INVALID")
+	}
+	if _, err := hex.DecodeString(proofHash); err != nil {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SNAPSHOT_HASH_INVALID")
+	}
+	recoveredHash, ok := recovered["snapshot_sha256"].(string)
+	if !ok || !strings.EqualFold(proofHash, recoveredHash) {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SNAPSHOT_HASH_MISMATCH")
+	}
+	verifiedAt, ok := proof["verified_at"].(string)
+	if !ok {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_TIMESTAMP_INVALID")
+	}
+	if _, err := time.Parse(time.RFC3339Nano, verifiedAt); err != nil {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_TIMESTAMP_INVALID")
+	}
+	sourceCommit, ok := proof["source_commit"].(string)
+	if !ok || (len(sourceCommit) != 40 && len(sourceCommit) != 64) {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SOURCE_COMMIT_INVALID")
+	}
+	if _, err := hex.DecodeString(sourceCommit); err != nil {
+		return errors.New("CONTINUITY_DURABILITY_PROOF_SOURCE_COMMIT_INVALID")
+	}
+	for _, key := range []string{"test_run_ref", "verification_ref"} {
+		value, ok := proof[key].(string)
+		if !ok || strings.TrimSpace(value) == "" {
+			return fmt.Errorf("CONTINUITY_DURABILITY_PROOF_%s_MISSING", strings.ToUpper(key))
+		}
+	}
+	return nil
+}
+
 // registerContinuityLifecycle discovers the current field and recovers scoped
 // open work before routing; an optional append-only checkpoint is persisted
-// after execution. Scope values must come from trusted caller or deployment
-// configuration, never inferred identity.
+// after execution. Until N07 has a verified per-user principal, continuity scope
+// is deployment-owned only. Client metadata must never select a tenant scope.
 func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend.SARAProxy) error {
 	if engine == nil {
 		return errors.New("orchestrator engine is required")
+	}
+	if saraProxy == nil {
+		return errors.New("SARA proxy is required for continuity lifecycle")
 	}
 	if err := engine.SetSubmitPreflight(func(ctx context.Context, message *protocol.Message) error {
 		if message == nil {
@@ -29,19 +96,44 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if message.Metadata == nil {
 			message.Metadata = make(map[string]string)
 		}
-		if strings.HasPrefix(message.Operation, "sara.continuity.") || strings.EqualFold(message.Metadata["continuity_preflight_skip"], "true") {
+		internalSkip := continuityPreflightSkipped(ctx)
+		// Remove all caller-asserted preflight outputs before deriving fresh
+		// evidence. Only this hook may repopulate these fields as verified.
+		for _, key := range []string{
+			"continuity_preflight_skip",
+			"continuity_record_require_durable",
+			"continuity_record_state",
+			"continuity_record_durability_state",
+			"continuity_record_result_json",
+			"continuity_checkpoint_after_handler_error",
+			"continuity_recovery_durability_state",
+			"continuity_scope_user",
+			"continuity_scope_agent",
+			"continuity_preflight_state",
+			"continuity_recovery_json",
+			"continuity_recovery_count",
+			"continuity_recovery_complete",
+			"continuity_recovery_provenance",
+			"soul_field_snapshot_json",
+			"soul_field_discovery_state",
+			"soul_field_snapshot_provenance",
+		} {
+			delete(message.Metadata, key)
+		}
+		internalContinuityOperation := strings.HasPrefix(message.Operation, "sara.continuity.") &&
+			message.Source == protocol.N07 && message.Target == protocol.N07
+		if internalContinuityOperation || internalSkip {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
 		}
 
-		scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"])
-		if scopeUser == "" {
-			scopeUser = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
-		}
-		scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"])
-		if scopeAgent == "" {
-			scopeAgent = strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
-		}
+		// A shared N07 application bearer authenticates the application, not
+		// an individual end user. Until a verified principal adapter exists,
+		// only deployment configuration may select the continuity partition.
+		delete(message.Metadata, "continuity_scope_user")
+		delete(message.Metadata, "continuity_scope_agent")
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
 		if scopeAgent == "" {
 			scopeAgent = "SOUL.N07"
 		}
@@ -52,7 +144,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 
 		if scopeUser == "" {
 			if continuityRequired {
-				return errors.New("CONTINUITY_SCOPE_REQUIRED: set trusted continuity_scope_user or SOUL_CONTINUITY_SCOPE_USER")
+				return errors.New("CONTINUITY_SCOPE_REQUIRED: set SOUL_CONTINUITY_SCOPE_USER in trusted deployment configuration")
 			}
 			message.Metadata["continuity_preflight_state"] = "UNSCOPED"
 		} else {
@@ -66,18 +158,50 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			if err != nil {
 				return fmt.Errorf("CONTINUITY_PREFLIGHT_FAILED: %w", err)
 			}
-			durability, _ := recovered["durability_state"].(string)
-			if continuityRequired && durability == "PROCESS_LOCAL_NOT_DURABLE" {
-				return errors.New("CONTINUITY_DURABILITY_REQUIRED: SARA continuity memory is process-local")
+			integrityVerified, ok := recovered["integrity_verified"].(bool)
+			if !ok || !integrityVerified {
+				return errors.New("CONTINUITY_RECOVERY_INTEGRITY_UNVERIFIED")
+			}
+			recoveryComplete, ok := recovered["recovery_complete"].(bool)
+			if !ok || !recoveryComplete {
+				return errors.New("CONTINUITY_RECOVERY_INCOMPLETE")
+			}
+			durability, ok := recovered["durability_state"].(string)
+			durability = strings.TrimSpace(durability)
+			if !ok || durability == "" {
+				if continuityRequired {
+					return errors.New("CONTINUITY_DURABILITY_UNKNOWN: SARA did not return an explicit durability state")
+				}
+				durability = "DURABILITY_UNKNOWN"
+			}
+			if durability == "DURABLE_VERIFIED" {
+				if proofErr := validateContinuityDurabilityProof(recovered, scopeUser, scopeAgent); proofErr != nil {
+					if continuityRequired {
+						return proofErr
+					}
+					durability = "DURABILITY_PROOF_INVALID"
+				}
+			}
+			if continuityRequired && durability != "DURABLE_VERIFIED" {
+				return fmt.Errorf("CONTINUITY_DURABILITY_NOT_VERIFIED: state=%s; restart recovery and restore verification are required", durability)
 			}
 			raw, err := json.Marshal(recovered)
 			if err != nil {
 				return fmt.Errorf("encode continuity recovery: %w", err)
 			}
 			message.Metadata["continuity_recovery_json"] = string(raw)
+			message.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
+			message.Metadata["continuity_recovery_durability_state"] = durability
 			message.Metadata["continuity_preflight_state"] = "RECOVERED"
-			if durability == "PROCESS_LOCAL_NOT_DURABLE" {
+			switch durability {
+			case "DURABLE_VERIFIED":
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_DURABLE_VERIFIED"
+			case "PROCESS_LOCAL_NOT_DURABLE":
 				message.Metadata["continuity_preflight_state"] = "RECOVERED_NON_DURABLE"
+			case "FILE_BACKED_NOT_RESTART_VERIFIED", "FILE_BACKED_LOADED_NOT_RESTART_VERIFIED":
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_NOT_RESTART_VERIFIED"
+			default:
+				message.Metadata["continuity_preflight_state"] = "RECOVERED_DURABILITY_UNKNOWN"
 			}
 			message.Metadata["continuity_recovery_count"] = fmt.Sprintf("%v", recovered["recovered_count"])
 			message.Metadata["continuity_recovery_complete"] = fmt.Sprintf("%v", recovered["recovery_complete"])
@@ -104,10 +228,10 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		}
 
 		fieldCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
+		fieldCtx = skipContinuityPreflight(fieldCtx)
 		fieldMessage := protocol.NewMessage(
 			protocol.N07, protocol.N07, "command", orchestrator.FieldDiscoveryOperation, nil,
 		)
-		fieldMessage.Metadata["continuity_preflight_skip"] = "true"
 		fieldMessage.CorrelationID = message.CorrelationID
 		fieldResult, err := engine.Submit(fieldCtx, fieldMessage)
 		cancel()
@@ -127,6 +251,7 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		message.Metadata["soul_field_discovery_state"] = fieldState
 		if fieldReport != "" {
 			message.Metadata["soul_field_snapshot_json"] = fieldReport
+			message.Metadata["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
 		}
 		if fieldRequired && (fieldState != "COMPLETE" || fieldReport == "") {
 			return fmt.Errorf("SOUL_FIELD_DISCOVERY_REQUIRED: field snapshot state=%s", fieldState)
@@ -145,79 +270,48 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		if err := json.Unmarshal([]byte(rawRecord), &record); err != nil {
 			return fmt.Errorf("CONTINUITY_RECORD_JSON_INVALID: %w", err)
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_user"])) == "" || record["scope_user"] == nil {
-			if scopeUser := strings.TrimSpace(message.Metadata["continuity_scope_user"]); scopeUser != "" {
-				record["scope_user"] = scopeUser
-			}
+		// Postflight derives scope, participants, operation, trace and
+		// correlation from trusted execution context. Caller-supplied values
+		// are preserved in history with explicit unverified provenance.
+		scopeUser := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
+		if scopeUser == "" {
+			return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required for checkpoint writes")
 		}
-		if strings.TrimSpace(fmt.Sprint(record["scope_agent"])) == "" || record["scope_agent"] == nil {
-			if scopeAgent := strings.TrimSpace(message.Metadata["continuity_scope_agent"]); scopeAgent != "" {
-				record["scope_agent"] = scopeAgent
-			}
+		scopeAgent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
+		if scopeAgent == "" {
+			scopeAgent = "SOUL.N07"
 		}
-		if strings.TrimSpace(fmt.Sprint(record["relation_id"])) == "" || record["relation_id"] == nil {
-			if relationID := strings.TrimSpace(message.Metadata["continuity_relation_id"]); relationID != "" {
-				record["relation_id"] = relationID
-			}
-		}
-		relationContext, ok := record["relation_context"].(map[string]any)
-		if !ok {
-			if record["relation_context"] != nil {
-				return errors.New("CONTINUITY_RELATION_CONTEXT_MUST_BE_OBJECT")
-			}
-			relationContext = make(map[string]any)
-		}
-		if _, exists := relationContext["participants"]; !exists {
-			participants := make([]map[string]string, 0, 2)
-			if scopeUser := strings.TrimSpace(fmt.Sprint(record["scope_user"])); scopeUser != "" && scopeUser != "<nil>" {
-				participants = append(participants, map[string]string{"id": scopeUser, "role": "user"})
-			}
-			if scopeAgent := strings.TrimSpace(fmt.Sprint(record["scope_agent"])); scopeAgent != "" && scopeAgent != "<nil>" {
-				participants = append(participants, map[string]string{"id": scopeAgent, "role": "assistant"})
-			}
-			relationContext["participants"] = participants
-		}
-		if _, exists := relationContext["n07_operation"]; !exists {
-			relationContext["n07_operation"] = message.Operation
-		}
-		if _, exists := relationContext["correlation_id"]; !exists {
-			relationContext["correlation_id"] = message.CorrelationID
-		}
-		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" {
-			var fieldSnapshot map[string]any
+		var fieldSnapshot map[string]any
+		if rawField := strings.TrimSpace(message.Metadata["soul_field_snapshot_json"]); rawField != "" &&
+			message.Metadata["soul_field_snapshot_provenance"] == "N07_PREFLIGHT_DISCOVERY" {
 			if err := json.Unmarshal([]byte(rawField), &fieldSnapshot); err != nil {
 				return fmt.Errorf("CONTINUITY_FIELD_SNAPSHOT_INVALID: %w", err)
 			}
-			if _, exists := relationContext["soul_field_snapshot"]; !exists {
-				relationContext["soul_field_snapshot"] = fieldSnapshot
-			}
 		}
-		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" {
-			var recovery map[string]any
+		var recovery map[string]any
+		if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" &&
+			message.Metadata["continuity_recovery_provenance"] == "N07_PREFLIGHT_RECOVERY" {
 			if err := json.Unmarshal([]byte(rawRecovery), &recovery); err != nil {
 				return fmt.Errorf("CONTINUITY_RECOVERY_SNAPSHOT_INVALID: %w", err)
 			}
-			if _, exists := relationContext["continuity_recovery"]; !exists {
-				relationContext["continuity_recovery"] = recovery
-			}
 		}
-		record["relation_context"] = relationContext
-		if strings.TrimSpace(fmt.Sprint(record["source"])) == "" || record["source"] == nil {
-			record["source"] = "N07:" + message.Operation
+		if err := backend.EnrichContinuityRecord(
+			record, scopeUser, scopeAgent, message.Operation, message.TraceID,
+			message.CorrelationID, message.Metadata["continuity_relation_id"],
+			fieldSnapshot, recovery,
+		); err != nil {
+			return fmt.Errorf("CONTINUITY_RECORD_ENRICHMENT_FAILED: %w", err)
 		}
-		if strings.TrimSpace(fmt.Sprint(record["source_ref"])) == "" || record["source_ref"] == nil {
-			record["source_ref"] = message.TraceID
-		}
-		if strings.TrimSpace(fmt.Sprint(record["correlation_id"])) == "" || record["correlation_id"] == nil {
-			record["correlation_id"] = message.CorrelationID
-		}
+		// Durability policy is deployment-owned. Caller metadata cannot weaken it.
 		requireDurable := true
-		if rawDurable := strings.TrimSpace(message.Metadata["continuity_record_require_durable"]); rawDurable != "" {
-			parsed := strings.EqualFold(rawDurable, "true")
-			if !parsed && !strings.EqualFold(rawDurable, "false") {
-				return errors.New("CONTINUITY_RECORD_REQUIRE_DURABLE_MUST_BE_BOOLEAN")
+		if rawDurable := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_RECORD_REQUIRE_DURABLE")); rawDurable != "" {
+			if strings.EqualFold(rawDurable, "true") {
+				requireDurable = true
+			} else if strings.EqualFold(rawDurable, "false") {
+				requireDurable = false
+			} else {
+				return errors.New("SOUL_CONTINUITY_RECORD_REQUIRE_DURABLE_MUST_BE_BOOLEAN")
 			}
-			requireDurable = parsed
 		}
 		recordCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
@@ -229,9 +323,23 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			result.Metadata = make(map[string]string)
 		}
 		durability, _ := stored["durability_state"].(string)
-		result.Metadata["continuity_record_state"] = "RECORDED"
-		if durability == "PROCESS_LOCAL_NOT_DURABLE" {
+		durability = strings.TrimSpace(durability)
+		result.Metadata["continuity_record_durability_state"] = durability
+		switch durability {
+		case "DURABLE_VERIFIED":
+			result.Metadata["continuity_record_state"] = "RECORDED_DURABLE_VERIFIED"
+		case "FILE_PERSISTED_NOT_RESTART_VERIFIED":
+			result.Metadata["continuity_record_state"] = "RECORDED_NOT_RESTART_VERIFIED"
+		case "PROCESS_LOCAL_NOT_DURABLE":
+			if requireDurable {
+				return errors.New("CONTINUITY_CHECKPOINT_NOT_DURABLE")
+			}
 			result.Metadata["continuity_record_state"] = "RECORDED_NON_DURABLE"
+		default:
+			if requireDurable {
+				return fmt.Errorf("CONTINUITY_CHECKPOINT_DURABILITY_UNKNOWN: state=%s", durability)
+			}
+			result.Metadata["continuity_record_state"] = "RECORDED_DURABILITY_UNKNOWN"
 		}
 		rawStored, err := json.Marshal(stored)
 		if err != nil {

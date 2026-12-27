@@ -136,6 +136,9 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	if len(values) != 1 || metadata["sara_require_durable"] != "true" || !strings.Contains(metadata["sara_record_json"], `"record_id":"task-1"`) {
 		t.Fatalf("continuity record intent was not mapped safely: values=%v metadata=%#v", values, metadata)
 	}
+	if strings.Contains(metadata["sara_record_json"], `"scope_user"`) || strings.Contains(metadata["sara_record_json"], `"scope_agent"`) {
+		t.Fatalf("request-supplied tenant scope must be stripped before routing: %s", metadata["sara_record_json"])
+	}
 
 	_, recoverMetadata, err := mapIntent("sara.continuity.recover", map[string]any{
 		"scope_user":     "user-scope",
@@ -149,8 +152,14 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if recoverMetadata["sara_scope_user"] != "user-scope" || recoverMetadata["sara_scope_agent"] != "SOUL.N07" || recoverMetadata["sara_limit"] != "12" || recoverMetadata["sara_offset"] != "24" || recoverMetadata["sara_snapshot_at"] != "2026-12-26T01:00:00Z" || recoverMetadata["sara_query"] != "field" {
-		t.Fatalf("continuity recovery intent lost its scope or query: %#v", recoverMetadata)
+	if _, exists := recoverMetadata["sara_scope_user"]; exists {
+		t.Fatalf("request-supplied continuity scope must not be trusted: %#v", recoverMetadata)
+	}
+	if _, exists := recoverMetadata["sara_scope_agent"]; exists {
+		t.Fatalf("request-supplied continuity agent must not be trusted: %#v", recoverMetadata)
+	}
+	if recoverMetadata["sara_limit"] != "12" || recoverMetadata["sara_offset"] != "24" || recoverMetadata["sara_snapshot_at"] != "2026-12-26T01:00:00Z" || recoverMetadata["sara_query"] != "field" {
+		t.Fatalf("continuity recovery pagination or query was lost: %#v", recoverMetadata)
 	}
 	if operationForTool("sara.continuity.recover") != "sara.continuity.recover@1.0.0" {
 		t.Fatal("continuity tool did not resolve to its versioned operation")
@@ -168,8 +177,8 @@ func TestMapIntentExposesSARAContinuityAndFederatedContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if operationForTool("soul.field.discover") != "soul.field.discover@1.0.0" || fieldMetadata["include_state"] != "true" || fieldMetadata["continuity_scope_user"] != "user-scope" || fieldMetadata["continuity_relation_id"] != "relation-user-agent-field-1" || fieldMetadata["continuity_preflight_required"] != "true" || fieldMetadata["field_discovery_required"] != "true" || !strings.Contains(fieldMetadata["continuity_record_json"], "field-task-1") || fieldMetadata["continuity_record_require_durable"] != "true" {
-		t.Fatalf("field discovery intent did not preserve scope and checkpoint: %#v", fieldMetadata)
+	if operationForTool("soul.field.discover") != "soul.field.discover@1.0.0" || fieldMetadata["include_state"] != "true" || fieldMetadata["continuity_relation_id"] != "relation-user-agent-field-1" || fieldMetadata["continuity_preflight_required"] != "true" || fieldMetadata["field_discovery_required"] != "true" || !strings.Contains(fieldMetadata["continuity_record_json"], "field-task-1") || fieldMetadata["continuity_record_require_durable"] != "true" {
+		t.Fatalf("field discovery intent did not preserve relation and checkpoint: %#v", fieldMetadata)
 	}
 
 	_, cycleMetadata, err := mapIntent("sara.cycle", map[string]any{
