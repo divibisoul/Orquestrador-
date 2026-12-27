@@ -163,6 +163,52 @@ func (p *SARAProxy) Trace(ctx context.Context, cycleID, correlationID string) (m
 	return out, err
 }
 
+func (p *SARAProxy) CCRODescribe(ctx context.Context, correlationID string) (map[string]any, error) {
+	var out map[string]any
+	err := p.request(ctx, http.MethodGet, "/v1/ccro/state", nil, correlationID, &out)
+	return out, err
+}
+
+func (p *SARAProxy) CCROValidate(ctx context.Context, correlationID string) (map[string]any, error) {
+	var out map[string]any
+	err := p.request(ctx, http.MethodPost, "/v1/ccro/validate", map[string]any{}, correlationID, &out)
+	return out, err
+}
+
+func (p *SARAProxy) CCROTransition(ctx context.Context, currentState, nextState string, evidence map[string]any, correlationID string) (map[string]any, error) {
+	currentState = strings.TrimSpace(currentState)
+	nextState = strings.TrimSpace(nextState)
+	if currentState == "" || nextState == "" || len(evidence) == 0 {
+		return nil, errors.New("current state, next state and evidence are required")
+	}
+	body := map[string]any{
+		"current_state": currentState,
+		"next_state": nextState,
+		"evidence": evidence,
+	}
+	var out map[string]any
+	err := p.request(ctx, http.MethodPost, "/v1/ccro/transition", body, correlationID, &out)
+	return out, err
+}
+
+func (p *SARAProxy) CCROReopen(ctx context.Context, currentState, targetState, reason string, provenanceRefs []string, correlationID string) (map[string]any, error) {
+	currentState = strings.TrimSpace(currentState)
+	targetState = strings.TrimSpace(targetState)
+	reason = strings.TrimSpace(reason)
+	if currentState == "" || targetState == "" || reason == "" || len(provenanceRefs) == 0 {
+		return nil, errors.New("current state, target state, reason and provenance references are required")
+	}
+	body := map[string]any{
+		"current_state": currentState,
+		"target_state": targetState,
+		"reason": reason,
+		"provenance_refs": provenanceRefs,
+	}
+	var out map[string]any
+	err := p.request(ctx, http.MethodPost, "/v1/ccro/reopen", body, correlationID, &out)
+	return out, err
+}
+
 func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
@@ -211,6 +257,43 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 		{"sara.trace@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			cycleID := strings.TrimSpace(message.Metadata["sara_cycle_id"])
 			out, err := proxy.Trace(ctx, cycleID, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.ccro.describe@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			out, err := proxy.CCRODescribe(ctx, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.ccro.validate@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			out, err := proxy.CCROValidate(ctx, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.ccro.transition@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			currentState := strings.TrimSpace(message.Metadata["sara_ccro_current_state"])
+			nextState := strings.TrimSpace(message.Metadata["sara_ccro_next_state"])
+			rawEvidence := strings.TrimSpace(message.Metadata["sara_ccro_evidence_json"])
+			if currentState == "" || nextState == "" || rawEvidence == "" {
+				return protocol.Result{}, errors.New("metadata.sara_ccro_current_state, sara_ccro_next_state and sara_ccro_evidence_json are required")
+			}
+			var evidence map[string]any
+			if err := json.Unmarshal([]byte(rawEvidence), &evidence); err != nil || len(evidence) == 0 {
+				return protocol.Result{}, errors.New("metadata.sara_ccro_evidence_json must be a non-empty JSON object")
+			}
+			out, err := proxy.CCROTransition(ctx, currentState, nextState, evidence, message.CorrelationID)
+			return saraResult(message, out, err)
+		}},
+		{"sara.ccro.reopen@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
+			currentState := strings.TrimSpace(message.Metadata["sara_ccro_current_state"])
+			targetState := strings.TrimSpace(message.Metadata["sara_ccro_target_state"])
+			reason := strings.TrimSpace(message.Metadata["sara_ccro_reason"])
+			rawRefs := strings.TrimSpace(message.Metadata["sara_ccro_provenance_refs_json"])
+			if currentState == "" || targetState == "" || reason == "" || rawRefs == "" {
+				return protocol.Result{}, errors.New("CCRO reopening metadata is incomplete")
+			}
+			var provenanceRefs []string
+			if err := json.Unmarshal([]byte(rawRefs), &provenanceRefs); err != nil || len(provenanceRefs) == 0 {
+				return protocol.Result{}, errors.New("metadata.sara_ccro_provenance_refs_json must be a non-empty JSON array")
+			}
+			out, err := proxy.CCROReopen(ctx, currentState, targetState, reason, provenanceRefs, message.CorrelationID)
 			return saraResult(message, out, err)
 		}},
 	}
