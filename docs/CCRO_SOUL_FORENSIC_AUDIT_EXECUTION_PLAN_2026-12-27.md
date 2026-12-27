@@ -167,7 +167,7 @@ Essas lacunas não invalidam o primeiro núcleo; delimitam o que ele realmente i
 
 engine_v2.py em main é o motor existente de ciclo/recuperação/manifesto e possui a CLI. A nova horizon.py da PR #15 define outro conjunto de funções de fila, ciclo semântico, escada e persistência. A engine_v2.py não importa horizon.py nem relational_core.py. A nova horizon.py não é chamada pela CLI engine_v2.
 
-Consequência: o preflight relacional da #15 existe como função testável em uma branch, mas ainda não está integrado ao motor principal. A horizon.py deve ser refatorada como extensão/domínio chamado pelo owner engine_v2, ou ter suas responsabilidades incorporadas ao motor existente. Não manter dois orquestradores concorrentes.
+Consequência no snapshot da #15: o preflight relacional existia como função isolada. Durante a execução do plano, a branch sucessora da #15 passou a chamar load_relational_core_preflight dentro de engine_v2.cycle, antes de qualquer escrita ou criação de fila. A #19 consolida a cadeia #12–#15 mais essa integração para CI em main; está Draft/open e seu workflow está QUEUED. A integração só será promovida após CI verde e revisão do diff. Não manter dois orquestradores concorrentes.
 
 A apply_horizon_cycle valida entradas e resultados CC/RO fornecidos; não executa sozinha o raciocínio semântico nem chama N02/N06/SARA. A apply_ladder_step_cycle valida uma proposta de degrau recebida; não gera autonomamente a compreensão. A persistência local de ciclo não é o ledger geral de continuidade do SOUL.
 
@@ -268,7 +268,7 @@ A workflow CCRO Cycle Engine Tests dispara para push em main, PR destinada a mai
 ### P0 — bloqueiam promoção/integracão
 
 - P0-01: 364 alvos do horizonte atual continuam sem execução semântica individual.
-- P0-02: preflight relacional da #15 não está conectado ao engine_v2 CLI; horizon.py constitui orquestração paralela ainda não reconciliada.
+- P0-02: integração do preflight ao engine_v2 foi implementada na branch da PR #19, mas aguarda CI e revisão; horizon.py ainda precisa ter seus papéis de fila/ciclo reconciliados para não duplicar ownership.
 - P0-03: branches #16–#18 estão divergidas da HEAD atual da #15.
 - P0-04: manifestation.py pode promover capacidade com evidência hash-válida mas semanticamente não vinculada ao artefato/teste/runtime.
 - P0-05: continuidade obrigatória pode aceitar FILE_BACKED_NOT_RESTART_VERIFIED; não há estado de durabilidade após restart recovery real.
@@ -391,7 +391,7 @@ Nenhuma PR será mesclada automaticamente por esta auditoria. Nenhum merge em ma
 | Fase 0 — baseline forense | PARCIALMENTE EXECUTADA; snapshot de repositórios, PRs, contratos e CI registrado |
 | Fase 1 — genealogia/fontes | PENDENTE; sourceRefs propostos em #180; fontes históricas ausentes ainda bloqueiam |
 | Fase 2 — schema/modelo | PARCIAL; relational-core v1 e schema v0.1 existem em branches, com lacunas documentadas |
-| Fase 3 — motor CC–RO | BLOQUEADA; preflight não conectado a engine_v2; branches #16–#18 divergidas |
+| Fase 3 — motor CC–RO | IN_PROGRESS / NOT_TESTED; PR #19 conecta preflight a engine_v2 e aguarda CI; branches #16–#18 continuam divergidas |
 | Fase 4 — continuidade | BLOQUEADA; SARA #48 falha CI e durabilidade pós-restart não comprovada |
 | Fase 5 — adapters | PROJETADA; contratos e PRs abertas, integração federada não demonstrada |
 | Fase 6 — commissioning | NÃO INICIADA; CI atual CC–RO ausente |
@@ -444,3 +444,27 @@ Foi executada uma inspeção estrutural do JSON Schema recuperado da branch, com
 - SUPERSEDED sem coerção indevida de cycle_executed=false.
 
 Resultado: 10/10 assertions estruturais passaram; o arquivo também foi parseado como JSON. Isso não equivale à validação formal pelo draft JSON Schema 2020-12, nem à execução de um validator no runtime N07. Esses dois gates continuam pendentes.
+
+
+## 15. Execução Fase 3 — integração do preflight ao engine_v2
+
+Foi criada a branch sucessora feat/ccro-engine-v2-relational-preflight-20261227 e a PR #19:
+
+- PR #19: https://github.com/divibisoul/campo-da-compreensao-regra-de-ouro/pull/19
+- HEAD: cdc9a23be39936ee2f432ba87c1425aa4e8deb0a.
+- Base: main, com a cadeia #12–#15 herdada para permitir CI de integração.
+- Diff: 52 arquivos, 13143 adições e 32 remoções; o volume inclui a cadeia herdada, não 52 arquivos novos nesta etapa.
+- engine_v2.cycle faz import local do preflight compartilhado antes de carregar inventários ou escrever runtime.
+- Modelo ausente, malformado, path externo/traversal ou fonte divergente retorna BLOCKED_RELATIONAL_CORE_PREFLIGHT, cycle_executed=false, NOT_ENQUEUED e não cria runtime.
+- Se o preflight passa, o ciclo global existente continua e registra o receipt relacional.
+- O caminho do modelo fica confinado ao diretório data/ do repositório.
+- CLI recebeu --relational-core-model.
+- Os eixos 3D do horizonte foram alinhados para length, height_responsibility e depth.
+
+Testes adicionados:
+- engine bloqueia antes de side effects para caminho externo;
+- engine registra PASS do preflight antes de criar fila;
+- horizon bloqueia caminhos externos e traversal;
+- testes RG-109/RG-31 exercitam o preflight padrão.
+
+**CI:** CCRO Cycle Engine Tests, run 52057880915, está QUEUED no último read-back. Não há resultado de testes ainda. A PR #19 permanece Draft/open, mergeable após atualização do estado GitHub, sem merge ou deploy. A execução semântica dos 364 alvos continua pendente.
