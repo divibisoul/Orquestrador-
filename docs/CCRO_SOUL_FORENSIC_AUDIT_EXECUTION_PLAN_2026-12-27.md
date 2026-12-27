@@ -403,3 +403,22 @@ Nenhuma PR será mesclada automaticamente por esta auditoria. Nenhum merge em ma
 A próxima unidade de trabalho é fechar a Fase 1 para os contratos já disponíveis e corrigir os P0 técnicos antes de adicionar novos recursos: schema de ciclo, integração real do preflight no engine_v2, hardening da manifestação e política de durabilidade N07/SARA. As PRs e branches existentes serão preservadas; correções serão sucessoras, com diff mínimo e validação no HEAD exato.
 
 **Princípio de encerramento:** o SOUL só poderá afirmar que compreendeu, executou, preservou, corrigiu ou evoluiu algo quando a estrutura correspondente existir, seu owner estiver claro, o mecanismo tiver sido realmente chamado, o resultado estiver evidenciado e a continuidade puder ser recuperada.
+
+
+## 13. Execução durante a auditoria — endurecimento N07/SARA
+
+Como parte da Fase 4, foi iniciada uma correção aditiva na branch da PR #178 (sem alterar main):
+
+- HEAD de trabalho consultado: fb76a8dbbfe642c81cbeca81323a9b61f492133c.
+- O preflight agora exige recovery completo e integrity_verified=true.
+- Quando continuidade é obrigatória, só aceita DURABLE_VERIFIED acompanhado de durability_proof vinculado ao escopo, write/read-back, restart recovery, restore, integridade, snapshot SHA-256, instante de verificação, commit de origem e referências de teste/verificação.
+- FILE_BACKED_NOT_RESTART_VERIFIED, FILE_BACKED_LOADED_NOT_RESTART_VERIFIED, PROCESS_LOCAL_NOT_DURABLE, estado ausente ou prova incompleta bloqueiam trabalho que exige continuidade.
+- Quando a continuidade é opcional, os estados recuperados continuam explicitamente diferenciados; nenhum é promovido a DURABLE_VERIFIED.
+- A política de require_durable deixou de aceitar downgrade por metadata do chamador; usa configuração de deployment e padrão true.
+- O bypass de operações sara.continuity.* exige origem e destino N07 ou marcador privado de contexto.
+- A inicialização rejeita SARA proxy nulo.
+- O postflight separa estado de persistência da escrita e estado de recuperação; FILE_PERSISTED_NOT_RESTART_VERIFIED é registrado como RECORDED_NOT_RESTART_VERIFIED.
+
+Foram acrescentados testes para arquivo persistido sem restart recovery, durabilidade ausente, rótulo DURABLE_VERIFIED sem prova, prova completa, tentativa externa de bypass, downgrade por metadata e SARA proxy nulo. O arquivo de teste contém 14 funções Test.
+
+**CI:** workflow N07 Trusted Continuity Scope Security, run 52057108855, está IN_PROGRESS no momento deste registro. Não promover para TESTED até conclusão bem-sucedida no HEAD exato. A existência do campo durability_proof no contrato ainda exige implementação correspondente em SARA; nenhuma branch SARA atual emite DURABLE_VERIFIED. Portanto o bloqueio é deliberado até existir prova real.
