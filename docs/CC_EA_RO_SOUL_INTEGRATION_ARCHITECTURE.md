@@ -323,7 +323,7 @@ Correções importantes desta reauditoria:
 ## 15. Estado atual da entrega documental
 
 - PR #181 continua Draft/open, sem merge.
-- HEAD atual desta branch: feff9c91635da30ec87e8b9397282876f8a90416.
+- HEAD atual desta branch: 39aefc67d9d6f777a6e988e75d4e3933ba44bddd.
 - Arquivos nesta PR: documento de arquitetura, schema v0.1, schema v0.2 e auditoria/plano mestre.
 - Nenhum runtime N07 foi alterado por esta PR.
 - O schema v0.2 é PROJETADO / NÃO VALIDADO POR RUNTIME.
