@@ -1,0 +1,725 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/divibisoul/Orquestrador-/blob/main/contracts/cc-ea-ro-cycle.schema.json",
+  "title": "SOUL CC-EA-RO Integrated Cycle",
+  "description": "Contract for an evidence-backed, reciprocal CC/RO cycle. This schema intentionally does not invent missing SDTAN, gate, audit-dimension, or canonical state definitions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "cycle_id",
+    "target_id",
+    "horizon_id",
+    "status",
+    "source_snapshot",
+    "epistemic_claims",
+    "consent",
+    "cc",
+    "ro",
+    "reciprocal_return",
+    "horizon_delta",
+    "temporal_review",
+    "three_axes",
+    "evidence_refs",
+    "findings",
+    "cycle_executed"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "0.1.0"
+    },
+    "cycle_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "supersedes_cycle_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "target_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "horizon_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "status": {
+      "enum": [
+        "RECEIVED",
+        "SELF_AUDIT_REQUIRED",
+        "PREFLIGHT_BLOCKED",
+        "READY",
+        "CC_IN_PROGRESS",
+        "RO_IN_PROGRESS",
+        "RECIPROCAL_RETURN_PENDING",
+        "HORIZON_RELEVEL_PENDING",
+        "EVIDENCE_PENDING",
+        "PERSISTENCE_PENDING",
+        "REQUIRES_HUMAN_REVIEW",
+        "INCONCLUSIVE",
+        "BLOCKED_RECOVERY_QUEUED",
+        "COMPLETED",
+        "SUPERSEDED"
+      ]
+    },
+    "source_snapshot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authority",
+        "repository",
+        "commit",
+        "path",
+        "content_hash",
+        "captured_at"
+      ],
+      "properties": {
+        "authority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "repository": {
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "type": "string",
+          "minLength": 7
+        },
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "content_hash": {
+          "type": "string",
+          "pattern": "^sha256:[a-fA-F0-9]{64}$"
+        },
+        "captured_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "consent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "required",
+        "granted",
+        "scope",
+        "purpose"
+      ],
+      "properties": {
+        "required": {
+          "type": "boolean"
+        },
+        "granted": {
+          "type": "boolean"
+        },
+        "authority_ref": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "scope": {
+          "type": "string"
+        },
+        "purpose": {
+          "type": "string"
+        },
+        "granted_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "revocable": {
+          "type": "boolean"
+        }
+      }
+    },
+    "epistemic_claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "claim_id",
+          "statement",
+          "mode",
+          "evidence_refs",
+          "limitations"
+        ],
+        "properties": {
+          "claim_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "statement": {
+            "type": "string",
+            "minLength": 1
+          },
+          "mode": {
+            "enum": [
+              "OBSERVED",
+              "SOURCE_ATTESTED",
+              "TRADITIONAL_CLAIM",
+              "INTERPRETATION",
+              "INFERENCE",
+              "HYPOTHESIS",
+              "PROJECTION",
+              "UNMEASURABLE",
+              "UNKNOWN",
+              "BLOCKED"
+            ]
+          },
+          "confidence": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "minimum": 0,
+            "maximum": 1
+          },
+          "evidence_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "limitations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "self_audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "context_reviewed",
+        "known",
+        "unknown",
+        "tool_limits",
+        "premises"
+      ],
+      "properties": {
+        "context_reviewed": {
+          "type": "boolean"
+        },
+        "known": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unknown": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tool_limits": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "premises": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "identity",
+        "context",
+        "relations",
+        "causal_analysis",
+        "alternatives",
+        "gaps",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "PENDING",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "INCONCLUSIVE",
+            "BLOCKED"
+          ]
+        },
+        "identity": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "causal_analysis": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "alternatives": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ro": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "coherence_checks",
+        "contradictions",
+        "risk_and_harm",
+        "correction",
+        "prevention",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "PENDING",
+            "IN_PROGRESS",
+            "COMPLETED",
+            "INCONCLUSIVE",
+            "BLOCKED"
+          ]
+        },
+        "coherence_checks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "contradictions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "risk_and_harm": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "correction": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prevention": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "reciprocal_return": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "ro_feedback_applied_to_cc",
+        "observer_revisited",
+        "relationship_revisited",
+        "scope_reopened",
+        "evidence_refs"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "PENDING",
+            "COMPLETED",
+            "BLOCKED"
+          ]
+        },
+        "ro_feedback_applied_to_cc": {
+          "type": "boolean"
+        },
+        "observer_revisited": {
+          "type": "boolean"
+        },
+        "relationship_revisited": {
+          "type": "boolean"
+        },
+        "scope_reopened": {
+          "type": "boolean"
+        },
+        "changes_to_cc": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "horizon_delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prior_horizon_preserved",
+        "what_remains",
+        "what_changes",
+        "what_expands",
+        "what_remains_indeterminate",
+        "related_targets_reviewed"
+      ],
+      "properties": {
+        "prior_horizon_preserved": {
+          "type": "boolean"
+        },
+        "what_remains": {
+          "type": "string"
+        },
+        "what_changes": {
+          "type": "string"
+        },
+        "what_expands": {
+          "type": "string"
+        },
+        "what_remains_indeterminate": {
+          "type": "string"
+        },
+        "related_targets_reviewed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "temporal_review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "past",
+        "present",
+        "future"
+      ],
+      "properties": {
+        "past": {
+          "enum": [
+            "PENDING",
+            "REVIEWED"
+          ]
+        },
+        "present": {
+          "enum": [
+            "PENDING",
+            "REVIEWED"
+          ]
+        },
+        "future": {
+          "enum": [
+            "PENDING",
+            "REVIEWED"
+          ]
+        },
+        "future_projection_note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "three_axes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "breadth",
+        "height_and_responsibility",
+        "depth",
+        "measurement_semantics"
+      ],
+      "properties": {
+        "breadth": {
+          "enum": [
+            "PENDING",
+            "REVIEWED"
+          ]
+        },
+        "height_and_responsibility": {
+          "enum": [
+            "PENDING",
+            "REVIEWED"
+          ]
+        },
+        "depth": {
+          "enum": [
+            "PENDING",
+            "REVIEWED"
+          ]
+        },
+        "measurement_semantics": {
+          "const": "QUALITATIVE_OR_ORDINAL_UNLESS_VALIDATED"
+        }
+      }
+    },
+    "canonical_extensions": {
+      "type": "object",
+      "description": "Optional source-backed extensions. Unknown canonical structures must remain explicitly unresolved, never guessed.",
+      "properties": {
+        "sdtan": {
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "gates": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "audit_dimensions": {
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "canonical_states": {
+          "type": [
+            "array",
+            "null"
+          ]
+        }
+      }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "event_refs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "finding_id",
+          "severity",
+          "code",
+          "description",
+          "status"
+        ],
+        "properties": {
+          "finding_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "severity": {
+            "enum": [
+              "INFO",
+              "LOW",
+              "MEDIUM",
+              "HIGH",
+              "CRITICAL"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "MITIGATED",
+              "RESOLVED",
+              "ACCEPTED_WITH_AUTHORITY",
+              "BLOCKED"
+            ]
+          }
+        }
+      }
+    },
+    "cycle_executed": {
+      "type": "boolean"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "COMPLETED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cycle_executed": {
+            "const": true
+          },
+          "cc": {
+            "properties": {
+              "status": {
+                "const": "COMPLETED"
+              }
+            }
+          },
+          "ro": {
+            "properties": {
+              "status": {
+                "const": "COMPLETED"
+              }
+            }
+          },
+          "reciprocal_return": {
+            "properties": {
+              "status": {
+                "const": "COMPLETED"
+              },
+              "ro_feedback_applied_to_cc": {
+                "const": true
+              },
+              "observer_revisited": {
+                "const": true
+              },
+              "relationship_revisited": {
+                "const": true
+              },
+              "scope_reopened": {
+                "const": true
+              }
+            }
+          },
+          "horizon_delta": {
+            "properties": {
+              "prior_horizon_preserved": {
+                "const": true
+              }
+            }
+          },
+          "temporal_review": {
+            "properties": {
+              "past": {
+                "const": "REVIEWED"
+              },
+              "present": {
+                "const": "REVIEWED"
+              },
+              "future": {
+                "const": "REVIEWED"
+              }
+            }
+          },
+          "three_axes": {
+            "properties": {
+              "breadth": {
+                "const": "REVIEWED"
+              },
+              "height_and_responsibility": {
+                "const": "REVIEWED"
+              },
+              "depth": {
+                "const": "REVIEWED"
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "not": {
+              "const": "COMPLETED"
+            }
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "cycle_executed": {
+            "const": false
+          }
+        }
+      }
+    }
+  ]
+}
