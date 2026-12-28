@@ -282,7 +282,7 @@ The existing cycle schema v0.2 is the proposed envelope for CCRO cycles. It stil
 The following items were recovered from the forensic audit and current repository/PR inspection. Status is a planning classification, not a claim that code was changed in this commit.
 
 ### P0 — block promotion or trustworthy operation
-- P0-01: CCRO horizon has 364 targets in the audited main snapshot, zero semantically completed; execute target-by-target only after canonical gates are resolved.
+- P0-01: preserve the two observed horizon states separately: the forensic main snapshot records 364 targets with zero semantic completions; the additive CCRO #40 integration branch reports 403 targets, also with zero global completions. The 403-target branch includes an expanded inventory and 13 CORE-01..CORE-13 slots still BLOCKED_SOURCE. Do not overwrite or add the counts together; reconcile genealogy and sources before promotion.
 - P0-02: recover/reconcile missing canonical sources and sourceRefs; PR #180 is proposed and its official verifier must run on the exact head.
 - P0-03: manifestation evidence must bind claim → artifact → test → runtime; hash-only evidence is insufficient.
 - P0-04: SARA continuity requires real write/read-back/restart/restore proof before `DURABLE_VERIFIED`; N01 HortaCore process-local state is not durable.
@@ -336,7 +336,7 @@ The following items were recovered from the forensic audit and current repositor
 6. **Wave 5 — SARA continuity and CCRO execution:** fix continuity durability; ensure the same CCRO gate is applied to RegenerativeLoop and all RGO ingress paths; execute small, low-risk semantic pilot targets only after source gates pass.
 7. **Wave 6 — N07 and SuperGPU:** only route capabilities already proven at their owner; bounded parallelism, cancellation, aggregation, resource and failure tests; commission six N07 peer edges.
 8. **Wave 7 — Android/device and external services:** validate target Poco C85/Android 15/Termux without PC/root; verify provider independence, storage, network and secrets.
-9. **Wave 8 — Horizon, release and evolution:** execute all eligible CCRO targets with receipts, then final security/performance/recovery audit, canary and release. No global completion before all required gates.
+9. **Wave 8 — Horizon, release and evolution:** reconcile the 364-target main snapshot with the additive 403-target CCRO #40 branch, preserve both histories, resolve canonical source blockers and the 13 CORE slots, then execute eligible targets with receipts. Finish with security/performance/recovery audit, canary and release. No global completion before all required gates.
 
 Each wave has its own entry/exit gate. A blocker in one edge pauses that edge, not all independent work. Historical tasks are reconciled and carried forward; they are not reset or silently discarded.
 
