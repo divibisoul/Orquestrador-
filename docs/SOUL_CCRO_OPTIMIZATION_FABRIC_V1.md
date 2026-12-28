@@ -209,7 +209,7 @@ The following inventory is the scope map, not a claim that all are currently exe
 
 ### 5.8 SARA and CCRO — crosscutting governance
 - CCRO owns semantic source, rule/foundation genealogy, relational model, cycle preflight and evidence-state contracts.
-- SARA consumes the pinned CCRO package and owns the regenerative cycle, RGO intake, DecisionTrace, ProvenanceTracker and continuity implementation.
+- SARA consumes the pinned CCRO package and owns the regenerative cycle, RGO intake, DecisionTrace, ProvenanceTracker and continuity implementation, integrating its existing ARA, ETR, ITR, ERU and SistemaVivo responsibilities rather than creating parallel subsystems.
 - N07 forwards SARA-owned operations; N01 exposes/federates them; nuclei supply domain-specific findings and evidence.
 - Do not create a duplicate RGO ledger, continuity store, engine or rule registry.
 - Current SARA CCRO transition/reopen API is validation-only until durable state mutation is explicitly implemented and tested.
