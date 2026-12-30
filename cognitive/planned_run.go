@@ -32,8 +32,9 @@ func (l *Loop) RunPlanned(ctx context.Context, g Goal) ([]Observation, error) {
 		return nil, err
 	}
 	out := make([]Observation, 0, len(steps))
+	tracker := l.octos.newTracker()
 	for _, step := range steps {
-		obs := l.executeStep(ctx, step)
+		obs := l.executeStep(ctx, step, tracker)
 		out = append(out, obs)
 		if err := l.recordStep(ctx, step, obs); err != nil && obs.OK {
 			obs.OK = false

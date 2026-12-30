@@ -107,6 +107,7 @@ type Loop struct {
 	critic   *Critic
 	observer func(Observation)
 	store    RunStore
+	octos    *octosAudit
 }
 
 func New(cfg Config, goals *GoalStore, memory *WorkingMemory, executor Executor, critic *Critic, store RunStore) (*Loop, error) {
@@ -116,7 +117,12 @@ func New(cfg Config, goals *GoalStore, memory *WorkingMemory, executor Executor,
 	if goals == nil || memory == nil || executor == nil || critic == nil {
 		return nil, errors.New("goal,memory,executor and critic are required")
 	}
-	return &Loop{cfg: cfg, goals: goals, memory: memory, executor: executor, critic: critic, store: store}, nil
+	// Native witness is meaningful only for the canonical MeshExecutor route.
+	var octos *octosAudit
+	if _, ok := executor.(*MeshExecutor); ok {
+		octos = octosFromEnv()
+	}
+	return &Loop{cfg: cfg, goals: goals, memory: memory, executor: executor, critic: critic, store: store, octos: octos}, nil
 }
 
 func (l *Loop) Enabled() bool {
@@ -141,6 +147,7 @@ func (l *Loop) Run(ctx context.Context, g Goal) ([]Observation, error) {
 		return nil, err
 	}
 	out := make([]Observation, 0, len(g.Capabilities))
+	tracker := l.octos.newTracker()
 	for i, capability := range g.Capabilities {
 		capability = strings.TrimSpace(capability)
 		if capability == "" {
@@ -152,7 +159,7 @@ func (l *Loop) Run(ctx context.Context, g Goal) ([]Observation, error) {
 			CorrelationID: g.CorrelationID,
 		}
 		ensureGeminiPolicy(&step, g)
-		obs := l.executeStep(ctx, step)
+		obs := l.executeStep(ctx, step, tracker)
 		out = append(out, obs)
 		if err := l.recordStep(ctx, step, obs); err != nil && obs.OK {
 			obs.OK = false
@@ -166,7 +173,7 @@ func (l *Loop) Run(ctx context.Context, g Goal) ([]Observation, error) {
 	return out, nil
 }
 
-func (l *Loop) executeStep(ctx context.Context, step Step) Observation {
+func (l *Loop) executeStep(ctx context.Context, step Step, tracker *octosTracker) Observation {
 	started := time.Now()
 	value, peer, err := l.executor.Execute(ctx, step.Capability, step.Payload, step.CorrelationID)
 	obs := Observation{
@@ -177,6 +184,7 @@ func (l *Loop) executeStep(ctx context.Context, step Step) Observation {
 	if err != nil {
 		obs.Error = err.Error()
 	}
+	obs.OctosProgress = tracker.observe(ctx, step, obs, value)
 	if err == nil {
 		_ = l.memory.Put(step.ID, map[string]any{"output": value, "observation": obs}, 1)
 	} else {
@@ -196,13 +204,14 @@ func (l *Loop) recordStep(ctx context.Context, step Step, obs Observation) error
 	if obs.OK {
 		status = "ok"
 	}
+	metadata := map[string]any{"goal_id": obs.GoalID, "step_id": obs.StepID, "capability": obs.Capability, "peer": obs.Peer, "latency_ms": obs.LatencyMS, "error": obs.Error}
+	if obs.OctosProgress != nil {
+		metadata["octos_progress"] = obs.OctosProgress
+	}
 	return l.store.RecordRun(ctx, map[string]any{
 		"trace_id": obs.CorrelationID, "correlation_id": obs.CorrelationID,
 		"source": "N07.cognitive", "status": status,
-		"metadata": map[string]any{
-			"goal_id": obs.GoalID, "step_id": obs.StepID, "capability": obs.Capability,
-			"peer": obs.Peer, "latency_ms": obs.LatencyMS, "error": obs.Error,
-		},
+		"metadata": metadata,
 	})
 }
 
