@@ -88,7 +88,7 @@ func TestCanonicalNeuralLearnRoutesThroughMachineAndSandhi(t *testing.T) {
 	if err := RegisterLearningOperations(e, m, n); err != nil {
 		t.Fatal(err)
 	}
-	msg := protocol.NewMessage("N06", "N07", "command", "neural.learn@1.0.0", make([]float64, 16))
+	msg := protocol.NewMessage("N02", "N07", "command", "neural.learn@1.0.0", make([]float64, 16))
 	msg.TraceID = "train-1"
 	msg.CorrelationID = "corr-train-1"
 	r, err := e.Submit(context.Background(), msg)

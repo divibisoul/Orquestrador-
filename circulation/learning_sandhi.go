@@ -135,6 +135,14 @@ func (p *LearningSandhiPublisher) Observe(o learning.SandhiObservation) {
 	data := map[string]any{"kind": "ccro.sandhi.observation@1.0.0", "cycle_id": o.CycleID, "next_cycle_id": localHash([]byte("next:" + o.CycleID)), "prior_fruit_id": nil,
 		"operation": o.Operation, "operation_correlation_id": o.CorrelationID, "fruit_poles": map[string]any{"structuring": "native admitted learning experience", "manifesting": "existing learning owner applied local effect"},
 		"phases": []any{phase("BEGINNING", "INPUT_RECEIVED", o.InputHash, map[string]any{"input_count": o.InputCount, "target_count": o.TargetCount}), phase("MIDDLE", "VALIDATED_AND_ROUTED", o.ValidationHash, map[string]any{"prefrontal_admitted": true, "replay_reserved": true}), phase("END", "EFFECT_APPLIED", o.EffectHash, map[string]any{"applied": true, "route_attempts": o.RouteAttempts, "route_weight": o.RouteWeight, "store_configured": o.StoreConfigured, "external_durability_verified": false})}}
+	if o.TrainingActionSHA != "" || o.TrainingReviewSHA != "" {
+		if !learningHex.MatchString(o.TrainingActionSHA) || !learningHex.MatchString(o.TrainingReviewSHA) {
+			return
+		}
+		end := data["phases"].([]any)[2].(map[string]any)["evidence"].(map[string]any)["measure"].(map[string]any)
+		end["training_action_sha256"] = o.TrainingActionSHA
+		end["training_sara_review_sha256"] = o.TrainingReviewSHA
+	}
 	raw, e := json.Marshal(data)
 	if e != nil || len(raw) > 4096 {
 		return

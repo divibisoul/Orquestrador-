@@ -10,17 +10,19 @@ import (
 // SandhiObservation contains only bounded digests and source-local measurements.
 // It cannot attest external transport, canonical promotion or durable SARA state.
 type SandhiObservation struct {
-	CycleID         string
-	CorrelationID   string
-	Operation       string
-	InputHash       string
-	ValidationHash  string
-	EffectHash      string
-	InputCount      int
-	TargetCount     int
-	RouteAttempts   uint64
-	RouteWeight     float64
-	StoreConfigured bool
+	CycleID           string
+	CorrelationID     string
+	Operation         string
+	InputHash         string
+	ValidationHash    string
+	EffectHash        string
+	InputCount        int
+	TargetCount       int
+	RouteAttempts     uint64
+	RouteWeight       float64
+	StoreConfigured   bool
+	TrainingActionSHA string
+	TrainingReviewSHA string
 }
 type SandhiObserver func(SandhiObservation)
 
@@ -49,7 +51,12 @@ func prepareSandhi(exp Experience, operation string) SandhiObservation {
 	o := SandhiObservation{
 		CycleID:       sandhiDigest([]string{"N07", operation, exp.Source, exp.Target, exp.Capability, exp.ID, exp.CorrelationID}),
 		CorrelationID: exp.CorrelationID, Operation: operation,
+
 		InputHash: sandhiDigest([]any{"INPUT_RECEIVED", exp}), InputCount: len(exp.Input), TargetCount: len(exp.TargetVector),
+	}
+	if exp.Source == "N06" && operation == "neural.learn@1.0.0" {
+		o.TrainingActionSHA = exp.Metadata["training_action_sha256"]
+		o.TrainingReviewSHA = exp.Metadata["training_sara_review_sha256"]
 	}
 	o.ValidationHash = sandhiDigest([]any{"VALIDATED_AND_ROUTED", o.InputHash, exp.Source, exp.Target, exp.Capability, exp.EventType, "prefrontal-admitted", "replay-reserved"})
 	return o

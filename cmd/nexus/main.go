@@ -218,6 +218,9 @@ func main() {
 			log.Print("N07 Sandhi observation BLOQUEADO: N01 authenticated Mesh route missing")
 		}
 	}
+	if err := orchestrator.RegisterTrainingPermit(e, circulation.NewTrainingReviewer(peerClient.CallWithCorrelation, os.Getenv("SOUL_CIRCULATION_N07_CCRO_KEY")), learningSink == nil && meshSaraReady); err != nil {
+		log.Fatal(err)
+	}
 	if err := saraProxy.ConfigureMeshFromEnv(peerClient.CallWithCorrelation, meshSaraReady); err != nil {
 		log.Fatal(err)
 	}

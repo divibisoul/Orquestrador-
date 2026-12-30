@@ -449,6 +449,42 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		metadata["agent_profile_json"] = string(raw)
+	} else if capability == orchestrator.TrainingPermitOperation {
+		host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
+		remote, _, _ := net.SplitHostPort(r.RemoteAddr)
+		if os.Getenv("SOUL_TRAINING_PERMIT_FIXTURE_ONLY") != "true" || host != "127.0.0.1" || net.ParseIP(remote) == nil || !net.ParseIP(remote).IsLoopback() || envelope.Source != "N06" || envelope.Target != "N07" || len(g.Secret) < 32 || wire.Protocol != "soul-mesh/1" || wire.Kind != "request" || r.Header.Get("x-soul-mesh-hmac") == "" || r.Header.Get("x-soul-correlation-id") != envelope.CorrelationID {
+			g.respond(w, 403, envelope, "ERROR", map[string]any{"error": "TRAINING_MESH_OWNER_REQUIRED"})
+			return
+		}
+		raw, err := json.Marshal(wire.Payload)
+		if err != nil || len(raw) > 4096 {
+			g.respond(w, 400, envelope, "ERROR", map[string]any{"error": "TRAINING_REQUEST_BOUND"})
+			return
+		}
+		metadata["training_permit_json"] = string(raw)
+	} else if envelope.Source == "N06" && (capability == "neural.learn" || capability == "neural.learn@1.0.0") {
+		// The handler verifies the dedicated N06 pair proof and consumes the
+		// permit atomically. Never trust caller-supplied metadata as a proof.
+		host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
+		remote, _, _ := net.SplitHostPort(r.RemoteAddr)
+		if os.Getenv("SOUL_TRAINING_PERMIT_FIXTURE_ONLY") != "true" || host != "127.0.0.1" || net.ParseIP(remote) == nil || !net.ParseIP(remote).IsLoopback() || envelope.Target != "N07" || len(g.Secret) < 32 || wire.Protocol != "soul-mesh/1" || wire.Kind != "request" || r.Header.Get("x-soul-mesh-hmac") == "" || r.Header.Get("x-soul-correlation-id") != envelope.CorrelationID || len(wire.Payload) != 4 {
+			g.respond(w, 403, envelope, "ERROR", map[string]any{"error": "TRAINING_PERMIT_REQUIRED"})
+			return
+		}
+		for _, k := range []string{"training_permit_token", "training_permit_proof", "training_purpose"} {
+			v, ok := wire.Payload[k].(string)
+			if !ok || len(v) > 128 {
+				g.respond(w, 403, envelope, "ERROR", map[string]any{"error": "TRAINING_PERMIT_REQUIRED"})
+				return
+			}
+			metadata[k] = v
+		}
+		var err error
+		values, err = payloadValues(wire.Payload)
+		if err != nil {
+			g.respond(w, 400, envelope, "ERROR", map[string]any{"error": "TRAINING_VECTOR_INVALID"})
+			return
+		}
 	} else if capability == orchestrator.MatrixRoleProofOperation {
 		host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
 		remote, _, _ := net.SplitHostPort(r.RemoteAddr)
@@ -720,6 +756,9 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	traceID := envelope.CorrelationID
 	if envelope.Metadata != nil && strings.TrimSpace(envelope.Metadata["trace_id"]) != "" {
 		traceID = envelope.Metadata["trace_id"]
+	}
+	if envelope.Source == "N06" && (capability == "neural.learn" || capability == "neural.learn@1.0.0" || capability == orchestrator.TrainingPermitOperation) {
+		traceID = envelope.CorrelationID
 	}
 	message := protocol.NewMessage(envelope.Source, "N07", "command", capability, values)
 	message.TraceID = traceID

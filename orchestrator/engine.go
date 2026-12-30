@@ -64,6 +64,7 @@ type Engine struct {
 	rates            map[string]rateState
 	neural           *neural.Network
 	learning         *learning.Machine
+	trainingPermit   *TrainingPermitService
 	cortex           *prefrontal.Cortex
 	compute          *supergpu.Runtime
 	memory           memory.Store
@@ -438,6 +439,18 @@ func (e *Engine) Submit(ctx context.Context, message protocol.Message) (protocol
 	if !e.allow(message.Source) {
 		return reject("rate_limited", errors.New("rate limit exceeded"))
 	}
+	// The exact N06 fixture action does not authorize unrelated checkpoint
+	// writes or caller metadata. The existing preflight may add its own
+	// observation fields, but no unbound caller side effects are allowed.
+	if message.Source == "N06" && (message.Operation == "neural.learn" || message.Operation == "neural.learn@1.0.0" || message.Operation == TrainingPermitOperation) {
+		clean := map[string]string{}
+		for _, k := range []string{"training_permit_token", "training_permit_proof", "training_purpose", "training_permit_json"} {
+			if v, ok := message.Metadata[k]; ok {
+				clean[k] = v
+			}
+		}
+		message.Metadata = clean
+	}
 
 	e.mu.RLock()
 	preflight := e.preflight
@@ -669,6 +682,25 @@ func (e *Engine) registerBuiltins() error {
 		e.mu.RLock()
 		machine := e.learning
 		e.mu.RUnlock()
+		if message.Source == "N06" {
+			if machine == nil || e.trainingPermit == nil {
+				return protocol.Result{}, errors.New("TRAINING_ACTION_PERMIT_REQUIRED")
+			}
+			if err := e.trainingPermit.Consume(message); err != nil {
+				return protocol.Result{}, err
+			}
+			// The opaque permit and pair MAC are not learning metadata or durable
+			// evidence. Retain only non-sensitive identity hashes after consumption.
+			clean := map[string]string{}
+			for k, v := range message.Metadata {
+				if k != "training_permit_token" && k != "training_permit_proof" && k != "training_permit_json" {
+					clean[k] = v
+				}
+			}
+			clean["training_action_sha256"] = e.trainingPermit.policy.Action.SHA()
+			clean["training_sara_review_sha256"] = e.trainingPermit.reviewSHA
+			message.Metadata = clean
+		}
 		var err error
 		meta := map[string]string{}
 		if machine == nil {
