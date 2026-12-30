@@ -66,8 +66,13 @@ func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 			origin := fmt.Sprintf("N0%d", i)
 			keys[origin] = os.Getenv("SOUL_CIRCULATION_" + origin + "_N07_KEY")
 		}
+		if os.Getenv("SOUL_ORIGIN_CIRCULATION_V3_ENABLED") == "true" {
+			for _, origin := range []string{"SARA", "CCRO", "JEV"} {
+				keys[origin] = os.Getenv("SOUL_CIRCULATION_" + origin + "_N07_KEY")
+			}
+		}
 		for origin, k := range keys {
-			if origin == "N01" || len(k) < 32 || k == g.Secret || k == os.Getenv("SOUL_MESH_TOKEN") || k == os.Getenv("SOUL_N01_CIRCULATION_KEY") || k == os.Getenv("N07_APP_TOKEN") {
+			if origin == "N01" || len(k) < 32 || k == g.Secret || k == os.Getenv("SOUL_MESH_TOKEN") || k == os.Getenv("SOUL_N01_CIRCULATION_KEY") || k == os.Getenv("N07_APP_TOKEN") || k == os.Getenv("SOUL_LOGICAL_SARA_GATEWAY_KEY") || k == os.Getenv("SOUL_LOGICAL_CCRO_GATEWAY_KEY") || k == os.Getenv("SOUL_LOGICAL_JEV_GATEWAY_KEY") {
 				continue
 			}
 			unique := true
@@ -328,6 +333,11 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			g.respond(w, 503, envelope, "ERROR", map[string]any{"code": "CIRCULATION_DISABLED"})
 			return
 		}
+		origin, valid := circulation.ResolveOrigin(string(envelope.Source), wire.Payload, os.Getenv("SOUL_ORIGIN_CIRCULATION_V3_ENABLED") == "true")
+		if !valid {
+			g.respond(w, 403, envelope, "ERROR", map[string]any{"code": "CIRCULATION_IDENTITY"})
+			return
+		}
 		logical, _ := wire.Payload["target"].(string)
 		var payload map[string]any
 		var err error
@@ -335,8 +345,8 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		switch logical {
 		case "N07":
 			receiver := g.N01Circulation
-			if envelope.Source != "N01" {
-				receiver = g.OriginCirculation[string(envelope.Source)]
+			if origin != "N01" {
+				receiver = g.OriginCirculation[origin]
 			}
 			if receiver == nil {
 				g.respond(w, 503, envelope, "ERROR", map[string]any{"code": "CIRCULATION_CONFIG_INVALID"})
@@ -357,7 +367,7 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		case "JEV":
-			payload, status, err = circulation.ForwardJEVOrigin(r.Context(), os.Getenv("N07_JEV_CIRCULATION_URL"), string(envelope.Source), capability, envelope.CorrelationID, wire.Timestamp, wire.Payload)
+			payload, status, err = circulation.ForwardJEVOrigin(r.Context(), os.Getenv("N07_JEV_CIRCULATION_URL"), origin, capability, envelope.CorrelationID, wire.Timestamp, wire.Payload)
 		default:
 			g.respond(w, 422, envelope, "ERROR", map[string]any{"code": "CIRCULATION_IDENTITY"})
 			return
