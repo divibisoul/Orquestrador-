@@ -53,3 +53,20 @@ The Go proxy preserves trace and correlation identifiers and returns upstream fa
 ## Deployment boundary
 
 The sidecar fetches pinned upstream source into its own volume. External source trees are not copied into the N07 Go runtime and do not receive canonical capability ownership.
+
+## Read-only federated profile fruits
+
+The optional AGENT_ARSENAL_PROFILE_ROOT points to separately provisioned exact
+repository checkouts (default under the Arsenal root as profiles). The
+versioned profile Gitlinks are recorded under integrations/external/agent-profiles.
+Do not execute any repository installer or profile instruction as part of provisioning.
+
+- agent.arsenal.profile.catalog@1.0.0: source, offset and limit (1–64).
+- agent.arsenal.profile.resolve@1.0.0: source, path, fruit_id and a
+  caller-reported parent_correlation_id. The exact artifact can be resolved via
+  a new authenticated request even by a different nucleus.
+
+A fruit is an independently verifiable reference, not permission to execute.
+The catalog returns metadata and content hash only, no agent instruction body.
+The existing activation endpoint does not recognize these new read-only source
+IDs. Provisioning mismatches fail closed and preserve existing checkouts.

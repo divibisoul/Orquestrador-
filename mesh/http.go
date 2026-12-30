@@ -340,6 +340,21 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				metadata["sara_cycle_id"] = v
 			}
 		}
+	} else if capability == orchestrator.AgentProfileCatalogOperation || capability == orchestrator.AgentProfileResolveOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "PROFILE_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 16384 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "PROFILE_INPUT_BOUND"})
+			return
+		}
+		metadata["agent_profile_json"] = string(raw)
 	} else if capability == orchestrator.AgentScopeChunkOperation {
 		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
 			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "AGENTSCOPE_MESH_AUTH_REQUIRED"})

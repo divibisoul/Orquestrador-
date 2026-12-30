@@ -1,6 +1,7 @@
+import { ProfileCatalog } from "./profile-catalog.mjs";
 import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
-import { mkdir, readFile, readdir, stat, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, stat, lstat, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { promisify } from "node:util";
 import path from "node:path";
@@ -33,6 +34,7 @@ const MAX_RESOLVE_BYTES = Math.max(4096, Number(process.env.AGENT_ARSENAL_MAX_RE
 const MAX_BODY_BYTES = 256 * 1024;
 const MAX_ACTIVATION_BYTES = 64 * 1024;
 const AUTH_TOKEN = String(process.env.AGENT_ARSENAL_TOKEN || "").trim();
+const PROFILES = new ProfileCatalog(process.env.AGENT_ARSENAL_PROFILE_ROOT || path.join(ROOT, "profiles"));
 const sourceLocks = new Map();
 
 function authorized(req) {
@@ -87,22 +89,29 @@ async function ensureSourceUnlocked(name) {
   const dir = path.join(ROOT, name);
   const pinFile = path.join(dir, ".soul-agent-arsenal-pin");
   try {
-    if ((await readFile(pinFile, "utf8")).trim() === cfg.ref) {
-      const verified = (await execGit(["-C", dir, "rev-parse", "HEAD"])).stdout.trim();
-      if (verified === cfg.ref) return dir;
-    }
-  } catch {}
-  await rm(dir, { recursive: true, force: true });
-  await mkdir(ROOT, { recursive: true });
-  await execGit(["clone", "--filter=blob:none", "--no-checkout", cfg.repo, dir]);
-  await execGit(["fetch", "--depth", "1", "origin", cfg.ref], dir);
-  await execGit(["checkout", "--detach", cfg.ref], dir);
-  const verified = (await execGit(["-C", dir, "rev-parse", "HEAD"])).stdout.trim();
-  if (verified !== cfg.ref) {
-    await rm(dir, { recursive: true, force: true });
-    throw Object.assign(new Error("source revision verification failed"), { statusCode: 424 });
+    await lstat(dir);
+    // Existing worktree is preserved even if its state is missing or mismatched.
+    try {
+      if ((await readFile(pinFile, "utf8")).trim() === cfg.ref &&
+          (await execGit(["-C", dir, "rev-parse", "HEAD"])).stdout.trim() === cfg.ref) return dir;
+    } catch {}
+    throw Object.assign(new Error("existing source requires reconciliation; original preserved"), {statusCode: 409});
+  } catch (err) {
+    if (err.code !== "ENOENT") throw err;
   }
-  await writeFile(pinFile, cfg.ref + "\n");
+  await mkdir(ROOT, {recursive:true});
+  // Atomic reservation: never replace a directory created by another process.
+  try { await mkdir(dir); } catch(err) {
+    if(err.code==="EEXIST")throw Object.assign(new Error("source appeared during reservation; original preserved"),{statusCode:409});
+    throw err;
+  }
+  await execGit(["clone","--filter=blob:none","--no-checkout",cfg.repo,dir]);
+  await execGit(["fetch","--depth","1","origin",cfg.ref],dir);
+  await execGit(["checkout","--detach",cfg.ref],dir);
+  if ((await execGit(["rev-parse","HEAD"],dir)).stdout.trim()!==cfg.ref) {
+    throw Object.assign(new Error("source revision verification failed; new checkout preserved for audit"),{statusCode:424});
+  }
+  await writeFile(pinFile,cfg.ref+"\n");
   return dir;
 }
 
@@ -146,7 +155,6 @@ async function walk(rootDir, prefix = "") {
 }
 
 async function buildCatalog(sourceFilter = "", kindFilter = "") {
-  await ensureAllSources();
   const names = sourceFilter ? [sourceFilter] : Object.keys(SOURCES);
   const items = [];
   for (const name of names) {
@@ -273,6 +281,16 @@ async function handler(req, res) {
 
     if (!authorized(req)) {
       return send(res, 401, { error: "agent arsenal authentication required" });
+    }
+
+    if (req.method === "GET" && new URL(req.url, "http://localhost").pathname === "/v1/profiles/catalog") {
+      const q = new URL(req.url, "http://localhost").searchParams;
+      return send(res, 200, await PROFILES.catalog(q.get("source"), Number(q.get("offset") ?? 0), Number(q.get("limit") ?? 16)));
+    }
+    if (req.method === "POST" && req.url === "/v1/profiles/resolve") {
+      const body = await readJson(req);
+      if (!body || typeof body!=="object" || Object.keys(body).length!==3 || !["source","path","fruit_id"].every(k=>Object.hasOwn(body,k))) throw Object.assign(new Error("PROFILE_ARTIFACT_INVALID"),{statusCode:400});
+      return send(res, 200, await PROFILES.resolve(body.source,body.path,body.fruit_id));
     }
 
     if (req.method === "GET" && req.url?.startsWith("/v1/catalog")) {

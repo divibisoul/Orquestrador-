@@ -134,3 +134,13 @@ func (p *Proxy) Spawn(ctx context.Context, agentType, name string) (map[string]a
 		"type": strings.TrimSpace(agentType), "name": strings.TrimSpace(name),
 	})
 }
+
+// ProfileCatalog enumerates pinned external specialist profiles without loading
+// their instructions or granting execution privileges.
+func (p *Proxy) ProfileCatalog(ctx context.Context, source string, limit, offset int) (map[string]any, error) {
+	query := url.Values{"source": {source}, "limit": {strconv.Itoa(limit)}, "offset": {strconv.Itoa(offset)}}
+	return p.do(ctx, http.MethodGet, "/v1/profiles/catalog", query, nil)
+}
+func (p *Proxy) ProfileResolve(ctx context.Context, source, artifactPath, fruitID string) (map[string]any, error) {
+	return p.do(ctx, http.MethodPost, "/v1/profiles/resolve", nil, map[string]string{"source": source, "path": artifactPath, "fruit_id": fruitID})
+}
