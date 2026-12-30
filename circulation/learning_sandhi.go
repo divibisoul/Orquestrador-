@@ -17,10 +17,30 @@ import (
 )
 
 type OwnerMeshCall func(context.Context, string, string, map[string]any, string) (map[string]any, error)
+
+// LearningReceiptAuthentication is a local attestation of an executed
+// verification, not a new signature or independently verifiable HMAC proof.
+// Hashes commit to exact transport strings; no raw payload, MAC or key is exported.
+type LearningReceiptAuthentication struct {
+	Schema              string `json:"schema"`
+	Scope               string `json:"scope"`
+	Origin              string `json:"origin"`
+	Target              string `json:"target"`
+	Capability          string `json:"capability"`
+	CorrelationID       string `json:"correlation_id"`
+	EventID             string `json:"event_id"`
+	BodySHA256          string `json:"request_body_sha256"`
+	ReceiptB64SHA256    string `json:"receipt_b64_sha256"`
+	ConsumerProofSHA256 string `json:"consumer_proof_sha256"`
+	SourceVerified      bool   `json:"source_verified"`
+	OfflineVerification string `json:"offline_verification"`
+}
+
 type LearningSandhiStatus struct {
-	CycleID string         `json:"cycle_id"`
-	State   string         `json:"state"`
-	Sandhi  map[string]any `json:"sandhi,omitempty"`
+	CycleID     string                         `json:"cycle_id"`
+	State       string                         `json:"state"`
+	Sandhi      map[string]any                 `json:"sandhi,omitempty"`
+	ReceiptAuth *LearningReceiptAuthentication `json:"receipt_authentication,omitempty"`
 }
 type LearningSandhiPublisher struct {
 	source   *Source
@@ -78,6 +98,26 @@ func NewLearningSandhiPublisher(call OwnerMeshCall, key string) (*LearningSandhi
 		if e != nil || receipt["bodySha256"] != localHash(raw) || receipt["state"] != "CONSUMED" || receipt["eventId"] != body["eventId"] || receipt["ccro_validation"] != true {
 			return nil, errors.New("CCRO_OWNER_RECEIPT_INVALID")
 		}
+		// Only after VerifyOwnerReceipt and exact request correlation/content
+		// checks succeeded. These strings already passed type validation.
+		receiptB64 := outer["receipt_b64"].(string)
+		consumerProof := outer["consumerProof"].(string)
+		eventID, ok := body["eventId"].(string)
+		if !ok || !learningRef.MatchString(eventID) {
+			return nil, errors.New("CCRO_OWNER_RECEIPT_EVENT_ID_INVALID")
+		}
+		// Private local field overrides any untrusted lookalike in the
+		// received JSON; it never modifies the authenticated wire bytes.
+		receipt["_n07_local_receipt_authentication"] = &LearningReceiptAuthentication{
+			Schema: "ccro.sandhi.source-receipt-auth@1.0.0",
+			Scope:  "SOURCE_VERIFIED_HMAC_AND_REQUEST_IDENTITY",
+			Origin: "N07", Target: "CCRO", Capability: cap,
+			CorrelationID: corr, EventID: eventID, BodySHA256: localHash(raw),
+			ReceiptB64SHA256:    localHash([]byte(receiptB64)),
+			ConsumerProofSHA256: localHash([]byte(consumerProof)),
+			SourceVerified:      true,
+			OfflineVerification: "REQUIRES_ORIGINAL_ENVELOPE_AND_AUTHORIZED_KEY",
+		}
 		return receipt, nil
 	})
 	return p, nil
@@ -124,6 +164,7 @@ func (p *LearningSandhiPublisher) Observe(o learning.SandhiObservation) {
 		}
 		if e == nil {
 			s.State = "TRANSPORT_ONLY"
+			s.ReceiptAuth, _ = r["_n07_local_receipt_authentication"].(*LearningReceiptAuthentication)
 			if fruit, ok := r["sandhi"].(map[string]any); ok {
 				s.State = "SANDHI_RESULT_RECEIVED"
 				s.Sandhi = fruit
@@ -136,8 +177,22 @@ func (p *LearningSandhiPublisher) Observe(o learning.SandhiObservation) {
 		// Operational evidence: log only identifiers, status and selected owner
 		// outcomes, never raw input or the owner authentication key.
 		summary := map[string]any{"cycle_id": s.CycleID, "state": s.State}
+		if s.ReceiptAuth != nil {
+			summary["receipt_authentication"] = s.ReceiptAuth
+		}
 		if s.Sandhi != nil {
-			summary["sandhi"] = map[string]any{"status": s.Sandhi["status"], "fruit_id": s.Sandhi["fruit_id"], "appended": s.Sandhi["appended"], "durability_state": s.Sandhi["durability_state"], "record_sha256": s.Sandhi["record_sha256"]}
+			fields := map[string]any{"status": s.Sandhi["status"], "fruit_id": s.Sandhi["fruit_id"], "appended": s.Sandhi["appended"], "durability_state": s.Sandhi["durability_state"], "record_sha256": s.Sandhi["record_sha256"]}
+			// This confirms presence and shape of an authenticated receipt
+			// field, not an independent reconstruction of SARA's ledger.
+			if hash, exists := s.Sandhi["snapshot_sha256"]; !exists {
+				fields["snapshot_sha256_state"] = "NOT_EXPORTED_BY_RECEIPT"
+			} else if value, ok := hash.(string); ok && learningHex.MatchString(value) && s.ReceiptAuth != nil && s.ReceiptAuth.SourceVerified {
+				fields["snapshot_sha256"] = value
+				fields["snapshot_sha256_state"] = "AUTHENTICATED_RECEIPT_FIELD"
+			} else {
+				fields["snapshot_sha256_state"] = "INVALID_OR_UNVERIFIED"
+			}
+			summary["sandhi"] = fields
 		}
 		if b, e := json.Marshal(summary); e == nil {
 			log.Printf("SANDHI_OBSERVATION_STATUS %s", b)
