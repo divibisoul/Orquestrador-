@@ -1,0 +1,12 @@
+{
+ "schema":"soul.mesh.native-mechanism/1",
+ "identity":"N07 mesh.agent.metrics.audit@1.0.0",
+ "source":{"repository":"huggingface/smolagents","pin":"c30b115286e000e98711fae5e85993547b73d826","native":["TokenUsage","Timing","Monitor.update_metrics","Monitor.reset"],"file":"src/smolagents/monitoring.py","sha256":"bce3de91526054e0f6f0b795ecca4e374dac5166aa66514d3b621ac4394659fa","semantic_owner":"N06","execution_owner":"N07","persistence_owner":"SARA"},
+ "foundation":"Measurements of relationships must distinguish caller-reported facts, measured time, and provider-attested usage. Missing token evidence is not zero actual provider usage.",
+ "principles":["CC examines caller-supplied step durations and optional token counts using exact original pinned native smolagents monitoring classes.","RO independently verifies bounded inputs, totals and scoped reset; preserves unknown usage and forbids model/billing claims from caller data."],
+ "laws":["1..64 steps, duration 0..120000 milliseconds, optional explicitly null token usage; integer input/output each 0..1000000. No model usage attestation, provider calls or storage by projection.","Exact native source and bridge verified; subprocess bounded, result independently reconstructed. Unreported steps counted separately.","Reset must clear the local monitor, no persistent or cross-session metric aggregation."],
+ "rules":["Authenticated Mesh receives reported observation and returns independently checked totals, duration and missing-use count. No provider/billing authority is transferred.","Caller may return observed effects into the next CCRO relationship; later separately authorized durable evidence remains with SARA."],
+ "fruit":{"state":"SCOPED_NATIVE_MESH_RUNTIME","actual":"N06 real CPU square [4,9], caller measured round-trip and reported absent tokens; separate synthetic counts 11 input +13 output=24, durations total 144ms, 1 unknown usage; 3 invalid/forged cases denied","provider_called":false,"model_usage_attested":false},
+ "limits":"Native metric accumulator, not a deployed smolagents agent/model, true billing, CPU server timing or production runtime. Caller timing is round-trip from client, not computation-only latency.",
+ "rollback":"Disable N07_SMOL_METRICS_PYTHON/BRIDGE/SOURCE; preserve existing native smolagents provider adapter."
+}

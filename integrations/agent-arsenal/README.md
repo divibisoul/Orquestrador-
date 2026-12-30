@@ -70,3 +70,14 @@ A fruit is an independently verifiable reference, not permission to execute.
 The catalog returns metadata and content hash only, no agent instruction body.
 The existing activation endpoint does not recognize these new read-only source
 IDs. Provisioning mismatches fail closed and preserve existing checkouts.
+
+## Reviewed functional affinity
+
+The optional profile affinity operation, agent.arsenal.profile.affinity@1.0.0,
+resolves an already-reviewed immutable fruit with a fresh authenticated
+request, then checks its exact source/blob/body hash against the reviewed
+registry. The registry records two profiles per N01–N07, SARA and JEV as
+candidate semantic affinities, not new native ownership or running agents.
+The ChatDev workflow template is separately flagged as blocked from
+activation because it includes a file-deletion tool. No instruction is
+automatically loaded; remaining catalog definitions are not reviewed.
