@@ -552,6 +552,21 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		metadata["ray_capacity_json"] = string(raw)
+	} else if capability == "jev.guardrail.validate@1.0.0" || capability == "jev.catalog.describe@1.0.0" {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "JEV_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 256*1024 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "JEV_GUARDRAIL_INPUT_BOUND"})
+			return
+		}
+		metadata["jev_contract_json"] = string(raw)
 	} else if structuredMeshCapability(capability) {
 		if err := copyStructuredCapabilityMetadata(metadata, capability, envelope.NestedPayload()); err != nil {
 			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": err.Error()})
