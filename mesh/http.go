@@ -463,6 +463,21 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		metadata["matrix_role_proof_json"] = string(raw)
+	} else if capability == orchestrator.ECCLineageOperation {
+		if delta := time.Now().UnixMilli() - wire.Timestamp; len(g.Secret) < 32 || wire.Protocol != "soul-mesh/1" || canonicalKind(wire) != "request" || envelope.Target != "N07" || delta > 30000 || delta < -30000 {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "ECC_LINEAGE_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 256*1024 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "ECC_LINEAGE_INPUT_BOUND"})
+			return
+		}
+		metadata["ecc_lineage_json"] = string(raw)
 	} else if capability == orchestrator.RufloRegistryAuditOperation {
 		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
 			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "RUFLO_REGISTRY_MESH_AUTH_REQUIRED"})

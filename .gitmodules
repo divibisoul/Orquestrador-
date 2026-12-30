@@ -113,3 +113,7 @@
 [submodule "integrations/external/langfuse"]
   path = integrations/external/langfuse
   url = https://github.com/langfuse/langfuse.git
+
+[submodule "integrations/external/everything-claude-code"]
+  path = integrations/external/everything-claude-code
+  url = https://github.com/affaan-m/ECC.git
