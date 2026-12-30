@@ -105,3 +105,7 @@
 [submodule "integrations/external/bijux-dag-runtime"]
   path = integrations/external/bijux-dag-runtime
   url = https://github.com/bijux/bijux-core.git
+
+[submodule "integrations/external/fedml"]
+  path = integrations/external/fedml
+  url = https://github.com/FedML-AI/FedML.git

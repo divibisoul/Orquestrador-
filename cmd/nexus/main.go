@@ -434,6 +434,7 @@ func main() {
 	mux.Handle("/v1/", unified.Handler())
 	mux.Handle("/api/health/dashboard", health.Handler())
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, e.Health()) })
+	fedmlAudit := learning.NewFedMLAnalyticsFromEnv()
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		if err := requireAppBearer(r); err != nil {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
@@ -441,6 +442,10 @@ func main() {
 		}
 		stats := e.Stats()
 		stats["jev_local_evidence"] = jevLocalEvidence.Status()
+		if fedmlAudit != nil {
+			routeSnapshot := learningMachine.Snapshot()
+			stats["fedml_route_analytics"] = fedmlAudit.Audit(r.Context(), routeSnapshot)
+		}
 		writeJSON(w, http.StatusOK, stats)
 	})
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) { writeMetrics(w, e.Stats()) })
