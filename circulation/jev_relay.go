@@ -19,14 +19,17 @@ var codeRE = regexp.MustCompile(`^CIRCULATION_[A-Z_]{1,64}$`)
 // configured owner process. It does not hold JEV's private origin/receipt key,
 // substitute an N07 receipt, or call a model. N01 verifies JEV's signed result.
 func ForwardJEV(ctx context.Context, base, cap, corr string, stamp int64, payload map[string]any) (map[string]any, int, error) {
+	return ForwardJEVOrigin(ctx, base, "N01", cap, corr, stamp, payload)
+}
+func ForwardJEVOrigin(ctx context.Context, base, origin, cap, corr string, stamp int64, payload map[string]any) (map[string]any, int, error) {
 	u, e := url.Parse(base)
 	if e != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
 		return nil, 503, errors.New("CIRCULATION_JEV_ROUTE_UNCONFIGURED")
 	}
-	if !exact(payload, "origin", "target", "body_b64", "originProof") || payload["origin"] != "N01" || payload["target"] != "JEV" || !goodID(corr) {
+	if !exact(payload, "origin", "target", "body_b64", "originProof") || !NativeOrigin(origin) || payload["origin"] != origin || payload["target"] != "JEV" || !goodID(corr) {
 		return nil, 422, errors.New("CIRCULATION_IDENTITY")
 	}
-	body, e := json.Marshal(map[string]any{"source": "N01", "gateway": "N07", "capability": cap, "correlation_id": corr, "timestamp_ms": stamp, "payload": payload})
+	body, e := json.Marshal(map[string]any{"source": origin, "gateway": "N07", "capability": cap, "correlation_id": corr, "timestamp_ms": stamp, "payload": payload})
 	if e != nil || len(body) > 16384 {
 		return nil, 413, errors.New("CIRCULATION_PAYLOAD_BOUND")
 	}

@@ -27,7 +27,16 @@ func proof(key, domain, cap, corr, b64 string) string {
 	m.Write([]byte("soul.n01.circulation/2" + domain + "\n" + cap + "\n" + corr + "\n" + b64))
 	return hex.EncodeToString(m.Sum(nil))
 }
-func goodID(v any) bool { s, ok := v.(string); return ok && ident.MatchString(s) }
+func originProof(key, origin, target, domain, cap, corr, b64 string) string {
+	if origin == "N01" {
+		return proof(key, domain, cap, corr, b64)
+	}
+	m := hmac.New(sha256.New, []byte(key))
+	m.Write([]byte("soul.circulation/3" + domain + "\n" + origin + "\n" + target + "\n" + cap + "\n" + corr + "\n" + b64))
+	return hex.EncodeToString(m.Sum(nil))
+}
+func NativeOrigin(origin string) bool { return regexp.MustCompile("^N0[1-6]$").MatchString(origin) }
+func goodID(v any) bool               { s, ok := v.(string); return ok && ident.MatchString(s) }
 func exact(p map[string]any, fields ...string) bool {
 	if len(p) != len(fields) {
 		return false
@@ -40,24 +49,24 @@ func exact(p map[string]any, fields ...string) bool {
 	return true
 }
 func errc(code string) error { return errors.New(code) }
-func validate(key, cap, corr string, outer map[string]any) (map[string]any, string, error) {
-	if len(key) < 32 || !goodID(corr) || !exact(outer, "origin", "target", "body_b64", "originProof") || outer["origin"] != "N01" || outer["target"] != "N07" {
+func validate(key, origin, cap, corr string, outer map[string]any) (map[string]any, string, error) {
+	if len(key) < 32 || !NativeOrigin(origin) || !goodID(corr) || !exact(outer, "origin", "target", "body_b64", "originProof") || outer["origin"] != origin || outer["target"] != "N07" {
 		return nil, "", errc("CIRCULATION_IDENTITY")
 	}
 	b64, ok := outer["body_b64"].(string)
 	sig, sok := outer["originProof"].(string)
-	if !ok || !sok || len(b64) > 12288 || !hmac.Equal([]byte(proof(key, "", cap, corr, b64)), []byte(sig)) {
+	if !ok || !sok || len(b64) > 12288 || !hmac.Equal([]byte(originProof(key, origin, "N07", "", cap, corr, b64)), []byte(sig)) {
 		return nil, "", errc("CIRCULATION_AUTH_REQUIRED")
 	}
 	raw, e := base64.StdEncoding.Strict().DecodeString(b64)
-	if e != nil || len(raw) > 8192 {
+	if e != nil || len(raw) > 8192 || base64.StdEncoding.EncodeToString(raw) != b64 {
 		return nil, "", errc("CIRCULATION_PAYLOAD_BOUND")
 	}
 	var p map[string]any
 	if json.Unmarshal(raw, &p) != nil || p == nil {
 		return nil, "", errc("CIRCULATION_PAYLOAD_INVALID")
 	}
-	if p["origin"] != "N01" || p["target"] != "N07" {
+	if p["origin"] != origin || p["target"] != "N07" {
 		return nil, "", errc("CIRCULATION_IDENTITY")
 	}
 	if cap == Event {
@@ -86,36 +95,42 @@ func validate(key, cap, corr string, outer map[string]any) (map[string]any, stri
 }
 
 type task struct {
-	ctx           context.Context
-	cap, corr, id string
-	p             map[string]any
-	result        chan result
+	ctx                     context.Context
+	cap, corr, id, bodyHash string
+	p                       map[string]any
+	result                  chan result
 }
 type result struct {
 	p   map[string]any
 	err error
 }
 type Receiver struct {
-	key   string
-	clock func() time.Time
-	q     chan task
-	stop  chan struct{}
-	once  sync.Once
+	key    string
+	origin string
+	clock  func() time.Time
+	q      chan task
+	stop   chan struct{}
+	once   sync.Once
 }
 
 func NewReceiver(key string, clock func() time.Time) *Receiver {
-	r := &Receiver{key: key, clock: clock, q: make(chan task, 3), stop: make(chan struct{})}
+	return NewOriginReceiver(key, "N01", clock)
+}
+func NewOriginReceiver(key, origin string, clock func() time.Time) *Receiver {
+	r := &Receiver{key: key, origin: origin, clock: clock, q: make(chan task, 3), stop: make(chan struct{})}
 	go r.run()
 	return r
 }
 func (r *Receiver) Close() { r.once.Do(func() { close(r.stop) }) }
 func (r *Receiver) Receive(ctx context.Context, cap, corr string, outer map[string]any) (map[string]any, error) {
-	p, id, e := validate(r.key, cap, corr, outer)
+	p, id, e := validate(r.key, r.origin, cap, corr, outer)
 	if e != nil {
 		return nil, e
 	}
 	response := make(chan result, 1)
-	t := task{ctx, cap, corr, id, p, response}
+	raw, _ := base64.StdEncoding.DecodeString(outer["body_b64"].(string))
+	digest := sha256.Sum256(raw)
+	t := task{ctx, cap, corr, id, hex.EncodeToString(digest[:]), p, response}
 	select {
 	case <-ctx.Done():
 		return nil, errc("CIRCULATION_UNCONFIRMED")
@@ -192,6 +207,10 @@ func (r *Receiver) run() {
 				}
 				rec = map[string]any{"state": state, "target": "N07", "commandId": t.id, "causationId": t.corr, "effect": "OBSERVATION_ADMISSION_LIMIT", "before": before, "after": after, "ttlSeconds": 10, "scope": "PROCESS_LOCAL_FEDERATED_OBSERVATION_ADMISSION_ONLY"}
 			}
+			if r.origin != "N01" {
+				rec["origin"] = r.origin
+				rec["bodySha256"] = t.bodyHash
+			}
 			if len(history) == 100 {
 				copy(history, history[1:])
 				history = history[:99]
@@ -203,7 +222,7 @@ func (r *Receiver) run() {
 				continue
 			}
 			b64 := base64.StdEncoding.EncodeToString(raw)
-			t.result <- result{p: map[string]any{"receipt_b64": b64, "consumerProof": proof(r.key, "/receipt", t.cap, t.corr, b64)}}
+			t.result <- result{p: map[string]any{"receipt_b64": b64, "consumerProof": originProof(r.key, r.origin, "N07", "/receipt", t.cap, t.corr, b64)}}
 		}
 	}
 }
