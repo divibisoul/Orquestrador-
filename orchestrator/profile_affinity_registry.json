@@ -1,0 +1,597 @@
+{
+  "schema_version": "1.0.0",
+  "checked_utc": "2026-12-30T09:15:22.265938+00:00",
+  "source_authority": "integrations/soul-25-capability-fabric.json native role identities; no replacement ownership",
+  "entries": [
+    {
+      "owner": "N01",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/09-meta-orchestration/memory-curator.md",
+      "blob": "f4ef0e1b5ac77e7eab4525daf6f111fe5405c0dc",
+      "sha256": "5a69dd0be5a1cd7eb9c7705dd3e4775b6e5b9543c49c3f1d03ade6027d04e6e6",
+      "fruit_id": "843464df0c0b2e490ea140e2bd17cf336578d2747905a618f7693d4095b9824e",
+      "relationship": "memory continuity and discipline; SARA retains durable authority",
+      "frontmatter_evidence": [
+        "name: memory-curator",
+        "description: \"Use to maintain an agent's long-term memory across sessions — deciding what is worth saving, recalling relevant context before acting, recording corrections without erasing history, and pruning what no longer helps.\""
+      ],
+      "dual_relation": {
+        "receives": "identity/context history request",
+        "returns": "provenance-linked context continuity recommendation",
+        "fruit": "continuity relation; SARA retains durable writes",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N01",
+      "source": "wshobson-agents",
+      "repo": "wshobson/agents",
+      "pin": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "path": "plugins/context-management/agents/context-manager.md",
+      "blob": "c9ef5d5cc2d45c06802045725724a4f33dd8dac2",
+      "sha256": "3df4e5089fb21bb3b754fc3a127b5168b9f16facccfd1128b31d4816a99d6e99",
+      "fruit_id": "9be751476c84bf3de5dff1840fda963ed410f21347c5db6b58c3bed49185ba43",
+      "relationship": "context governance and identity continuity",
+      "frontmatter_evidence": [
+        "name: context-management-context-manager",
+        "description: Elite AI context engineering specialist mastering dynamic context management, vector databases, knowledge graphs, and intelligent memory systems. Orchestrates context across multi-agent workflows, enterprise AI systems, and lon"
+      ],
+      "dual_relation": {
+        "receives": "identity/context history request",
+        "returns": "provenance-linked context continuity recommendation",
+        "fruit": "continuity relation; SARA retains durable writes",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N02",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/09-meta-orchestration/agent-organizer.md",
+      "blob": "0bda250d55c461b5714e8f6d5452bd64bfe858c6",
+      "sha256": "f687c49cd6f48867a4726cf3ebfd28b4a5c73bed439c681ee6bfa1d37036bd68",
+      "fruit_id": "10a93bf9dbb1c3faf2c7ff84f1fd733ecfd6cf1e1132999f61569f04bbf85338",
+      "relationship": "collaborative task allocation and agent coordination",
+      "frontmatter_evidence": [
+        "name: agent-organizer",
+        "description: \"Use when you need to break a complex task into subtasks, match each to the capabilities of available subagents, and write a concrete team/workflow plan as Markdown.\""
+      ],
+      "dual_relation": {
+        "receives": "bounded task graph and available agent roles",
+        "returns": "candidate division of work and handoff conditions",
+        "fruit": "collaborative assignment recommendation; no autonomous dispatch",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N02",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "engineering/engineering-multi-agent-systems-architect.md",
+      "blob": "4ca4ebef41d7ec024158d8ed2a9221c2037a72cc",
+      "sha256": "d93dd20fef67bf85a537ba0f869fad1a17d0e589f20899d1bbe1f095a7bcb91b",
+      "fruit_id": "9ebc0f16a6173b7a7859ee4093c1eefdce384f3b11fee9a64464d622c91c161f",
+      "relationship": "multi-agent design and collaboration; N07 retains Mesh control plane",
+      "frontmatter_evidence": [
+        "name: Multi-Agent Systems Architect",
+        "description: Systems architect specializing in the design, coordination, and governance of multi-agent AI pipelines — covering topology selection, context management, inter-agent trust, failure recovery, human-in-the-loop gating, and observ"
+      ],
+      "dual_relation": {
+        "receives": "bounded task graph and available agent roles",
+        "returns": "candidate division of work and handoff conditions",
+        "fruit": "collaborative assignment recommendation; no autonomous dispatch",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N03",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "engineering/engineering-voice-ai-integration-engineer.md",
+      "blob": "1f824a80f8fc3a6e3fb7ae75577e048adfb16f35",
+      "sha256": "c6f3cc0829fc2b6c989f2aed10929e59365ec3bae89089205e27acbc57c17c7c",
+      "fruit_id": "2e3278d03269362b96398305a808317e30ad18f6dce04a11314f8d17586df981",
+      "relationship": "speech and voice integration",
+      "frontmatter_evidence": [
+        "name: Voice AI Integration Engineer",
+        "description: Expert in building end-to-end speech transcription pipelines using Whisper-style models and cloud ASR services — from raw audio ingestion through preprocessing, transcript cleanup, subtitle generation, speaker diarization, and "
+      ],
+      "dual_relation": {
+        "receives": "caller-authorized audio/transcript design request",
+        "returns": "voice/perception diagnostic or integration proposal",
+        "fruit": "perception design evidence; no audio content or provider invocation",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N03",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "game-development/game-audio-engineer.md",
+      "blob": "5dcf286a81d4f9bf80cb6ef94dc439ed17c44c4a",
+      "sha256": "d7a2eebd8c20021e543222bc962cb5a111924c5438e9f771a6db42d74cd19232",
+      "fruit_id": "d70cd7ccaa7ff048efc1909c3f4e9230a5b1673020e878e9ca0e0ab9b4186fd5",
+      "relationship": "audio processing and perception support",
+      "frontmatter_evidence": [
+        "name: Game Audio Engineer",
+        "description: Interactive audio specialist - Masters FMOD/Wwise integration, adaptive music systems, spatial audio, and audio performance budgeting across all game engines"
+      ],
+      "dual_relation": {
+        "receives": "caller-authorized audio/transcript design request",
+        "returns": "voice/perception diagnostic or integration proposal",
+        "fruit": "perception design evidence; no audio content or provider invocation",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N04",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "design/design-ui-designer.md",
+      "blob": "6744e81bf2d64a4b22881eace74d8438045dca6e",
+      "sha256": "4dc51255ffcb47e2bf4289a7d49a7cc224238af759f9e6e3c56771c698575d6d",
+      "fruit_id": "ffbb17cb91c7ef37e9e3f33bb5cf252a7ba09e593f7640a57c89c8ffc59f137d",
+      "relationship": "interface design and interaction",
+      "frontmatter_evidence": [
+        "name: UI Designer",
+        "description: Expert UI designer specializing in visual design systems, component libraries, and pixel-perfect interface creation. Creates beautiful, consistent, accessible user interfaces that enhance UX and reflect brand identity"
+      ],
+      "dual_relation": {
+        "receives": "interaction design requirements",
+        "returns": "interface design and accessibility proposal",
+        "fruit": "interaction evidence; no UI deployment",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N04",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/01-core-development/frontend-developer.md",
+      "blob": "7e6a8b0d465a6996292448c66872b37cf34d637a",
+      "sha256": "f0d9e9c05f3ed75afa6d72dce6803d59eb0410c8af01e74ef1c9931dc21ec122",
+      "fruit_id": "3264d387a08fcb91aae1de166ffeb5605e80f99da496ad16e3c4b231a3afc784",
+      "relationship": "front-end interaction implementation",
+      "frontmatter_evidence": [
+        "name: frontend-developer",
+        "description: \"Use when building complete frontend applications across React, Vue, and Angular frameworks requiring multi-framework expertise and full-stack integration.\""
+      ],
+      "dual_relation": {
+        "receives": "interaction design requirements",
+        "returns": "interface design and accessibility proposal",
+        "fruit": "interaction evidence; no UI deployment",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N05",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "engineering/engineering-rag-pipeline-engineer.md",
+      "blob": "6f468dc0fd516ed825966de2d0bd6af2247e2d7d",
+      "sha256": "d9b75715fc6eb5712054658727a6f9082d4be2579766d2b42a6060595caa9a96",
+      "fruit_id": "30b4dfe7049c64e9fe33f20141a8dc613e9405d9bd15381f7f376e1ec73897e6",
+      "relationship": "knowledge retrieval and RAG design",
+      "frontmatter_evidence": [
+        "name: RAG Pipeline Engineer",
+        "description: Production RAG specialist focused on chunking strategy, retrieval quality, hybrid search, re-ranking, and eval-driven iteration. Builds pipelines that actually retrieve the right context — not just pipelines that run."
+      ],
+      "dual_relation": {
+        "receives": "knowledge/retrieval question and source identity",
+        "returns": "retrieval or evidence synthesis proposal",
+        "fruit": "knowledge relation; no duplicate memory authority",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N05",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/09-meta-orchestration/knowledge-synthesizer.md",
+      "blob": "45849df9630aa47b7316d59cb1041cd68f9206ba",
+      "sha256": "da28a65e1dc0306b923854900df26307d48a0ae213cc3cb3f63f7bc989b9e309",
+      "fruit_id": "e9d40a35b22141637469afb74b73da6a3b72c16407b3d9549975161c31857ad9",
+      "relationship": "knowledge synthesis and retrieval support",
+      "frontmatter_evidence": [
+        "name: knowledge-synthesizer",
+        "description: \"Use when you need to mine recurring patterns from agent logs, session transcripts, and workflow history, then write grounded, evidence-cited findings that other agents or humans can act on.\""
+      ],
+      "dual_relation": {
+        "receives": "knowledge/retrieval question and source identity",
+        "returns": "retrieval or evidence synthesis proposal",
+        "fruit": "knowledge relation; no duplicate memory authority",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N06",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "engineering/engineering-ai-engineer.md",
+      "blob": "a4a8f6d548894bafaf1dfe651f44f3e7179bf569",
+      "sha256": "f25a69aad25acd35dd1d62e33d5a814f4a26b075d90f968b4d778452e53924d8",
+      "fruit_id": "51f216cb9f0d4f66eb98d64f93931e95a4d96ef65d0f325a91323adec4ff3809",
+      "relationship": "AI implementation and cognitive tools",
+      "frontmatter_evidence": [
+        "name: AI Engineer",
+        "description: Expert AI/ML engineer specializing in machine learning model development, deployment, and integration into production systems. Focused on building intelligent features, data pipelines, and AI-powered applications with emphasis "
+      ],
+      "dual_relation": {
+        "receives": "bounded cognition or model-integration task",
+        "returns": "reasoning/tool implementation proposal",
+        "fruit": "execution candidate; model/provider authorization separate",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N06",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/05-data-ai/llm-architect.md",
+      "blob": "b9e75e246d2ec5bf63b9de38620018edcbfa6c96",
+      "sha256": "5383c2541f792fe8a4a6398e0a5d5067b81018a1ed0069eaa228e4d7ef3cb364",
+      "fruit_id": "665721a8fadd826a25d896fff3144009a4428f84c6fcdae8fbf56d351841e33f",
+      "relationship": "model integration and reasoning architecture",
+      "frontmatter_evidence": [
+        "name: llm-architect",
+        "description: \"Use when designing LLM systems for production, implementing fine-tuning or RAG architectures, optimizing inference serving infrastructure, or managing multi-model deployments.\""
+      ],
+      "dual_relation": {
+        "receives": "bounded cognition or model-integration task",
+        "returns": "reasoning/tool implementation proposal",
+        "fruit": "execution candidate; model/provider authorization separate",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N07",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "specialized/specialized-workflow-architect.md",
+      "blob": "b1b8b4b4bc9f874af2abbe360c22bad6833fc2f5",
+      "sha256": "a7a73de5d9d3d748f4b30a2d632511304a97d42feb9fbf2a3e7cac27e7386e52",
+      "fruit_id": "9f47d021f72ef031cb58eeda56a5d58a4c988e072fa0b0dae461531adac5c320",
+      "relationship": "workflow orchestration and federation planning",
+      "frontmatter_evidence": [
+        "name: Workflow Architect",
+        "description: Workflow design specialist who maps complete workflow trees for every system, user journey, and agent interaction — covering happy paths, all branch conditions, failure modes, recovery paths, handoff contracts, and observable s"
+      ],
+      "dual_relation": {
+        "receives": "candidate workflow/contract/dependency specification",
+        "returns": "route/workflow proposal and failure-boundary review",
+        "fruit": "federated workflow reference; no second orchestrator",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N07",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/09-meta-orchestration/workflow-orchestrator.md",
+      "blob": "d0095491a2cf4950f3b6a0979f59d90497875ac7",
+      "sha256": "a16503ee948611597be642f6228ecb149de743b37c7e29e526c45cba0062b57d",
+      "fruit_id": "ec56b04bc2588956d7f90e1d153ee2b9a0163f70a438a94a614cf2d63d8801d8",
+      "relationship": "workflow coordination and conditional routing",
+      "frontmatter_evidence": [
+        "name: workflow-orchestrator",
+        "description: \"Use when you need to design workflow and state-machine definitions — states, transitions, error handling, and compensation/rollback logic — and write them as specs or config that other agents or a runtime can execute.\""
+      ],
+      "dual_relation": {
+        "receives": "candidate workflow/contract/dependency specification",
+        "returns": "route/workflow proposal and failure-boundary review",
+        "fruit": "federated workflow reference; no second orchestrator",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "SARA",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/09-meta-orchestration/error-coordinator.md",
+      "blob": "6c5ac731460f7451df9320275c8cc9c4a7271cf2",
+      "sha256": "e106ff0bf4408c9cfd912debbf28e108e13d35e3284673e98152a4c958acec6d",
+      "fruit_id": "25c7a799086a97ca796f2c974ffda10b34aaa329a35abe06095c68ba7ea34546",
+      "relationship": "error handling, recovery and regeneration",
+      "frontmatter_evidence": [
+        "name: error-coordinator",
+        "description: \"Use when you need to mine error logs and agent output for recurring failure and cascade patterns, then document grounded recovery and cascade-prevention strategies (as Markdown specs) that other agents or humans can act on.\""
+      ],
+      "dual_relation": {
+        "receives": "verified failure/governance evidence",
+        "returns": "recovery or prevention recommendation",
+        "fruit": "candidate corrective rule; SARA owns validated persistence",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "SARA",
+      "source": "agency-agents",
+      "repo": "msitarzewski/agency-agents",
+      "pin": "fd23acfd643df79c208da537d94a2ba7afc1fe6a",
+      "path": "specialized/automation-governance-architect.md",
+      "blob": "e0fa2004b1ef2132aa2ce257020d3e1295bdb1e2",
+      "sha256": "8aab89104fec352f1f601ec5e6db11c9628d0b2072e6324484fd7e4c8462f55e",
+      "fruit_id": "bb102a10a754da1eda19f53775c1a0c283acf2e0c65599a0c910257d081d35eb",
+      "relationship": "governance oversight and resilience",
+      "frontmatter_evidence": [
+        "name: Automation Governance Architect",
+        "description: Governance-first architect for business automations (n8n-first) who audits value, risk, and maintainability before implementation."
+      ],
+      "dual_relation": {
+        "receives": "verified failure/governance evidence",
+        "returns": "recovery or prevention recommendation",
+        "fruit": "candidate corrective rule; SARA owns validated persistence",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "JEV",
+      "source": "voltagent-subagents",
+      "repo": "VoltAgent/awesome-claude-code-subagents",
+      "pin": "bb1ae62123a2025aa66124393cca74157f5e15ac",
+      "path": "categories/07-specialized-domains/risk-manager.md",
+      "blob": "748895c62f88ee662fd38a7a598eb6297d69bdbc",
+      "sha256": "0931be36adc373b1bbed3a49ba78a0f2a7986e4a574ff8253e1677ed56279f9e",
+      "fruit_id": "b8d2ec48cd54035ac3cf5b9483f68a98f14fb863c4bcde53459a0a91e97c972a",
+      "relationship": "risk evaluation and typed decision support",
+      "frontmatter_evidence": [
+        "name: risk-manager",
+        "description: \"Use this agent when you need to identify, quantify, and mitigate enterprise-level risks across financial, operational, regulatory, and strategic domains. Invoke this agent when you need to assess risk exposure, design control "
+      ],
+      "dual_relation": {
+        "receives": "structured decision evidence and risk criteria",
+        "returns": "guardrail review with typed evidence recommendation",
+        "fruit": "decision input; existing JEV retains typed decision authority",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "JEV",
+      "source": "wshobson-agents",
+      "repo": "wshobson/agents",
+      "pin": "6bd882757248cbe78282d8625b61fec169bf3045",
+      "path": "plugins/backend-development/agents/security-auditor.md",
+      "blob": "c8ff11472a000b0fed2181986f43da3cdc1d3feb",
+      "sha256": "2f99b7bc863b221d0b38e4dd6976be854bf843fbddcc88145e97573e10e70e32",
+      "fruit_id": "9ffa47f6ee59446a0f05d7335f5d1bc47e46f138d932da1b1cd206e51d980141",
+      "relationship": "security assessment and guardrail support; no authority to execute",
+      "frontmatter_evidence": [
+        "name: backend-development-security-auditor",
+        "description: Review code and architecture for security vulnerabilities, OWASP Top 10, auth flaws, and compliance issues. Use for security review during feature development."
+      ],
+      "dual_relation": {
+        "receives": "structured decision evidence and risk criteria",
+        "returns": "guardrail review with typed evidence recommendation",
+        "fruit": "decision input; existing JEV retains typed decision authority",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "REVIEWED_FUNCTIONAL_AFFINITY_NOT_ACTIVATED",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    },
+    {
+      "owner": "N07",
+      "source": "chatdev",
+      "repo": "OpenBMB/ChatDev",
+      "pin": "464a681ba7bda869db97a50c5fa707c9a0fb57a0",
+      "path": "yaml_instance/ChatDev_v1.yaml",
+      "blob": "bbc20491190399b2d3b4731cc8b8762ec1a498ee",
+      "sha256": "fad693b89f06e0f4e075c98b14d81988c19a547593e1a93ae95b758ac58f13c1",
+      "fruit_id": "93815819631dbb53bca98b6de7b455d265876718da142749d39982ec6e719b19",
+      "relationship": "Multi-agent software lifecycle workflow with bounded code review/testing loops; contains delete_path tool and external model credentials, so explicitly quarantined from activation. Structural reference only.",
+      "frontmatter_evidence": [
+        "graph.description: planning, coding, review and testing loops",
+        "tool reference: delete_path (not executed)",
+        "provider references external credentials (not inspected or used)"
+      ],
+      "dual_relation": {
+        "receives": "candidate workflow/contract/dependency specification",
+        "returns": "route/workflow proposal and failure-boundary review",
+        "fruit": "federated workflow reference; no second orchestrator",
+        "transport": "SOUL_MESH",
+        "fresh_authentication_required": true
+      },
+      "foundation": "Preserve original source identity, distinguish specialist guidance from native owner capability.",
+      "principle": "Relate by observed declared function and existing canonical SOUL role; do not replace or transfer authority.",
+      "law": "A measured relation requires an input, output, exact source identity, existing owner boundary, and independent verification before promotion.",
+      "rule": "Return reviewed affinity as candidate only; resolve exact fruit through authenticated Mesh, no execution authorization or automatic persistence.",
+      "state": "BLOCKED_TEMPLATE_TOOL_CONFLICT",
+      "anti_immunity": "No deletion, prompt auto-activation, provider invocation, or duplicate owner; conflict reopens audit.",
+      "auto_evolution": "Verified artifact can inform a new capability proposal via explicit owner request; test and evidence before activation.",
+      "execution_authorized": false,
+      "frontmatter_evidence_scope": "Observed source declaration or workflow references; exact blob retained, not an execution proof."
+    }
+  ]
+}

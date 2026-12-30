@@ -133,6 +133,9 @@ func main() {
 	if err := orchestrator.RegisterSGLangPrefix(e, supergpu.NewSGLangPrefixFromEnv()); err != nil {
 		log.Fatal(err)
 	}
+	if err := orchestrator.RegisterSmolMetrics(e, supergpu.NewSmolMetricsFromEnv()); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterAgentScopeChunk(e, supergpu.NewAgentScopeChunkFromEnv()); err != nil {
 		log.Fatal(err)
 	}
@@ -244,6 +247,9 @@ func main() {
 		log.Fatal(err)
 	}
 	agentArsenalProxy := agentarsenal.NewFromEnv()
+	if err := orchestrator.RegisterProfileAffinity(e, agentArsenalProxy); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterAgentProfileOperations(e, agentArsenalProxy); err != nil {
 		log.Fatal(err)
 	}
