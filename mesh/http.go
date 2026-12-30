@@ -449,6 +449,20 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		metadata["agent_profile_json"] = string(raw)
+	} else if capability == orchestrator.MatrixRoleProofOperation {
+		host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
+		remote, _, _ := net.SplitHostPort(r.RemoteAddr)
+		ip := net.ParseIP(remote)
+		if os.Getenv("N07_MATRIX_ROLE_PROOF_ENABLED") != "true" || os.Getenv("N07_MATRIX_ROLE_PROOF_FIXTURE_ONLY") != "true" || host != "127.0.0.1" || ip == nil || !ip.IsLoopback() || len(g.Secret) < 32 || wire.Protocol != "soul-mesh/1" || wire.Kind != "request" || wire.Capability != orchestrator.MatrixRoleProofOperation || envelope.Source != "N01" || envelope.Target != "N07" || r.Header.Get("x-soul-mesh-hmac") == "" || r.Header.Get("x-soul-mesh-nonce") == "" || r.Header.Get("x-soul-correlation-id") != envelope.CorrelationID {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "MATRIX_FIXTURE_MESH_AUTH_REQUIRED"})
+			return
+		}
+		raw, err := json.Marshal(wire.Payload)
+		if err != nil || len(raw) > 1024 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "MATRIX_FIXTURE_INPUT_BOUND"})
+			return
+		}
+		metadata["matrix_role_proof_json"] = string(raw)
 	} else if capability == orchestrator.RufloRegistryAuditOperation {
 		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
 			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "RUFLO_REGISTRY_MESH_AUTH_REQUIRED"})

@@ -193,6 +193,7 @@ func main() {
 			meshSaraReady = true
 		}
 	}
+	matrixObserverReady := false
 	if os.Getenv("SOUL_SANDHI_OBSERVATION_ENABLED") == "true" {
 		if meshSaraReady {
 			publisher, observationErr := circulation.NewLearningSandhiPublisher(peerClient.CallWithCorrelation, os.Getenv("SOUL_CIRCULATION_N07_CCRO_KEY"))
@@ -200,6 +201,7 @@ func main() {
 				log.Printf("N07 Sandhi observation BLOQUEADO: %v", observationErr)
 			} else {
 				learningMachine.SetSandhiObserver(publisher.Observe)
+				matrixObserverReady = true
 				defer publisher.Close()
 			}
 		} else {
@@ -219,6 +221,9 @@ func main() {
 		if err := backend.RegisterSARAOperations(e, saraProxy); err != nil {
 			log.Fatal(err)
 		}
+	}
+	if err := orchestrator.RegisterMatrixRoleProof(e, saraProxy, learningSink == nil && meshSaraReady && matrixObserverReady && saraProxy.Configured()); err != nil {
+		log.Fatal(err)
 	}
 	if err := rgo.RegisterOperation(e, saraProxy); err != nil {
 		log.Fatal(err)
