@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/divibisoul/Orquestrador-/mesh"
+	"github.com/divibisoul/Orquestrador-/protocol"
 )
 
 type OpenAICompatHandler struct {
@@ -228,24 +229,13 @@ func openAICapability() string {
 }
 
 func meshExecutable(description map[string]any, capability string) bool {
-	raw, ok := description["executableCapabilities"]
+	items, ok := protocol.ExecutableCapabilities(description)
 	if !ok {
-		if nested, nestedOK := description["payload"].(map[string]any); nestedOK {
-			raw = nested["executableCapabilities"]
-		}
+		return false
 	}
-	switch values := raw.(type) {
-	case []any:
-		for _, item := range values {
-			if value, ok := item.(string); ok && strings.SplitN(value, "@", 2)[0] == capability {
-				return true
-			}
-		}
-	case []string:
-		for _, value := range values {
-			if strings.SplitN(value, "@", 2)[0] == capability {
-				return true
-			}
+	for _, value := range items {
+		if strings.SplitN(value, "@", 2)[0] == capability {
+			return true
 		}
 	}
 	return false

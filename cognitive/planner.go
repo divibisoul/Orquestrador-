@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/divibisoul/Orquestrador-/protocol"
 	"strings"
 )
 
@@ -77,24 +78,13 @@ func (p *Planner) Plan(ctx context.Context, g Goal) ([]Step, error) {
 }
 
 func executable(d map[string]any, capability string) bool {
-	raw := d["executableCapabilities"]
-	if raw == nil {
-		if p, ok := d["payload"].(map[string]any); ok {
-			raw = p["executableCapabilities"]
-		}
+	items, ok := protocol.ExecutableCapabilities(d)
+	if !ok {
+		return false
 	}
-	switch x := raw.(type) {
-	case []any:
-		for _, v := range x {
-			if s, ok := v.(string); ok && sameCapability(s, capability) {
-				return true
-			}
-		}
-	case []string:
-		for _, s := range x {
-			if sameCapability(s, capability) {
-				return true
-			}
+	for _, item := range items {
+		if sameCapability(item, capability) {
+			return true
 		}
 	}
 	return false
