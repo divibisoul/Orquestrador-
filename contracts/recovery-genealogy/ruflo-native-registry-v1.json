@@ -1,0 +1,28 @@
+{
+  "state": "CANDIDATE_NATIVE_SHADOW_REGISTRY_PROVEN_SCOPED",
+  "operation": "agent.arsenal.ruflo.registry.audit@1.0.0",
+  "owner": "N07.agent-arsenal",
+  "source_pin": "27982983ea6cdc4767c0b6614a4ad9a9d9497cce",
+  "source_tree": "070ce340f44bbabd0e8671c11c1552a738cba6ca",
+  "foundation": "Existing SOUL descriptor identities and roles remain authoritative. Ruflo native registry is a disposable shadow for lifecycle audit.",
+  "principle": "Relate declared identity to registered operations, independent native lifecycle transitions and signed return evidence.",
+  "law": "Canonical exact operation names and engine version aliases only; no silent activation, one shadow, no model launch, finite scope.",
+  "rule": "Only existing descriptor ID is accepted, source and runner hash verified, caller correlation-derived task identity and native event sequence independently checked.",
+  "mechanism": "Verified Ruflo AgentRegistry and EventBus, default definitions inactive, one shadow registration, assignment/completion and heartbeat state, bounded process.",
+  "measurement": {
+    "actual_signed_shadow_audits": 21,
+    "native_events_per_audit": 4,
+    "native_invalid_transitions_rejected_per_audit": 5,
+    "invalid_mesh_requests_rejected": 2,
+    "native_default_definitions": 15,
+    "native_default_active": 0,
+    "descriptor_count": 21,
+    "registered_operations_observed": 75,
+    "descriptors_with_matching_registered_operation": 10,
+    "descriptors_with_no_matching_registered_operation": 11
+  },
+  "fruit": "Actual lifecycle state and registered operation intersection returned via Mesh; nothing persists.",
+  "return": "Reopen on source mismatch, invalid identity, unregistered role/capability, unexpected lifecycle or missing observed registration.",
+  "reversal": "Disable opt-in; no main change or durable state.",
+  "limits": ["shadow registry lifecycle only","no model launch","no upstream default agent activation","no full deployment"]
+}
