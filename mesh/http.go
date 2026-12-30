@@ -285,6 +285,12 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "capability is required"})
 		return
 	}
+	if strings.HasPrefix(capability, "sara.ccro.") || capability == orchestrator.RayCapacityOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "FEDERATED_GOVERNANCE_AUTH_REQUIRED"})
+			return
+		}
+	}
 	if strings.HasPrefix(capability, "sara.continuity.") {
 		g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "CONTINUITY_APP_AUTH_REQUIRED"})
 		return
@@ -311,6 +317,21 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		metadata["sara_payload_json"] = string(raw)
+		if strings.HasPrefix(capability, "sara.ccro.") {
+			exact := envelope.NestedPayload()
+			if wire.Capability != "" {
+				exact = wire.Payload
+			}
+			if exact == nil {
+				exact = map[string]any{}
+			}
+			raw, err = json.Marshal(exact)
+			if err != nil || len(raw) > 262144 {
+				g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "SARA_CCRO_PAYLOAD_BOUND"})
+				return
+			}
+			metadata["sara_ccro_json"] = string(raw)
+		}
 		if payloadMap := envelope.NestedPayload(); payloadMap != nil {
 			if v, ok := payloadMap["input"].(string); ok {
 				metadata["sara_input"] = v
@@ -319,6 +340,17 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				metadata["sara_cycle_id"] = v
 			}
 		}
+	} else if capability == orchestrator.RayCapacityOperation {
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 65536 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "RAY_INPUT_BOUND"})
+			return
+		}
+		metadata["ray_capacity_json"] = string(raw)
 	} else if structuredMeshCapability(capability) {
 		if err := copyStructuredCapabilityMetadata(metadata, capability, envelope.NestedPayload()); err != nil {
 			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": err.Error()})

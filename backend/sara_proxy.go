@@ -315,6 +315,10 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			out, err := proxy.Capabilities(ctx, message.CorrelationID)
 			return proxy.saraResult(message, out, err)
 		}},
+		{"sara.ccro.describe@1.0.0", proxy.ccroMeshOperation},
+		{"sara.ccro.validate@1.0.0", proxy.ccroMeshOperation},
+		{"sara.ccro.transition@1.0.0", proxy.ccroMeshOperation},
+		{"sara.ccro.reopen@1.0.0", proxy.ccroMeshOperation},
 		{"sara.trace@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			cycleID := strings.TrimSpace(message.Metadata["sara_cycle_id"])
 			out, err := proxy.Trace(ctx, cycleID, message.CorrelationID)

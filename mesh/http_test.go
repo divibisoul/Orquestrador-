@@ -246,3 +246,45 @@ func TestCopyStructuredSuperAGIFabricMetadata(t *testing.T) {
 		t.Fatalf("unexpected compute values: %s", metadata["compute_values_json"])
 	}
 }
+
+func TestCCROGatewayUsesStructuredPayloadNotCallerMetadata(t *testing.T) {
+	h := newTestGateway(t)
+	defer h.Engine.Shutdown(context.Background())
+	if err := h.Engine.Register("sara.ccro.transition@1.0.0", func(_ context.Context, m protocol.Message) (protocol.Result, error) {
+		var body map[string]any
+		if err := json.Unmarshal([]byte(m.Metadata["sara_ccro_json"]), &body); err != nil || body["current_state"] != "IDENTIFIED" {
+			t.Fatalf("structured CCRO request lost: body=%#v err=%v", body, err)
+		}
+		return protocol.Result{TraceID: m.TraceID, CorrelationID: m.CorrelationID, Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	wire := canonicalRequest("request", "sara.ccro.transition@1.0.0", "ccro-structured-test", nil)
+	wire["payload"] = map[string]any{"current_state": "IDENTIFIED", "next_state": "INVESTIGATED", "evidence": map[string]any{"origin": "fixture"}}
+	wire["metadata"] = map[string]string{"sara_ccro_json": `{"current_state":"WRONG"}`}
+	h.Secret = testSecret
+	encoded, _ := json.Marshal(wire)
+	var raw canonicalWireEnvelope
+	if err := json.Unmarshal(encoded, &raw); err != nil {
+		t.Fatal(err)
+	}
+	canonical, err := canonicalN01Bytes(raw, raw.Nonce)
+	if err != nil {
+		t.Fatal(err)
+	}
+	signature := hmac.New(sha256.New, []byte(testSecret))
+	signature.Write(canonical)
+	req := httptest.NewRequest(http.MethodPost, "/api/soul-mesh", bytes.NewReader(encoded))
+	req.Header.Set("x-soul-mesh-nonce", raw.Nonce)
+	req.Header.Set("x-soul-mesh-hmac", hex.EncodeToString(signature.Sum(nil)))
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var out testWire
+	if err := json.NewDecoder(rec.Body).Decode(&out); err != nil {
+		t.Fatal(err)
+	}
+	code := rec.Code
+	if code != 200 || out.Payload["status"] != "ok" {
+		t.Fatalf("%d %+v", code, out)
+	}
+}

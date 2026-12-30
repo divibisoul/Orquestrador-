@@ -46,7 +46,7 @@ func (r *SaraMeshRouting) selected(capability string) bool {
 }
 func saraMeshRoute(method, path string, body any) (string, map[string]any, bool) {
 	routes := map[string]string{"GET /v1/state": "sara.state", "GET /v1/capabilities": "sara.capabilities", "GET /health": "sara.health",
-		"POST /v1/cycle": "sara.cycle", "POST /v1/audit": "sara.audit", "POST /v1/regenerate": "sara.regenerate", "POST /v1/vagus": "sara.vagus.publish", "POST /v1/ccro/validate": "sara.ccro.validate", "POST /v1/continuity/record": "sara.continuity.record", "POST /v1/continuity/recover": "sara.continuity.recover", "GET /v1/continuity/status": "sara.continuity.status"}
+		"POST /v1/cycle": "sara.cycle", "POST /v1/audit": "sara.audit", "POST /v1/regenerate": "sara.regenerate", "POST /v1/vagus": "sara.vagus.publish", "POST /v1/ccro/validate": "sara.ccro.validate", "GET /v1/ccro/state": "sara.ccro.describe", "POST /v1/ccro/transition": "sara.ccro.transition", "POST /v1/ccro/reopen": "sara.ccro.reopen", "POST /v1/continuity/record": "sara.continuity.record", "POST /v1/continuity/recover": "sara.continuity.recover", "GET /v1/continuity/status": "sara.continuity.status"}
 	if base, ok := routes[method+" "+path]; ok {
 		payload := map[string]any{}
 		if body != nil {
