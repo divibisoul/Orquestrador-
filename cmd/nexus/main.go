@@ -127,6 +127,15 @@ func main() {
 	if err := orchestrator.RegisterRayCapacity(e, g, supergpu.NewRayCapacityFromEnv()); err != nil {
 		log.Fatal(err)
 	}
+	if err := orchestrator.RegisterMegatronBatch(e, supergpu.NewMegatronBatchFromEnv()); err != nil {
+		log.Fatal(err)
+	}
+	if err := orchestrator.RegisterSGLangPrefix(e, supergpu.NewSGLangPrefixFromEnv()); err != nil {
+		log.Fatal(err)
+	}
+	if err := orchestrator.RegisterCUDAOxideLayout(e, supergpu.NewCUDAOxideLayoutFromEnv()); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterSuperAGIFabricOperations(e); err != nil {
 		log.Fatal(err)
 	}
@@ -146,6 +155,10 @@ func main() {
 	}
 	peerClient, err := mesh.NewPeerClient(nil)
 	if err != nil {
+		log.Fatal(err)
+	}
+	hivemindPerformance := mesh.NewHivemindPerformanceFromEnv()
+	if err := mesh.RegisterHivemindPerformance(e, peerClient, hivemindPerformance); err != nil {
 		log.Fatal(err)
 	}
 	cfg := backend.DefaultConfig()

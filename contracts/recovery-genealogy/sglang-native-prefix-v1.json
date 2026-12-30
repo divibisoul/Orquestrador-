@@ -1,0 +1,11 @@
+{
+ "identity":"N07 mesh.inference.prefix.audit@1.0.0",
+ "source":{"repository":"sgl-project/sglang","pin":"65f759144d192671af5301568113e38686999871","source_sha256":"b0ca823c2b8a4358293a5aceae9c58f186aded862b06377a8438bfaa2a45d2a1","gitlink":"integrations/external/sglang","native_class":"RadixKey.match/match_at","owner":"N07"},
+ "foundation":"A shared prefix can be compared only within a compatible identity, tokenizer and cache namespace; similarity does not demonstrate a stored cache object.",
+ "principles":["Preserve provider ownership, differing identity and privacy; no token sequences exchanged beyond the local verified mechanism.","CC measures comparable prefix units; RO verifies page alignment, rejects incompatible identities and invented cache hits."],
+ "laws":["Tokens and page size are bounded; caller tokenizer, namespace and salt must match exactly for both keys. They are caller assertions, not an independently identified model.","A common logical prefix is limited by the sequence length and rounded down to a complete page; bigrams preserve their native overlapping boundary semantics.","Pinned source SHA and exact bridge bytes validated; independent result check; no success if source unavailable."],
+ "rules":["Execute exact native RadixKey class from hash-verified source and its native postponed annotations, only call pure array operations.","Return counts and scope only, not raw token IDs, namespace or salt. No KV lookup, storage, model/tokenizer startup, routing or accelerator change.","Share bounded source-integrity gate with Megatron while retaining each mechanism's identity and error semantics."],
+ "fruits":{"scope":"actual local signed N06→N07 replay-free request on synthetic numeric IDs","token_units_common":5,"page_aligned":4,"bigram_common":4,"identity_mismatches_denied":3,"false_cache_hit_denied":true,"kv_cache_accessed":false,"routing_changed":false,"token_ids_returned":false},
+ "limits":["Reads two caller-provided keys only, does not query a real cache, demonstrate a hit, load an inference model or prove a tokenizer identity.","No multi-user cache authorization, production scheduling or GPU execution is demonstrated."],
+ "rollback":"Disable N07_SGLANG configuration; no storage changes or runtime routing policy changes. Keep historically pinned source and prior Megatron source gate."
+}
