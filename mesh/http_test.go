@@ -301,3 +301,16 @@ func TestLocalAgentFruitRequiresMeshAuthentication(t *testing.T) {
 		t.Fatalf("unsigned request must fail: %d", code)
 	}
 }
+
+func TestCrewReceiptAuditRequiresMeshAuthentication(t *testing.T) {
+	h := newTestGateway(t)
+	wire := canonicalRequest("request", orchestrator.LocalCrewReceiptAuditOperation, "crew-no-auth", nil)
+	wire["payload"] = map[string]any{"child_fruit": "forged"}
+	if _, code := postWire(t, h, wire); code != http.StatusForbidden {
+		t.Fatalf("unauthenticated local audit allowed: %d", code)
+	}
+	h.Secret = testSecret
+	if _, code := postWire(t, h, wire); code != http.StatusUnauthorized {
+		t.Fatalf("unsigned request allowed: %d", code)
+	}
+}

@@ -1,0 +1,24 @@
+{
+  "state": "CANDIDATE_NATIVE_OUTPUT_PRIMITIVES_PROVEN",
+  "operation": "agent.arsenal.crew.receipt.audit@1.0.0",
+  "owner": "N07.agent-arsenal",
+  "source_pin": "8078f9130c35a47be95d4a55bf1d73b3fd44fc88",
+  "historical_pin": "fbcf2de39d3f8252500b74a0751b92c5774c751b",
+  "foundation": "Two native, authenticated SmolAgents fruits, one inherited by the designated peer to form a bounded pair.",
+  "principle": "Reciprocal verification of immutable server-owned evidence by either participant.",
+  "law": "Exact upstream output classes, two distinct participant identities, server-owned lineage, bounded TTL, actual token counters, independent equality check, no duplicate correlation, no opaque provider call.",
+  "rule": "Only completed parent-child record digests are accepted; audit is read-only with explicit opt-in and rejects disagreement or failure.",
+  "mechanism": "Six byte-identical upstream module blobs across historical and current pins, hash-verified; native TaskOutput, UsageMetrics and CrewOutput. Agent Arsenal identity owns optional operation.",
+  "measurement": {
+    "actual_smolagents_calls": 4,
+    "actual_native_output_audits": 3,
+    "total_tokens_per_pair": 2043,
+    "actual_rejected_mesh_requests": 7,
+    "python_native_tests": 3,
+    "crew_kickoff": false
+  },
+  "fruit": "Typed verified output aggregation can return to original producer; child identity retained; ephemeral.",
+  "return": "Reopen on source mismatch, unauthorized peer, replay, expired pair, reported failure or differing usage.",
+  "reversal": "Disable optional audit; no durable schema changes or provider credentials.",
+  "limits": ["CrewAI native output primitives, not autonomous Crew execution","typed synthetic failure test is not actual external tool failure","no deployment","no paid API"]
+}
