@@ -15,14 +15,26 @@ import (
 const maxFederatedParallelTasks = 32
 const federatedTaskTimeout = 15 * time.Second
 
-type EnhancedFederatedGateway struct{ base *FederatedGateway }
+type EnhancedFederatedGateway struct {
+	base *FederatedGateway
+	jev  *jevLogicalGateway
+}
 
 func NewEnhancedFederatedHTTPGateway(engine *orchestrator.Engine) *EnhancedFederatedGateway {
-	return &EnhancedFederatedGateway{base: NewFederatedHTTPGateway(engine)}
+	base := NewFederatedHTTPGateway(engine)
+	return &EnhancedFederatedGateway{base: base, jev: base.jevLogicalIngress()}
 }
 func (g *EnhancedFederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if g == nil || g.base == nil {
 		writeMeshJSON(w, http.StatusServiceUnavailable, map[string]any{"error": "N07 gateway unavailable"})
+		return
+	}
+	if r.URL.Path == JEVLogicalOriginPath {
+		if g.jev == nil {
+			writeMeshJSON(w, 503, map[string]any{"code": "CIRCULATION_CONFIG_INVALID"})
+			return
+		}
+		g.jev.ServeHTTP(w, r)
 		return
 	}
 	if r.Method != http.MethodPost || g.base.engine == nil {
