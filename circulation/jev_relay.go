@@ -26,7 +26,7 @@ func ForwardJEVOrigin(ctx context.Context, base, origin, cap, corr string, stamp
 	if e != nil || u.Scheme != "http" || u.Hostname() != "127.0.0.1" || u.Port() == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
 		return nil, 503, errors.New("CIRCULATION_JEV_ROUTE_UNCONFIGURED")
 	}
-	if !exact(payload, "origin", "target", "body_b64", "originProof") || !NativeOrigin(origin) || payload["origin"] != origin || payload["target"] != "JEV" || !goodID(corr) {
+	if !exact(payload, "origin", "target", "body_b64", "originProof") || (!NativeOrigin(origin) && origin != "N07") || payload["origin"] != origin || payload["target"] != "JEV" || !goodID(corr) {
 		return nil, 422, errors.New("CIRCULATION_IDENTITY")
 	}
 	body, e := json.Marshal(map[string]any{"source": origin, "gateway": "N07", "capability": cap, "correlation_id": corr, "timestamp_ms": stamp, "payload": payload})
