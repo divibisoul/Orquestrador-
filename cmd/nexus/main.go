@@ -171,6 +171,10 @@ func main() {
 	} else {
 		log.Printf("Jev decision capability disabled: %v", err)
 	}
+	jevLocalEvidence := jev.NewLocalEvidenceFromEnv()
+	if err := orchestrator.RegisterJevLocalEvidence(e, jevLocalEvidence); err != nil {
+		log.Fatal(err)
+	}
 	peerClient, err := mesh.NewPeerClient(nil)
 	if err != nil {
 		log.Fatal(err)
@@ -416,7 +420,9 @@ func main() {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
 			return
 		}
-		writeJSON(w, http.StatusOK, e.Stats())
+		stats := e.Stats()
+		stats["jev_local_evidence"] = jevLocalEvidence.Status()
+		writeJSON(w, http.StatusOK, stats)
 	})
 	mux.HandleFunc("/metrics", func(w http.ResponseWriter, r *http.Request) { writeMetrics(w, e.Stats()) })
 	mux.HandleFunc("/identity", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, orchestrator.N07Identity()) })
