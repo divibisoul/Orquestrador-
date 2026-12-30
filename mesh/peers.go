@@ -411,7 +411,7 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 		if wirePayload == nil {
 			wirePayload = map[string]any{}
 		}
-		wire := canonicalWireEnvelope{Protocol: "soul-mesh/1", ContractVersion: protocol.SoulMeshContractVersion, ID: messageID, CorrelationID: correlation, Source: protocol.N07, Target: nucleus, Kind: "request", Capability: capability, Payload: wirePayload, Timestamp: time.Now().UnixMilli(), Nonce: nonce,
+		wire := canonicalWireEnvelope{Protocol: "soul-mesh/1", ContractVersion: protocol.SoulMeshContractVersion, ID: messageID, CorrelationID: correlation, Source: protocol.N07, Target: nucleus, Kind: "request", Capability: capability, Payload: wirePayload, Timestamp: time.Now().UnixMilli(), Transport: "HTTP", Nonce: nonce,
 			Meta: map[string]any{"runtime": "Orquestrador-", "transport": "HTTP", "encoding": "json", "version": protocol.SoulMeshContractVersion, "nonce": nonce, "traceId": correlation}}
 		unsigned, err := canonicalN01Bytes(wire, nonce)
 		if err != nil {
