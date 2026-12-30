@@ -1,0 +1,12 @@
+{
+ "schema":"soul.mesh.native-mechanism/1",
+ "identity":"N07 mesh.knowledge.chunk.audit@1.0.0",
+ "source":{"repository":"agentscope-ai/agentscope","pin":"72f3f6fa0b2fc38b8517f408ab616f0f2bd229e6","file":"src/agentscope/rag/_chunker/_approx_token_chunker.py","sha256":"b0184e3b4ca98aa518f5e01f078fab9b1abd924a9c85255dfd8d59d59502a34d","native":["ApproxTokenChunker._split_text","ApproxTokenChunker._approx_count_tokens"],"semantic_owner":"N03","execution_owner":"N07","persistence_owner":"SARA"},
+ "foundation":"A derived chunk is a bounded view of a section, not a replacement or deletion of its original information, identity or provenance.",
+ "principles":["CC examines source sections and exact native UTF-8 approximate-token boundaries; RO independently checks coverage, section identity and resource bounds, retaining original information.","Overlapping fragments are relations, not separate canonical stores; no cross-section merge or embedding is implied."],
+ "laws":["1..8 distinct caller section IDs, 8192 input UTF-8 bytes total, 1..1024 approximate token size, 0<=overlap<size, <=128 spans. Native uses floor(bytes/4), so this is not tokenizer output or an exact model context limit.","Native spans must match original UTF-8 byte boundaries, cover complete sections with no gaps, retain per-section identity, and agree with independently computed Go spans. No content echo, storage, or embedding.","Use exact source and bridge hashes, bounded subprocess timeout, input/output and concurrency."],
+ "rules":["Invoke exact extracted native methods with only caller-supplied text and bounded config; validate resulting slices against source and return byte coordinates and approximate counts, not transformed or shortened source.","Do not invoke full AgentScope RAG pipeline, model, parser or embedding; follow-up ingestion, if separately authorized, remains with existing SARA authority."],
+ "fruit":{"state":"NATIVE_RUNTIME_SIGNED_MESH_VERIFIED","actual":"N03 to N07 exact source; 2 synthetic ASCII/multibyte UTF-8 sections, 39 bytes, 10 spans; independent coverage verified; 3 invalid requests denied","embedding":false,"persisted":false},
+ "limits":"Approximate token splitter only. Native full chunk pipeline not executed, no inference, indexing, semantic search, user file access or production proof.",
+ "rollback":"Remove optional N07_AGENTSCOPE_PYTHON, N07_AGENTSCOPE_BRIDGE and N07_AGENTSCOPE_SOURCE environment settings; unchanged N03 and SARA ownership."
+}

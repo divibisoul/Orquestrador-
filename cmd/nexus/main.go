@@ -133,6 +133,12 @@ func main() {
 	if err := orchestrator.RegisterSGLangPrefix(e, supergpu.NewSGLangPrefixFromEnv()); err != nil {
 		log.Fatal(err)
 	}
+	if err := orchestrator.RegisterAgentScopeChunk(e, supergpu.NewAgentScopeChunkFromEnv()); err != nil {
+		log.Fatal(err)
+	}
+	if err := orchestrator.RegisterLettaArchive(e, supergpu.NewLettaArchiveFromEnv()); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterVLLMRepetition(e, supergpu.NewVLLMRepetitionFromEnv()); err != nil {
 		log.Fatal(err)
 	}
