@@ -31,6 +31,7 @@ type sandhiEntry struct {
 	hash     [32]byte
 	state    string
 	finished time.Time
+	proof    *LearningCaseObservation
 }
 type sandhiGuard struct {
 	mu      sync.Mutex
