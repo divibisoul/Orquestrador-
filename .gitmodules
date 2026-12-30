@@ -121,3 +121,7 @@
 [submodule "integrations/external/mycelium"]
   path = integrations/external/mycelium
   url = https://github.com/mycelium-io/mycelium.git
+
+[submodule "integrations/external/octos"]
+	path = integrations/external/octos
+	url = https://github.com/lispking/octos.git

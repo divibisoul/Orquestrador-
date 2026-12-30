@@ -70,13 +70,14 @@ type Step struct {
 }
 
 type Observation struct {
-	GoalID        string    `json:"goal_id"`
-	StepID        string    `json:"step_id"`
-	Capability    string    `json:"capability"`
-	OK            bool      `json:"ok"`
-	Peer          string    `json:"peer,omitempty"`
-	LatencyMS     int64     `json:"latency_ms"`
-	CorrelationID string    `json:"correlation_id"`
-	Error         string    `json:"error,omitempty"`
-	At            time.Time `json:"at"`
+	GoalID        string         `json:"goal_id"`
+	StepID        string         `json:"step_id"`
+	Capability    string         `json:"capability"`
+	OK            bool           `json:"ok"`
+	Peer          string         `json:"peer,omitempty"`
+	LatencyMS     int64          `json:"latency_ms"`
+	CorrelationID string         `json:"correlation_id"`
+	Error         string         `json:"error,omitempty"`
+	At            time.Time      `json:"at"`
+	OctosProgress *OctosProgress `json:"octos_progress,omitempty"`
 }
