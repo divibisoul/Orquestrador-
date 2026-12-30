@@ -288,3 +288,16 @@ func TestCCROGatewayUsesStructuredPayloadNotCallerMetadata(t *testing.T) {
 		t.Fatalf("%d %+v", code, out)
 	}
 }
+
+func TestLocalAgentFruitRequiresMeshAuthentication(t *testing.T) {
+	h := newTestGateway(t)
+	wire := canonicalRequest("request", orchestrator.LocalAgentFruitOperation, "local-agent-no-auth", nil)
+	wire["payload"] = map[string]any{"mode": "produce", "a": 3, "b": 4, "consumer": "N03"}
+	if _, code := postWire(t, h, wire); code != http.StatusForbidden {
+		t.Fatalf("local unauth must not execute agent: %d", code)
+	}
+	h.Secret = testSecret
+	if _, code := postWire(t, h, wire); code != http.StatusUnauthorized {
+		t.Fatalf("unsigned request must fail: %d", code)
+	}
+}

@@ -12,4 +12,4 @@ dependencies = [
 ]
 
 [tool.setuptools]
-py-modules = ["graph", "run"]
+py-modules = ["graph", "run", "federated_fruit"]
