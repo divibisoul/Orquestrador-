@@ -36,7 +36,21 @@ func originProof(key, origin, target, domain, cap, corr, b64 string) string {
 	return hex.EncodeToString(m.Sum(nil))
 }
 func NativeOrigin(origin string) bool { return regexp.MustCompile("^N0[1-6]$").MatchString(origin) }
-func goodID(v any) bool               { s, ok := v.(string); return ok && ident.MatchString(s) }
+
+var logicalMediator = map[string]string{"SARA": "N01", "CCRO": "N01", "JEV": "N07"}
+
+func ResolveOrigin(physical string, payload map[string]any, enableLogical bool) (string, bool) {
+	claimed, _ := payload["origin"].(string)
+	if mediator, ok := logicalMediator[claimed]; ok {
+		return claimed, enableLogical && physical == mediator
+	}
+	return physical, NativeOrigin(physical)
+}
+func ownerOrigin(origin string) bool {
+	_, ok := logicalMediator[origin]
+	return NativeOrigin(origin) || ok
+}
+func goodID(v any) bool { s, ok := v.(string); return ok && ident.MatchString(s) }
 func exact(p map[string]any, fields ...string) bool {
 	if len(p) != len(fields) {
 		return false
@@ -50,7 +64,7 @@ func exact(p map[string]any, fields ...string) bool {
 }
 func errc(code string) error { return errors.New(code) }
 func validate(key, origin, cap, corr string, outer map[string]any) (map[string]any, string, error) {
-	if len(key) < 32 || !NativeOrigin(origin) || !goodID(corr) || !exact(outer, "origin", "target", "body_b64", "originProof") || outer["origin"] != origin || outer["target"] != "N07" {
+	if len(key) < 32 || !ownerOrigin(origin) || !goodID(corr) || !exact(outer, "origin", "target", "body_b64", "originProof") || outer["origin"] != origin || outer["target"] != "N07" {
 		return nil, "", errc("CIRCULATION_IDENTITY")
 	}
 	b64, ok := outer["body_b64"].(string)
