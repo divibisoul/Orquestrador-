@@ -24,6 +24,7 @@ type HTTPGateway struct {
 	Secret                    string
 	AllowUnauthenticatedLocal bool
 	N01Circulation            *circulation.Receiver
+	OriginCirculation         map[string]*circulation.Receiver
 }
 type canonicalWireEnvelope struct {
 	Protocol        string            `json:"protocol"`
@@ -57,6 +58,28 @@ func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 	host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
 	if os.Getenv("SOUL_N01_CIRCULATION_ENABLED") == "true" && host == "127.0.0.1" && len(g.Secret) >= 32 && len(key) >= 32 && key != g.Secret && key != os.Getenv("SOUL_MESH_TOKEN") && key != os.Getenv("SOUL_N01_CIRCULATION_KEY") && key != os.Getenv("N07_APP_TOKEN") {
 		g.N01Circulation = circulation.NewReceiver(key, time.Now)
+	}
+	g.OriginCirculation = map[string]*circulation.Receiver{}
+	if os.Getenv("SOUL_N01_CIRCULATION_ENABLED") == "true" && host == "127.0.0.1" && len(g.Secret) >= 32 {
+		keys := map[string]string{"N01": key}
+		for i := 2; i <= 6; i++ {
+			origin := fmt.Sprintf("N0%d", i)
+			keys[origin] = os.Getenv("SOUL_CIRCULATION_" + origin + "_N07_KEY")
+		}
+		for origin, k := range keys {
+			if origin == "N01" || len(k) < 32 || k == g.Secret || k == os.Getenv("SOUL_MESH_TOKEN") || k == os.Getenv("SOUL_N01_CIRCULATION_KEY") || k == os.Getenv("N07_APP_TOKEN") {
+				continue
+			}
+			unique := true
+			for peer, v := range keys {
+				if peer != origin && v == k {
+					unique = false
+				}
+			}
+			if unique {
+				g.OriginCirculation[origin] = circulation.NewOriginReceiver(k, origin, time.Now)
+			}
+		}
 	}
 	return g
 }
@@ -295,7 +318,7 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if capability == circulation.Event || capability == circulation.Control {
-		if wire.Protocol != "soul-mesh/1" || canonicalKind(wire) != "request" || envelope.Source != "N01" || envelope.Target != "N07" || len(g.Secret) < 32 || r.Header.Get("x-soul-mesh-hmac") == "" || r.Header.Get("x-soul-mesh-nonce") == "" || r.Header.Get("x-soul-correlation-id") != envelope.CorrelationID || time.Now().UnixMilli()-wire.Timestamp > 30000 || wire.Timestamp-time.Now().UnixMilli() > 30000 {
+		if wire.Protocol != "soul-mesh/1" || canonicalKind(wire) != "request" || !circulation.NativeOrigin(string(envelope.Source)) || envelope.Target != "N07" || len(g.Secret) < 32 || r.Header.Get("x-soul-mesh-hmac") == "" || r.Header.Get("x-soul-mesh-nonce") == "" || r.Header.Get("x-soul-correlation-id") != envelope.CorrelationID || time.Now().UnixMilli()-wire.Timestamp > 30000 || wire.Timestamp-time.Now().UnixMilli() > 30000 {
 			g.respond(w, 403, envelope, "ERROR", map[string]any{"code": "CIRCULATION_MESH_AUTH_OR_IDENTITY_REQUIRED"})
 			return
 		}
@@ -311,11 +334,15 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 		status := 200
 		switch logical {
 		case "N07":
-			if g.N01Circulation == nil {
+			receiver := g.N01Circulation
+			if envelope.Source != "N01" {
+				receiver = g.OriginCirculation[string(envelope.Source)]
+			}
+			if receiver == nil {
 				g.respond(w, 503, envelope, "ERROR", map[string]any{"code": "CIRCULATION_CONFIG_INVALID"})
 				return
 			}
-			payload, err = g.N01Circulation.Receive(r.Context(), capability, envelope.CorrelationID, wire.Payload)
+			payload, err = receiver.Receive(r.Context(), capability, envelope.CorrelationID, wire.Payload)
 			if err != nil {
 				status = 422
 				switch err.Error() {
@@ -330,7 +357,7 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				}
 			}
 		case "JEV":
-			payload, status, err = circulation.ForwardJEV(r.Context(), os.Getenv("N07_JEV_CIRCULATION_URL"), capability, envelope.CorrelationID, wire.Timestamp, wire.Payload)
+			payload, status, err = circulation.ForwardJEVOrigin(r.Context(), os.Getenv("N07_JEV_CIRCULATION_URL"), string(envelope.Source), capability, envelope.CorrelationID, wire.Timestamp, wire.Payload)
 		default:
 			g.respond(w, 422, envelope, "ERROR", map[string]any{"code": "CIRCULATION_IDENTITY"})
 			return
