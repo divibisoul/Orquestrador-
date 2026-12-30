@@ -1,0 +1,12 @@
+{
+ "identity":"N07-CCRO-RAY-RECIPROCAL-01",
+ "ancestry":{"base_PR185":"6437fe4011b2da6eda6e82811b16ae6470006406","prior_PR184":"a4c148b7a07097d82ef1d15e503637a387733228","local_Ray_mechanism":"bdbf41de7710ff94dc36860021215f98a9837340","N01_PR114":"76a1c8006d9bf0821cd237219eee58a362159613"},
+ "foundation":"N07 maintains its orchestration/compute authority, SARA maintains governance and ledger authority; relationship is authenticated and correlated through N01.",
+ "principle":"Preserve PR184's four typed public methods and historical local metadata aliases without adding a new direct provider route. Preserve PR185's trusted continuity and native paging.",
+ "law":"Mesh requests for CCRO and Ray require signed request kind and exact N07 target; structured wire payload overrides caller-supplied internal alias. New CCRO operations require an explicit active or canary selection; direct mode does not dispatch them.",
+ "rule":"Validate historic metadata and exact version, retain response correlation and provenance, reject private continuity from ordinary peers; read-only Ray capacity proof never allocates resources.",
+ "mechanism":"CCRODescribe/Validate/Transition/Reopen methods, existing canonical Mesh gateway and authenticated exact payload, pinned Ray native residual calculator and independent verification.",
+ "fruits":{"state":"REAL_LOCAL_EXACT_PR185_STACK","native_ray_observed_process_parallelism":9,"free_exclusive_accelerators":0,"nested_CCRO":["describe","validate","transition","reopen"],"historical_PR184_app_metadata":"transition verified", "scope":"isolated real processes, 13 CCRO root gaps, no state persistence or resource allocation"},
+ "limits":["Historical #184 direct test remains preserved on its original branch; reviewed new candidate routes only through Mesh.","Ray cluster, model training, distributed scheduling and production not demonstrated.","No workflow fan-out changes included."],
+ "rollback":"Discard/revert the candidate only and preserve #184/#185 source branches and SARA data; disable optional Ray configuration."
+}

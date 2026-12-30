@@ -124,6 +124,9 @@ func main() {
 	if err := orchestrator.RegisterSuperGPUMeshOperations(e, gpuFederation); err != nil {
 		log.Fatal(err)
 	}
+	if err := orchestrator.RegisterRayCapacity(e, g, supergpu.NewRayCapacityFromEnv()); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterSuperAGIFabricOperations(e); err != nil {
 		log.Fatal(err)
 	}
