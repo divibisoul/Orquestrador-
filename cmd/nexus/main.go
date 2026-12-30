@@ -275,6 +275,10 @@ func main() {
 	if err := orchestrator.RegisterMultiAgentFacadeOperations(e); err != nil {
 		log.Fatal(err)
 	}
+	eccLineage := agentarsenal.NewECCLineageFromEnv()
+	if err := orchestrator.RegisterECCLineage(e, eccLineage); err != nil {
+		log.Fatal(err)
+	}
 	agentArsenalProxy := agentarsenal.NewFromEnv()
 	if err := orchestrator.RegisterProfileAffinity(e, agentArsenalProxy); err != nil {
 		log.Fatal(err)
@@ -452,6 +456,7 @@ func main() {
 		}
 		stats := e.Stats()
 		stats["jev_local_evidence"] = jevLocalEvidence.Status()
+		stats["ecc_lineage"] = eccLineage.Status()
 		if langfuseConfigErr != nil {
 			stats["langfuse_trace_audit"] = observability.LangfuseConfigurationStatus("UNCONFIRMED_CONFIGURATION")
 		} else if langfuseAudit != nil {
