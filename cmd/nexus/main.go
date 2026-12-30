@@ -25,6 +25,7 @@ import (
 	"github.com/divibisoul/Orquestrador-/learning"
 	"github.com/divibisoul/Orquestrador-/mesh"
 	"github.com/divibisoul/Orquestrador-/neural"
+	"github.com/divibisoul/Orquestrador-/observability"
 	"github.com/divibisoul/Orquestrador-/octacore"
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 	"github.com/divibisoul/Orquestrador-/prefrontal"
@@ -435,6 +436,10 @@ func main() {
 	mux.Handle("/api/health/dashboard", health.Handler())
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) { writeJSON(w, http.StatusOK, e.Health()) })
 	fedmlAudit := learning.NewFedMLAnalyticsFromEnv()
+	langfuseAudit, langfuseConfigErr := observability.NewLangfuseAuditFromEnv()
+	if langfuseConfigErr != nil {
+		log.Print("Langfuse local witness configuration unconfirmed; recorder unaffected")
+	}
 	mux.HandleFunc("/status", func(w http.ResponseWriter, r *http.Request) {
 		if err := requireAppBearer(r); err != nil {
 			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": err.Error()})
@@ -442,6 +447,11 @@ func main() {
 		}
 		stats := e.Stats()
 		stats["jev_local_evidence"] = jevLocalEvidence.Status()
+		if langfuseConfigErr != nil {
+			stats["langfuse_trace_audit"] = observability.LangfuseConfigurationStatus("UNCONFIRMED_CONFIGURATION")
+		} else if langfuseAudit != nil {
+			stats["langfuse_trace_audit"] = langfuseAudit.Audit(r.Context(), observability.SnapshotTraces())
+		}
 		if fedmlAudit != nil {
 			routeSnapshot := learningMachine.Snapshot()
 			stats["fedml_route_analytics"] = fedmlAudit.Audit(r.Context(), routeSnapshot)

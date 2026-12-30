@@ -109,3 +109,7 @@
 [submodule "integrations/external/fedml"]
   path = integrations/external/fedml
   url = https://github.com/FedML-AI/FedML.git
+
+[submodule "integrations/external/langfuse"]
+  path = integrations/external/langfuse
+  url = https://github.com/langfuse/langfuse.git
