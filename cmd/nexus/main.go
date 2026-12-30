@@ -253,6 +253,9 @@ func main() {
 	if err := orchestrator.RegisterAgentProfileOperations(e, agentArsenalProxy); err != nil {
 		log.Fatal(err)
 	}
+	if err := orchestrator.RegisterLocalAgentFruit(e); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterAgentArsenalOperations(e, agentArsenalProxy); err != nil {
 		log.Fatal(err)
 	}

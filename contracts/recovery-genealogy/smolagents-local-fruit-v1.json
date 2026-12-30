@@ -1,0 +1,61 @@
+{
+  "state": "CANDIDATE_NATIVE_LOCAL_EXECUTION_PROVEN_SCOPED",
+  "operation": "agent.arsenal.local.fruit@1.0.0",
+  "owner": "N07",
+  "semantic_origin": "N06",
+  "persistence_owner": "SARA",
+  "native_source_pin": "c30b115286e000e98711fae5e85993547b73d826",
+  "dependency_model_pin": "9217f5db79a29953eb74d5343926648285ec7e67",
+  "foundation": "Peer identities remain distinct; existing Mesh shared-domain signed contract; native SmolAgents executes bounded operations.",
+  "principle": "An inherited fruit is a verified actual result, not an instruction, caller value or identity transfer.",
+  "law": "Intended distinct peer, immutable server-side digest, fresh correlation, one consumption, TTL and bounded compute.",
+  "rule": "A producer returns validated model output; consumer supplies only parent digest; N07 forwards stored actual value to second native agent.",
+  "mechanism": "Existing N07 Agent Arsenal; opt-in pinned runner, authenticated loopback local model, no external tools or paid provider.",
+  "measurement": {
+    "scope": "local arithmetic fixture",
+    "actual_model_invocations": 4,
+    "input_tokens": [
+      995,
+      1008,
+      995,
+      1008
+    ],
+    "output_tokens": [
+      20,
+      20,
+      20,
+      20
+    ],
+    "result_values": [
+      7,
+      8,
+      5,
+      6
+    ],
+    "negative_mesh_requests_rejected": 5,
+    "producer_consumer_pairs": [
+      [
+        "N06",
+        "N03"
+      ],
+      [
+        "N03",
+        "N06"
+      ]
+    ]
+  },
+  "fruit": "Child digest links verified parent; no durable storage or production claim.",
+  "return": "Reopen on errors, unauthorized peer, source hash mismatch, expired or consumed parent, and capacity limit.",
+  "reversal": "Disable opt-in operation; ephemeral state expires or process stops; no durable schema or authority change.",
+  "limits": [
+    "two-stage bounded arithmetic only",
+    "no general task or profile activation",
+    "shared-domain HMAC, not isolated peer keys",
+    "no SARA persistence",
+    "not production"
+  ],
+  "anti_repetition": {
+    "observed_failure": "Reverse consumer model returned original 5 instead of 6; independent validator rejected, no child created.",
+    "correction": "Explicit equation with inherited operand instead of ambiguous reference; original validation retained; both directions rerun."
+  }
+}
