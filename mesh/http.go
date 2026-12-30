@@ -7,8 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/divibisoul/Orquestrador-/circulation"
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 	"github.com/divibisoul/Orquestrador-/protocol"
+	"net"
 	"net/http"
 	"os"
 	"strconv"
@@ -21,6 +23,7 @@ type HTTPGateway struct {
 	Engine                    *orchestrator.Engine
 	Secret                    string
 	AllowUnauthenticatedLocal bool
+	N01Circulation            *circulation.Receiver
 }
 type canonicalWireEnvelope struct {
 	Protocol        string            `json:"protocol"`
@@ -49,7 +52,13 @@ var seenHeaderNonces = map[string]int64{}
 const headerNonceReplayWindowMs = int64(120000)
 
 func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
-	return &HTTPGateway{Engine: engine, Secret: strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")), AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true")}
+	g := &HTTPGateway{Engine: engine, Secret: strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET")), AllowUnauthenticatedLocal: strings.EqualFold(strings.TrimSpace(os.Getenv("N07_MESH_ALLOW_UNAUTH_LOCAL")), "true")}
+	key := os.Getenv("SOUL_N01_CIRCULATION_N07_KEY")
+	host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
+	if os.Getenv("SOUL_N01_CIRCULATION_ENABLED") == "true" && host == "127.0.0.1" && len(g.Secret) >= 32 && len(key) >= 32 && key != g.Secret && key != os.Getenv("SOUL_MESH_TOKEN") && key != os.Getenv("SOUL_N01_CIRCULATION_KEY") && key != os.Getenv("N07_APP_TOKEN") {
+		g.N01Circulation = circulation.NewReceiver(key, time.Now)
+	}
+	return g
 }
 func (g *HTTPGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) { g.Handler(w, r) }
 func (g *HTTPGateway) authenticated(envelope protocol.MeshEnvelope) error {
@@ -283,6 +292,54 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 	capability := canonicalCapability(wire)
 	if capability == "" {
 		g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "capability is required"})
+		return
+	}
+	if capability == circulation.Event || capability == circulation.Control {
+		if wire.Protocol != "soul-mesh/1" || canonicalKind(wire) != "request" || envelope.Source != "N01" || envelope.Target != "N07" || len(g.Secret) < 32 || r.Header.Get("x-soul-mesh-hmac") == "" || r.Header.Get("x-soul-mesh-nonce") == "" || r.Header.Get("x-soul-correlation-id") != envelope.CorrelationID || time.Now().UnixMilli()-wire.Timestamp > 30000 || wire.Timestamp-time.Now().UnixMilli() > 30000 {
+			g.respond(w, 403, envelope, "ERROR", map[string]any{"code": "CIRCULATION_MESH_AUTH_OR_IDENTITY_REQUIRED"})
+			return
+		}
+		host, _, _ := net.SplitHostPort(os.Getenv("N07_HTTP_ADDR"))
+		remote, _, _ := net.SplitHostPort(r.RemoteAddr)
+		if os.Getenv("SOUL_N01_CIRCULATION_ENABLED") != "true" || host != "127.0.0.1" || net.ParseIP(remote) == nil || !net.ParseIP(remote).IsLoopback() {
+			g.respond(w, 503, envelope, "ERROR", map[string]any{"code": "CIRCULATION_DISABLED"})
+			return
+		}
+		logical, _ := wire.Payload["target"].(string)
+		var payload map[string]any
+		var err error
+		status := 200
+		switch logical {
+		case "N07":
+			if g.N01Circulation == nil {
+				g.respond(w, 503, envelope, "ERROR", map[string]any{"code": "CIRCULATION_CONFIG_INVALID"})
+				return
+			}
+			payload, err = g.N01Circulation.Receive(r.Context(), capability, envelope.CorrelationID, wire.Payload)
+			if err != nil {
+				status = 422
+				switch err.Error() {
+				case "CIRCULATION_AUTH_REQUIRED":
+					status = 403
+				case "CIRCULATION_RATE_LIMIT", "CIRCULATION_CAPACITY":
+					status = 429
+				case "CIRCULATION_DUPLICATE":
+					status = 409
+				case "CIRCULATION_UNCONFIRMED":
+					status = 502
+				}
+			}
+		case "JEV":
+			payload, status, err = circulation.ForwardJEV(r.Context(), os.Getenv("N07_JEV_CIRCULATION_URL"), capability, envelope.CorrelationID, wire.Timestamp, wire.Payload)
+		default:
+			g.respond(w, 422, envelope, "ERROR", map[string]any{"code": "CIRCULATION_IDENTITY"})
+			return
+		}
+		if err != nil {
+			g.respond(w, status, envelope, "ERROR", map[string]any{"code": err.Error()})
+			return
+		}
+		g.respond(w, 200, envelope, "TASK_RESULT", payload)
 		return
 	}
 	if strings.HasPrefix(capability, "sara.ccro.") || capability == orchestrator.RayCapacityOperation {

@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/divibisoul/Orquestrador-/circulation"
 	"github.com/divibisoul/Orquestrador-/orchestrator"
 )
 
@@ -56,7 +57,7 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.base.Handler(w, r)
 		return
 	}
-	if strings.HasPrefix(capability, "sara.continuity.") || isLocalOperation(g.engine, capability) {
+	if capability == circulation.Event || capability == circulation.Control || strings.HasPrefix(capability, "sara.continuity.") || isLocalOperation(g.engine, capability) {
 		r.Body = ioNopCloser(bytes.NewReader(body))
 		g.base.Handler(w, r)
 		return
