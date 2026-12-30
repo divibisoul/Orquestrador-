@@ -9,7 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
-	"os"
+
 	"strconv"
 	"strings"
 	"time"
@@ -21,10 +21,11 @@ import (
 // SARAProxy is the N07 -> SARA service boundary.
 // It does not reproduce SARA internals; it transports requests/results.
 type SARAProxy struct {
-	BaseURL string
-	Token   string
-	Client  *http.Client
-	Timeout time.Duration
+	BaseURL     string
+	Token       string
+	Client      *http.Client
+	Timeout     time.Duration
+	MeshRouting *SaraMeshRouting
 }
 
 func NewSARAProxy(cfg Config) *SARAProxy {
@@ -41,11 +42,22 @@ func NewSARAProxy(cfg Config) *SARAProxy {
 }
 
 func (p *SARAProxy) Configured() bool {
-	return p != nil && p.BaseURL != "" && p.Token != ""
+	if p == nil {
+		return false
+	}
+	if p.MeshRouting != nil {
+		if p.MeshRouting.Mode == "active" {
+			return p.MeshRouting.ready && p.MeshRouting.call != nil
+		}
+		if p.MeshRouting.Mode == "canary" {
+			return p.MeshRouting.ready && p.MeshRouting.call != nil && p.BaseURL != "" && p.Token != ""
+		}
+	}
+	return p.BaseURL != "" && p.Token != ""
 }
 
-func (p *SARAProxy) request(ctx context.Context, method, path string, body any, correlationID string, out *map[string]any) error {
-	if p == nil || !p.Configured() {
+func (p *SARAProxy) directRequest(ctx context.Context, method, path string, body any, correlationID string, out *map[string]any) error {
+	if p == nil || p.BaseURL == "" || p.Token == "" {
 		return errors.New("SARA service is not configured")
 	}
 	if ctx == nil {
@@ -189,117 +201,6 @@ func (p *SARAProxy) ContinuityRecoverPage(ctx context.Context, scopeUser, scopeA
 	return out, nil
 }
 
-func (p *SARAProxy) ContinuityRecoverAll(ctx context.Context, scopeUser, scopeAgent string, includeClosed bool, query string, correlationID string) (map[string]any, error) {
-	const pageSize = 100
-	const maxPages = 10
-	var allRecords []any
-	var lastPage map[string]any
-	offset := 0
-	snapshotAt := ""
-	totalCount := -1
-	pagesFetched := 0
-	for pageNumber := 0; pageNumber < maxPages; pageNumber++ {
-		page, err := p.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, query, pageSize, offset, snapshotAt, correlationID)
-		if err != nil {
-			return nil, err
-		}
-		lastPage = page
-		pagesFetched++
-		pageSnapshot, ok := page["snapshot_at"].(string)
-		if !ok || strings.TrimSpace(pageSnapshot) == "" {
-			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: SARA response omitted snapshot_at")
-		}
-		if snapshotAt == "" {
-			snapshotAt = pageSnapshot
-		} else if snapshotAt != pageSnapshot {
-			return nil, errors.New("CONTINUITY_RECOVERY_SNAPSHOT_CHANGED")
-		}
-		integrityVerified, ok := page["integrity_verified"].(bool)
-		if !ok || !integrityVerified {
-			return nil, errors.New("CONTINUITY_RECOVERY_INTEGRITY_UNVERIFIED")
-		}
-		scope, ok := page["scope"].(map[string]any)
-		if !ok || scope["scope_user"] != scopeUser || scope["scope_agent"] != scopeAgent {
-			return nil, errors.New("CONTINUITY_RECOVERY_SCOPE_MISMATCH")
-		}
-		pageOffset, ok := page["offset"].(float64)
-		if !ok {
-			if raw, okInt := page["offset"].(int); okInt {
-				pageOffset, ok = float64(raw), true
-			}
-		}
-		if !ok || int(pageOffset) != offset {
-			return nil, errors.New("CONTINUITY_RECOVERY_OFFSET_MISMATCH")
-		}
-		pageRecords, ok := page["records"].([]any)
-		if !ok {
-			return nil, errors.New("continuity recovery response records must be an array")
-		}
-		pageCount, ok := page["recovered_count"].(float64)
-		if !ok {
-			if raw, okInt := page["recovered_count"].(int); okInt {
-				pageCount, ok = float64(raw), true
-			}
-		}
-		if !ok || int(pageCount) != len(pageRecords) {
-			return nil, errors.New("CONTINUITY_RECOVERY_COUNT_MISMATCH")
-		}
-		allRecords = append(allRecords, pageRecords...)
-		rawTotal, hasTotal := page["total_count"].(float64)
-		if !hasTotal {
-			if rawInt, okInt := page["total_count"].(int); okInt {
-				rawTotal, hasTotal = float64(rawInt), true
-			}
-		}
-		if !hasTotal {
-			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: SARA response omitted total_count")
-		}
-		if totalCount < 0 {
-			totalCount = int(rawTotal)
-		} else if totalCount != int(rawTotal) {
-			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: total_count changed between pages")
-		}
-		if totalCount > pageSize*maxPages {
-			return nil, fmt.Errorf("CONTINUITY_RECOVERY_INCOMPLETE: %d open records exceed the safe preflight ceiling", totalCount)
-		}
-		truncated, hasTruncated := page["truncated"].(bool)
-		if !hasTruncated {
-			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: SARA response omitted truncation state")
-		}
-		if !truncated {
-			break
-		}
-		nextOffset, ok := page["next_offset"].(float64)
-		if !ok {
-			if raw, okInt := page["next_offset"].(int); okInt {
-				nextOffset = float64(raw)
-				ok = true
-			}
-		}
-		if !ok || int(nextOffset) <= offset {
-			return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: pagination cursor did not advance")
-		}
-		offset = int(nextOffset)
-		if pageNumber == maxPages-1 {
-			return nil, fmt.Errorf("CONTINUITY_RECOVERY_INCOMPLETE: more than %d pages remain", maxPages)
-		}
-	}
-	if lastPage == nil {
-		return nil, errors.New("CONTINUITY_RECOVERY_EMPTY_RESPONSE")
-	}
-	lastPage["records"] = allRecords
-	lastPage["recovered_count"] = len(allRecords)
-	lastPage["total_count"] = totalCount
-	lastPage["truncated"] = false
-	lastPage["next_offset"] = nil
-	lastPage["pages_fetched"] = pagesFetched
-	lastPage["recovery_complete"] = len(allRecords) == totalCount
-	if !lastPage["recovery_complete"].(bool) {
-		return nil, errors.New("CONTINUITY_RECOVERY_INCOMPLETE: recovered count does not match total count")
-	}
-	return lastPage, nil
-}
-
 func (p *SARAProxy) ContinuityStatus(ctx context.Context, correlationID string) (map[string]any, error) {
 	var out map[string]any
 	if err := p.request(ctx, http.MethodGet, "/v1/continuity/status", nil, correlationID, &out); err != nil {
@@ -329,104 +230,6 @@ func (p *SARAProxy) Trace(ctx context.Context, cycleID, correlationID string) (m
 	return out, err
 }
 
-func trustedContinuityScope() (string, string, error) {
-	user := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_USER"))
-	if user == "" {
-		return "", "", errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: SOUL_CONTINUITY_SCOPE_USER is required")
-	}
-	agent := strings.TrimSpace(os.Getenv("SOUL_CONTINUITY_SCOPE_AGENT"))
-	if agent == "" {
-		agent = "SOUL.N07"
-	}
-	if len(user) > 256 || len(agent) > 128 {
-		return "", "", errors.New("CONTINUITY_SCOPE_INVALID: deployment scope exceeds SARA limits")
-	}
-	return user, agent, nil
-}
-
-func preserveContinuityRequestValue(target map[string]any, key string, value any) {
-	if value == nil {
-		return
-	}
-	historyKey := key + "_history"
-	history, _ := target[historyKey].([]any)
-	history = append(history, map[string]any{
-		"value":              value,
-		"source":             "REQUEST_PAYLOAD",
-		"verification_state": "UNVERIFIED",
-	})
-	target[historyKey] = history
-}
-
-func setTrustedContinuityValue(target map[string]any, key string, value any, provenance string) {
-	if previous, exists := target[key]; exists {
-		preserveContinuityRequestValue(target, key, previous)
-	}
-	target[key] = value
-	target[key+"_provenance"] = provenance
-}
-
-func markContinuityRequestValueUnverified(target map[string]any, key string) {
-	if _, exists := target[key]; exists {
-		target[key+"_provenance"] = "REQUEST_PAYLOAD_UNVERIFIED"
-	}
-}
-
-// EnrichContinuityRecord preserves caller payloads as unverified history while
-// applying deployment-owned scope and execution-derived provenance.
-func EnrichContinuityRecord(
-	record map[string]any,
-	scopeUser, scopeAgent, operation, traceID, correlationID, relationID string,
-	fieldSnapshot, recovery map[string]any,
-) error {
-	if record == nil {
-		return errors.New("continuity record is required")
-	}
-	if strings.TrimSpace(scopeUser) == "" || strings.TrimSpace(scopeAgent) == "" {
-		return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED: trusted deployment scope is required")
-	}
-
-	setTrustedContinuityValue(record, "scope_user", scopeUser, "TRUSTED_DEPLOYMENT_CONFIGURATION")
-	setTrustedContinuityValue(record, "scope_agent", scopeAgent, "TRUSTED_DEPLOYMENT_CONFIGURATION")
-	setTrustedContinuityValue(record, "source", "N07:"+operation, "N07_EXECUTION")
-	setTrustedContinuityValue(record, "source_ref", traceID, "N07_TRACE")
-	setTrustedContinuityValue(record, "correlation_id", correlationID, "N07_CORRELATION")
-
-	if strings.TrimSpace(relationID) != "" {
-		setTrustedContinuityValue(record, "relation_id", strings.TrimSpace(relationID), "REQUEST_RELATION_METADATA")
-	} else {
-		markContinuityRequestValueUnverified(record, "relation_id")
-	}
-
-	relationContext, ok := record["relation_context"].(map[string]any)
-	if !ok {
-		if existing, exists := record["relation_context"]; exists && existing != nil {
-			return errors.New("continuity record relation_context must be an object")
-		}
-		relationContext = make(map[string]any)
-	}
-	participants := []any{
-		map[string]any{"id": scopeUser, "role": "user", "provenance": "TRUSTED_DEPLOYMENT_CONFIGURATION"},
-		map[string]any{"id": scopeAgent, "role": "agent", "provenance": "TRUSTED_DEPLOYMENT_CONFIGURATION"},
-	}
-	setTrustedContinuityValue(relationContext, "participants", participants, "N07_EXECUTION_CONTEXT")
-	setTrustedContinuityValue(relationContext, "n07_operation", operation, "N07_EXECUTION")
-	setTrustedContinuityValue(relationContext, "correlation_id", correlationID, "N07_CORRELATION")
-
-	if fieldSnapshot != nil {
-		setTrustedContinuityValue(relationContext, "soul_field_snapshot", fieldSnapshot, "N07_PREFLIGHT_DISCOVERY")
-	} else {
-		markContinuityRequestValueUnverified(relationContext, "soul_field_snapshot")
-	}
-	if recovery != nil {
-		setTrustedContinuityValue(relationContext, "continuity_recovery", recovery, "N07_PREFLIGHT_RECOVERY")
-	} else {
-		markContinuityRequestValueUnverified(relationContext, "continuity_recovery")
-	}
-	record["relation_context"] = relationContext
-	return nil
-}
-
 func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 	if e == nil {
 		return errors.New("orchestrator engine is required")
@@ -453,6 +256,11 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 					return protocol.Result{}, fmt.Errorf("metadata.sara_context_json: %w", err)
 				}
 				federatedContext["request_context_provenance"] = "CALLER_SUPPLIED_UNVERIFIED"
+				for _, key := range []string{"continuity_recovery_provenance", "soul_field_snapshot_provenance"} {
+					if _, exists := federatedContext[key]; exists {
+						federatedContext[key] = "CALLER_SUPPLIED_UNVERIFIED"
+					}
+				}
 			}
 			if rawRecovery := strings.TrimSpace(message.Metadata["continuity_recovery_json"]); rawRecovery != "" &&
 				message.Metadata["continuity_recovery_provenance"] == "N07_PREFLIGHT_RECOVERY" {
@@ -481,7 +289,7 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			} else {
 				out, err = proxy.Cycle(ctx, input, cycleID, message.CorrelationID)
 			}
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.audit@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			input := strings.TrimSpace(message.Metadata["sara_input"])
@@ -489,7 +297,7 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				return protocol.Result{}, errors.New("metadata.sara_input is required")
 			}
 			out, err := proxy.Audit(ctx, input, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.regenerate@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			input := strings.TrimSpace(message.Metadata["sara_input"])
@@ -497,20 +305,20 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				return protocol.Result{}, errors.New("metadata.sara_input is required")
 			}
 			out, err := proxy.Regenerate(ctx, input, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.state@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			out, err := proxy.State(ctx, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.capabilities@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			out, err := proxy.Capabilities(ctx, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.trace@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			cycleID := strings.TrimSpace(message.Metadata["sara_cycle_id"])
 			out, err := proxy.Trace(ctx, cycleID, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.continuity.record@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			raw := strings.TrimSpace(message.Metadata["sara_record_json"])
@@ -525,12 +333,12 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 			if err != nil {
 				return protocol.Result{}, err
 			}
-			// The record payload is untrusted input; preserve it as provenance
-			// history while applying deployment-owned scope and execution context.
-			if err := EnrichContinuityRecord(
-				record, scopeUser, scopeAgent, message.Operation, message.TraceID,
-				message.CorrelationID, message.Metadata["continuity_relation_id"], nil, nil,
-			); err != nil {
+			if proxy.ProtectedContinuityMode() {
+				if err := CheckContinuityRecordScope(record, scopeUser, scopeAgent); err != nil {
+					return protocol.Result{}, err
+				}
+			}
+			if err := EnrichContinuityRecord(record, scopeUser, scopeAgent, message.Operation, message.TraceID, message.CorrelationID, message.Metadata["continuity_relation_id"], nil, nil); err != nil {
 				return protocol.Result{}, err
 			}
 			requireDurable := true
@@ -541,13 +349,23 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				}
 				requireDurable = parsed
 			}
+			if proxy.ProtectedContinuityMode() && !requireDurable {
+				return protocol.Result{}, errors.New("CONTINUITY_DURABILITY_REQUIRED")
+			}
 			out, err := proxy.ContinuityRecord(ctx, record, requireDurable, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.continuity.recover@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			scopeUser, scopeAgent, err := trustedContinuityScope()
 			if err != nil {
 				return protocol.Result{}, err
+			}
+			if proxy.ProtectedContinuityMode() {
+				for key, expected := range map[string]string{"sara_scope_user": scopeUser, "sara_scope_agent": scopeAgent} {
+					if supplied := strings.TrimSpace(message.Metadata[key]); supplied != "" && supplied != expected {
+						return protocol.Result{}, errors.New("CONTINUITY_SCOPE_DENIED")
+					}
+				}
 			}
 			includeClosed := false
 			if raw := strings.TrimSpace(message.Metadata["sara_include_closed"]); raw != "" {
@@ -574,11 +392,11 @@ func RegisterSARAOperations(e *orchestrator.Engine, proxy *SARAProxy) error {
 				offset = parsed
 			}
 			out, err := proxy.ContinuityRecoverPage(ctx, scopeUser, scopeAgent, includeClosed, message.Metadata["sara_query"], limit, offset, message.Metadata["sara_snapshot_at"], message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 		{"sara.continuity.status@1.0.0", func(ctx context.Context, message protocol.Message) (protocol.Result, error) {
 			out, err := proxy.ContinuityStatus(ctx, message.CorrelationID)
-			return saraResult(message, out, err)
+			return proxy.saraResult(message, out, err)
 		}},
 	}
 
@@ -605,10 +423,22 @@ func replaceContextValueWithHistory(target map[string]any, key string, value any
 	target[key] = value
 }
 
-func saraResult(message protocol.Message, payload map[string]any, err error) (protocol.Result, error) {
+func (p *SARAProxy) saraResult(message protocol.Message, payload map[string]any, err error) (protocol.Result, error) {
 	metadata := map[string]string{
 		"sara_transport":   "HTTP",
 		"sara_result_json": "{}",
+	}
+	if p.MeshRouting != nil && p.MeshRouting.selected(message.Operation) {
+		metadata["sara_transport"] = "SOUL_MESH_VIA_N01"
+		metadata["sara_owner"] = "SARA"
+		if err == nil {
+			metadata["sara_transport_state"] = "VERIFIED_CORRELATED_RELAY"
+		} else {
+			metadata["sara_transport_state"] = "UNCONFIRMED"
+		}
+		if err != nil && strings.Contains(err.Error(), "SARA_MESH_ROUTE_LACUNA") {
+			metadata["sara_transport_state"] = "NOT_DISPATCHED_LACUNA"
+		}
 	}
 	if payload != nil {
 		raw, marshalErr := json.Marshal(payload)

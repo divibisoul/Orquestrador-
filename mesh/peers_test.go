@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"os"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -153,5 +155,27 @@ func TestPeerClientObserveRouteDoesNotRewriteOutcome(t *testing.T) {
 	p.observeRoute(protocol.N01, "core.health", "corr-test", true)
 	if len(o.outcomes) != 1 || o.outcomes[0] != "N01:core.health:corr-test:true" {
 		t.Fatalf("unexpected observed outcome: %#v", o.outcomes)
+	}
+}
+
+func TestMutatingMeshAttemptDoesNotRetryUncertainResponse(t *testing.T) {
+	var calls atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		w.WriteHeader(http.StatusServiceUnavailable)
+		w.Write([]byte("{}"))
+	}))
+	defer server.Close()
+	t.Setenv("SOUL_MESH_N01_URL", server.URL)
+	t.Setenv("SOUL_MESH_HMAC_SECRET", "0123456789abcdef0123456789abcdef")
+	p, err := NewPeerClient(server.Client())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = p.CallWithCorrelation(context.Background(), "N01", "sara.continuity.record@1.0.0", map[string]any{}, "fixture"); err == nil {
+		t.Fatal("uncertain response accepted")
+	}
+	if calls.Load() != 1 {
+		t.Fatal("mutation retried", calls.Load())
 	}
 }

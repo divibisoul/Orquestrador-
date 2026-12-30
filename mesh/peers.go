@@ -303,6 +303,9 @@ func (p *PeerClient) CallBest(ctx context.Context, capability string, payload ma
 			return result, peer.Nucleus, nil
 		}
 		p.observeRoute(peer.Nucleus, capability, correlation, false)
+		if !peerReadOnly(capability) {
+			return result, peer.Nucleus, fmt.Errorf("peer effect unconfirmed; no failover: %w", err)
+		}
 	}
 	return nil, "", fmt.Errorf("no healthy peer exposes executable capability: %s", capability)
 }
@@ -359,6 +362,17 @@ func splitPeerCapabilityVersion(value string) (string, string) {
 	return parts[0], parts[1]
 }
 
+func peerReadOnly(capability string) bool {
+	switch strings.TrimSpace(capability) {
+	case "mesh.ping", "mesh.handshake", "mesh.health", "mesh.describe", "mesh.discovery", "mesh.capabilities",
+		"capability.list", "mesh.resident.describe@1.0.0", "sara.health", "sara.state", "sara.capabilities", "sara.trace",
+		"learning.stats@1.0.0", "learning.routes@1.0.0", "neural.parameters@1.0.0":
+		return true
+	default:
+		return false
+	}
+}
+
 func (p *PeerClient) call(ctx context.Context, nucleus, capability string, payload map[string]any, correlation string) (map[string]any, error) {
 	p.mu.RLock()
 	peer, ok := p.peers[nucleus]
@@ -381,17 +395,22 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 	}
 
 	var lastErr error
-	for attempt := 1; attempt <= p.maxRetry; attempt++ {
+	maxAttempts := 1
+	if peerReadOnly(capability) && p.maxRetry > 1 {
+		maxAttempts = p.maxRetry
+	}
+	messageID := protocol.NewTraceID()
+	for attempt := 1; attempt <= maxAttempts; attempt++ {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		messageID := protocol.NewTraceID()
 		nonce := protocol.NewTraceID()
 		wirePayload := payload
 		if wirePayload == nil {
 			wirePayload = map[string]any{}
 		}
-		wire := canonicalWireEnvelope{Protocol: "soul-mesh/1", ContractVersion: protocol.SoulMeshContractVersion, ID: messageID, CorrelationID: correlation, Source: protocol.N07, Target: nucleus, Kind: "request", Capability: capability, Payload: wirePayload, Timestamp: time.Now().UnixMilli(), Nonce: nonce}
+		wire := canonicalWireEnvelope{Protocol: "soul-mesh/1", ContractVersion: protocol.SoulMeshContractVersion, ID: messageID, CorrelationID: correlation, Source: protocol.N07, Target: nucleus, Kind: "request", Capability: capability, Payload: wirePayload, Timestamp: time.Now().UnixMilli(), Nonce: nonce,
+			Meta: map[string]any{"runtime": "Orquestrador-", "transport": "HTTP", "encoding": "json", "version": protocol.SoulMeshContractVersion, "nonce": nonce, "traceId": correlation}}
 		unsigned, err := canonicalN01Bytes(wire, nonce)
 		if err != nil {
 			return nil, err
@@ -412,13 +431,18 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 		req.Header.Set("X-Soul-Correlation-Id", correlation)
 		req.Header.Set("X-Soul-Mesh-Nonce", nonce)
 		req.Header.Set("X-Soul-Mesh-HMAC", wire.HMAC)
+		if token := strings.TrimSpace(os.Getenv("SOUL_MESH_" + nucleus + "_TOKEN")); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		} else if token := strings.TrimSpace(os.Getenv("SOUL_MESH_TOKEN")); token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
 		started := time.Now()
 		resp, err := p.client.Do(req)
 		latency := time.Since(started)
 		if err != nil {
 			lastErr = err
 			p.recordFailure(nucleus, latency, err.Error())
-			if attempt < p.maxRetry {
+			if attempt < maxAttempts {
 				if err := waitBackoff(ctx, attempt); err != nil {
 					return nil, err
 				}
@@ -432,24 +456,13 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 		if decodeErr != nil {
 			lastErr = decodeErr
 			p.recordFailure(nucleus, latency, decodeErr.Error())
-			if attempt < p.maxRetry {
+			if attempt < maxAttempts {
 				if err := waitBackoff(ctx, attempt); err != nil {
 					return nil, err
 				}
 				continue
 			}
 			return nil, decodeErr
-		}
-		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			lastErr = fmt.Errorf("peer request failed: %s", resp.Status)
-			p.recordFailure(nucleus, latency, lastErr.Error())
-			if attempt < p.maxRetry && (resp.StatusCode == 408 || resp.StatusCode == 429 || resp.StatusCode >= 500) {
-				if err := waitBackoff(ctx, attempt); err != nil {
-					return nil, err
-				}
-				continue
-			}
-			return result, lastErr
 		}
 		if result["contractVersion"] != protocol.SoulMeshContractVersion {
 			lastErr = errors.New("mesh response contract version mismatch")
@@ -466,6 +479,11 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 			p.recordFailure(nucleus, latency, lastErr.Error())
 			return nil, lastErr
 		}
+		if result["source"] != nucleus || result["target"] != protocol.N07 || result["capability"] != capability {
+			lastErr = errors.New("mesh response identity or capability mismatch")
+			p.recordFailure(nucleus, latency, lastErr.Error())
+			return nil, lastErr
+		}
 		if result["kind"] != "response" && result["kind"] != "error" {
 			lastErr = errors.New("mesh response kind mismatch")
 			p.recordFailure(nucleus, latency, lastErr.Error())
@@ -475,6 +493,21 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 			lastErr = err
 			p.recordFailure(nucleus, latency, err.Error())
 			return nil, err
+		}
+		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+			lastErr = fmt.Errorf("peer request failed: %s", resp.Status)
+			p.recordFailure(nucleus, latency, lastErr.Error())
+			if attempt < maxAttempts && (resp.StatusCode == 408 || resp.StatusCode == 429 || resp.StatusCode >= 500) {
+				if err := waitBackoff(ctx, attempt); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			return result, lastErr
+		}
+		if result["kind"] == "error" {
+			p.recordSuccess(nucleus, latency)
+			return result, fmt.Errorf("peer authenticated error: %s/%s", nucleus, capability)
 		}
 		p.recordSuccess(nucleus, latency)
 		return result, nil
