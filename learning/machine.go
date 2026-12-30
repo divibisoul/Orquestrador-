@@ -95,6 +95,7 @@ type Machine struct {
 	persistFailures atomic.Uint64
 	restored        atomic.Uint64
 	sandhi          *sandhiGuard
+	sandhiObserver  SandhiObserver
 }
 
 func New(n *neural.Network, c *prefrontal.Cortex, store Store) (*Machine, error) {
@@ -189,7 +190,7 @@ func (m *Machine) persist(ctx context.Context, exp Experience) error {
 	return nil
 }
 
-func (m *Machine) updateRoute(exp Experience) {
+func (m *Machine) updateRoute(exp Experience) RouteState {
 	key := routeKey(exp.Source, exp.Target, exp.Capability)
 	reward := clampReward(exp.Reward)
 	confidence := clampConfidence(exp.Confidence)
@@ -208,6 +209,7 @@ func (m *Machine) updateRoute(exp Experience) {
 	state.Weight = math.Max(0, math.Min(1, state.Weight+m.learningRate*reward*confidence))
 	state.UpdatedAt = time.Now().UTC()
 	m.routes[key] = state
+	return state
 }
 
 func (m *Machine) prepare(exp Experience) Experience {
@@ -257,11 +259,16 @@ func (m *Machine) Learn(ctx context.Context, exp Experience) error {
 	}
 	state := "uncertain"
 	defer func() { finish(state) }()
+	observer := m.observer()
+	var observation SandhiObservation
+	if observer != nil {
+		observation = prepareSandhi(exp, "neural.learn@1.0.0")
+	}
 	if err := m.neural.Learn(exp.Input, exp.TargetVector); err != nil {
 		state = "rejected"
 		return err
 	}
-	m.updateRoute(exp)
+	route := m.updateRoute(exp)
 	if _, err := m.cortex.ObserveLearningOutcome(exp.ID, exp.Capability, exp.Outcome, exp.Reward, exp.Confidence); err != nil {
 		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
@@ -271,6 +278,7 @@ func (m *Machine) Learn(ctx context.Context, exp Experience) error {
 		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
 	state = "applied"
+	finishSandhi(observer, observation, route, m.store != nil)
 	return nil
 }
 
@@ -297,7 +305,12 @@ func (m *Machine) Feedback(ctx context.Context, exp Experience) error {
 	}
 	state := "uncertain"
 	defer func() { finish(state) }()
-	m.updateRoute(exp)
+	observer := m.observer()
+	var observation SandhiObservation
+	if observer != nil {
+		observation = prepareSandhi(exp, "learning.feedback@1.0.0")
+	}
+	route := m.updateRoute(exp)
 	if _, err := m.cortex.ObserveLearningOutcome(exp.ID, exp.Capability, exp.Outcome, exp.Reward, exp.Confidence); err != nil {
 		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
@@ -307,6 +320,7 @@ func (m *Machine) Feedback(ctx context.Context, exp Experience) error {
 		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
 	state = "applied"
+	finishSandhi(observer, observation, route, m.store != nil)
 	return nil
 }
 

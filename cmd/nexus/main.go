@@ -18,6 +18,7 @@ import (
 	"github.com/divibisoul/Orquestrador-/api"
 	"github.com/divibisoul/Orquestrador-/api/health"
 	"github.com/divibisoul/Orquestrador-/backend"
+	"github.com/divibisoul/Orquestrador-/circulation"
 	"github.com/divibisoul/Orquestrador-/cognitive"
 	"github.com/divibisoul/Orquestrador-/cooperation"
 	"github.com/divibisoul/Orquestrador-/jev"
@@ -189,6 +190,19 @@ func main() {
 	for _, peer := range peerClient.ConfiguredPeers() {
 		if peer.Nucleus == protocol.N01 && len(strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET"))) >= 32 {
 			meshSaraReady = true
+		}
+	}
+	if os.Getenv("SOUL_SANDHI_OBSERVATION_ENABLED") == "true" {
+		if meshSaraReady {
+			publisher, observationErr := circulation.NewLearningSandhiPublisher(peerClient.CallWithCorrelation, os.Getenv("SOUL_CIRCULATION_N07_CCRO_KEY"))
+			if observationErr != nil {
+				log.Printf("N07 Sandhi observation BLOQUEADO: %v", observationErr)
+			} else {
+				learningMachine.SetSandhiObserver(publisher.Observe)
+				defer publisher.Close()
+			}
+		} else {
+			log.Print("N07 Sandhi observation BLOQUEADO: N01 authenticated Mesh route missing")
 		}
 	}
 	if err := saraProxy.ConfigureMeshFromEnv(peerClient.CallWithCorrelation, meshSaraReady); err != nil {
