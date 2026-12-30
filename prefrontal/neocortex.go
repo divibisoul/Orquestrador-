@@ -41,6 +41,15 @@ func (n *Neocortex) Evaluate(ctx context.Context, id string, input []float64, ri
 	if err != nil {
 		return Candidate{}, err
 	}
+	// A score cannot replace the existence of a neural observation.
+	if len(signal) == 0 {
+		return Candidate{}, errors.New("neural signal is empty")
+	}
+	for _, value := range signal {
+		if math.IsNaN(value) || math.IsInf(value, 0) {
+			return Candidate{}, errors.New("neural signal contains a non-finite value")
+		}
+	}
 	utility := 0.0
 	mean := 0.0
 	for _, value := range signal {

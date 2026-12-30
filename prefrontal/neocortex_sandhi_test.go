@@ -4,6 +4,8 @@ import (
 	"context"
 	"math"
 	"testing"
+
+	"github.com/divibisoul/Orquestrador-/neural"
 )
 
 type sandhiSignalProvider struct {
@@ -42,4 +44,36 @@ func TestSandhiNeocortexSignalBoundary(t *testing.T) {
 	if _, err := n.Evaluate(context.Background(), "valid", []float64{1}, 0, 0, 0, 0); err != nil {
 		t.Fatalf("finite signal rejected: %v", err)
 	}
+}
+
+func TestSandhiNativeNeuralSignal(t *testing.T) {
+	// Real repository-owned Network, not a mocked provider. No MESH or model
+	// service is invoked: this proves only the local neural→Cortex boundary.
+	network, err := neural.New(2, 0.01)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := network.AddEdge(0, 1, 0.5); err != nil {
+		t.Fatal(err)
+	}
+	cortex, err := New(0.1, 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n, err := NewNeocortex(cortex, network)
+	if err != nil {
+		t.Fatal(err)
+	}
+	candidate, err := n.Evaluate(context.Background(), "native-neural", []float64{1, 2}, 0, 0, 0, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if candidate.Context["neural_dimensions"] != 2 || candidate.Utility <= 0 {
+		t.Fatalf("invalid native observation: %+v", candidate)
+	}
+	decision, err := n.Commit(candidate, "native network observation")
+	if err != nil || !decision.Committed || decision.ID != "native-neural" {
+		t.Fatalf("decision failed: %+v %v", decision, err)
+	}
+	t.Logf("actual neural dimensions=%v utility=%.9f committed=%t", candidate.Context["neural_dimensions"], candidate.Utility, decision.Committed)
 }
