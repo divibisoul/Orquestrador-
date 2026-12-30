@@ -477,7 +477,9 @@ func main() {
 		}
 		writeJSON(w, http.StatusOK, result)
 	})
-	mux.Handle("/api/soul-mesh", mesh.NewEnhancedFederatedHTTPGateway(e))
+	federatedGateway := mesh.NewEnhancedFederatedHTTPGateway(e)
+	mux.Handle("/api/soul-mesh", federatedGateway)
+	mux.Handle(mesh.JEVLogicalOriginPath, federatedGateway)
 	mux.HandleFunc("/execute", func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodPost {
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST required"})
