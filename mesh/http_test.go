@@ -314,3 +314,16 @@ func TestCrewReceiptAuditRequiresMeshAuthentication(t *testing.T) {
 		t.Fatalf("unsigned request allowed: %d", code)
 	}
 }
+
+func TestRufloRegistryAuditRequiresMeshAuthentication(t *testing.T) {
+	h := newTestGateway(t)
+	wire := canonicalRequest("request", orchestrator.RufloRegistryAuditOperation, "ruflo-no-auth", nil)
+	wire["payload"] = map[string]any{"agent_id": "n07.agent-arsenal"}
+	if _, code := postWire(t, h, wire); code != http.StatusForbidden {
+		t.Fatalf("unauthenticated local audit allowed: %d", code)
+	}
+	h.Secret = testSecret
+	if _, code := postWire(t, h, wire); code != http.StatusUnauthorized {
+		t.Fatalf("unsigned request allowed: %d", code)
+	}
+}

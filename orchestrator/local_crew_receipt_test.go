@@ -74,7 +74,7 @@ func TestNativeCrewReceiptUsesOnlyServerOwnedPair(t *testing.T) {
 func TestExistingArsenalOwnsOptionalReceiptOperations(t *testing.T) {
 	for _, a := range N07Agents() {
 		if a.ID == "n07.agent-arsenal" {
-			if len(a.OptionalCapabilities) != 2 || a.OptionalCapabilities[0] != LocalAgentFruitOperation || a.OptionalCapabilities[1] != LocalCrewReceiptAuditOperation {
+			if len(a.OptionalCapabilities) != 3 || a.OptionalCapabilities[0] != LocalAgentFruitOperation || a.OptionalCapabilities[1] != LocalCrewReceiptAuditOperation || a.OptionalCapabilities[2] != RufloRegistryAuditOperation {
 				t.Fatal(a)
 			}
 			for _, c := range a.Capabilities {
