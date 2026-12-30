@@ -30,13 +30,14 @@ type Coordinator struct {
 }
 
 type Handshake struct {
-	Protocol        string   `json:"protocol"`
-	ContractVersion string   `json:"contract_version"`
-	Source          string   `json:"source"`
-	Target          string   `json:"target"`
-	CorrelationID   string   `json:"correlation_id"`
-	Status          string   `json:"status"`
-	Capabilities    []string `json:"capabilities,omitempty"`
+	Protocol               string   `json:"protocol"`
+	ContractVersion        string   `json:"contract_version"`
+	Source                 string   `json:"source"`
+	Target                 string   `json:"target"`
+	CorrelationID          string   `json:"correlation_id"`
+	Status                 string   `json:"status"`
+	Capabilities           []string `json:"capabilities,omitempty"`
+	AdvertisedCapabilities []string `json:"advertised_capabilities,omitempty"`
 }
 
 func New(peers PeerTransport, observer ...OutcomeObserver) (*Coordinator, error) {
@@ -74,18 +75,34 @@ func (c *Coordinator) Handshake(ctx context.Context, target, requiredCapability,
 			Status: "error",
 		}, err
 	}
-	capabilities := extractCapabilities(description)
+	advertised := extractCapabilities(description)
+	capabilities, explicit := protocol.ExecutableCapabilities(description)
+	if !explicit && !protocol.ExecutableCapabilityFieldPresent(description) && target == protocol.N01 {
+		// Only the direct legacy N01 list is observational; known implemented read-only routes can cooperate.
+		direct := protocol.DirectCapabilityDescription(description)
+		raw, ok := direct["capabilities"]
+		if ok {
+			temporary := map[string]any{"executableCapabilities": raw}
+			directCaps, _ := protocol.ExecutableCapabilities(temporary)
+			for _, v := range directCaps {
+				switch v {
+				case "mesh.ping", "mesh.health", "mesh.discovery", "mesh.capabilities", "mesh.resident.describe@1.0.0", "clareira.metrics":
+					capabilities = append(capabilities, v)
+				}
+			}
+		}
+	}
 	if requiredCapability != "" && !containsCapability(capabilities, requiredCapability) {
 		return Handshake{
 			Protocol: ProtocolVersion, ContractVersion: ContractVersion,
 			Source: SourceNucleus, Target: target, CorrelationID: correlation,
-			Status: "capability_unavailable", Capabilities: capabilities,
+			Status: "capability_unavailable", Capabilities: capabilities, AdvertisedCapabilities: advertised,
 		}, errors.New("required capability unavailable: " + requiredCapability)
 	}
 	return Handshake{
 		Protocol: ProtocolVersion, ContractVersion: ContractVersion,
 		Source: SourceNucleus, Target: target, CorrelationID: correlation,
-		Status: "ready", Capabilities: capabilities,
+		Status: "ready", Capabilities: capabilities, AdvertisedCapabilities: advertised,
 	}, nil
 }
 
@@ -131,17 +148,9 @@ func extractCapabilities(value map[string]any) []string {
 		switch typed := node.(type) {
 		case map[string]any:
 			for key, item := range typed {
-				if key == "capabilities" || key == "executableCapabilities" {
-					switch list := item.(type) {
-					case []any:
-						for _, v := range list {
-							if s, ok := v.(string); ok {
-								out = append(out, strings.TrimSpace(s))
-							}
-						}
-					case []string:
-						out = append(out, list...)
-					}
+				if key == "capabilities" || key == "executableCapabilities" || key == "declaredCapabilities" {
+					observed, _ := protocol.ExecutableCapabilities(map[string]any{"executableCapabilities": item})
+					out = append(out, observed...)
 					continue
 				}
 				walk(item)

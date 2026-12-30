@@ -117,3 +117,7 @@
 [submodule "integrations/external/everything-claude-code"]
   path = integrations/external/everything-claude-code
   url = https://github.com/affaan-m/ECC.git
+
+[submodule "integrations/external/mycelium"]
+  path = integrations/external/mycelium
+  url = https://github.com/mycelium-io/mycelium.git

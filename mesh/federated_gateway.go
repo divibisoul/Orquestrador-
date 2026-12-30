@@ -161,30 +161,7 @@ func (g *FederatedGateway) selectPeer(ctx context.Context, capability string) (s
 }
 
 func capabilityInDescription(desc map[string]any, target string) bool {
-	target = strings.TrimSpace(target)
-	raw, ok := desc["executableCapabilities"]
-	if !ok {
-		return false
-	}
-	items, ok := raw.([]any)
-	if !ok {
-		return false
-	}
-	requestedName, requestedVersion := splitCapabilityVersion(target)
-	for _, item := range items {
-		value, ok := item.(string)
-		if !ok {
-			continue
-		}
-		name, version := splitCapabilityVersion(strings.TrimSpace(value))
-		if name != requestedName {
-			continue
-		}
-		if requestedVersion == "" || requestedVersion == version {
-			return true
-		}
-	}
-	return false
+	return supportsExecutableCapability(desc, target)
 }
 
 func splitCapabilityVersion(value string) (string, string) {

@@ -40,7 +40,7 @@ func (f *fakeObserver) ObserveRoute(_ context.Context, _, _, _, _ string, succes
 
 func TestHandshakeRequiresAdvertisedCapability(t *testing.T) {
 	peers := &fakePeers{discovery: map[string]map[string]any{
-		"N02": {"payload": map[string]any{"capabilities": []any{"gemini.text.generate", "neural.bnc_v2"}}},
+		"N02": {"payload": map[string]any{"executableCapabilities": []any{"gemini.text.generate", "neural.bnc_v2"}}},
 	}}
 	c, err := New(peers)
 	if err != nil {
@@ -60,7 +60,7 @@ func TestHandshakeRequiresAdvertisedCapability(t *testing.T) {
 
 func TestExchangeObservesRealOutcome(t *testing.T) {
 	peers := &fakePeers{discovery: map[string]map[string]any{
-		"N01": {"capabilities": []any{"cooperation.exchange@1.0.0"}},
+		"N01": {"executableCapabilities": []any{"cooperation.exchange@1.0.0"}},
 	}}
 	obs := &fakeObserver{}
 	c, err := New(peers, obs)

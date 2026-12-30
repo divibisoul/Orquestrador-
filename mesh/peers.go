@@ -57,26 +57,30 @@ type PeerInfo struct {
 }
 
 type discoveryCacheEntry struct {
-	value     map[string]any
-	expiresAt time.Time
+	value      map[string]any
+	observedAt time.Time
+	expiresAt  time.Time
+	generation uint64
 }
 
 type PeerClient struct {
-	mu                sync.RWMutex
-	peers             map[string]PeerInfo
-	client            *http.Client
-	secret            string
-	maxRetry          int
-	cooldown          time.Duration
-	discoveryMu       sync.RWMutex
-	discoveryCache    map[string]discoveryCacheEntry
-	discoveryCacheTTL time.Duration
-	routeMu           sync.RWMutex
-	routeScorer       RouteScorer
-	routeObserver     RouteOutcomeObserver
-	affinityProbes    map[string]AffinityCapabilityProbe
-	performanceMu     sync.Mutex
-	performance       map[string]peerPerfWindow
+	mu                  sync.RWMutex
+	peers               map[string]PeerInfo
+	client              *http.Client
+	secret              string
+	maxRetry            int
+	cooldown            time.Duration
+	discoveryMu         sync.RWMutex
+	discoveryCache      map[string]discoveryCacheEntry
+	discoveryCacheTTL   time.Duration
+	discoveryGeneration uint64
+	mycelium            *myceliumWindow
+	routeMu             sync.RWMutex
+	routeScorer         RouteScorer
+	routeObserver       RouteOutcomeObserver
+	affinityProbes      map[string]AffinityCapabilityProbe
+	performanceMu       sync.Mutex
+	performance         map[string]peerPerfWindow
 }
 
 func NewPeerClient(client *http.Client) (*PeerClient, error) {
@@ -97,6 +101,7 @@ func NewPeerClient(client *http.Client) (*PeerClient, error) {
 		cooldown:          30 * time.Second,
 		discoveryCache:    make(map[string]discoveryCacheEntry),
 		discoveryCacheTTL: defaultDiscoveryCacheTTL,
+		mycelium:          newMyceliumWindow(),
 		affinityProbes:    make(map[string]AffinityCapabilityProbe),
 	}, nil
 }
@@ -107,54 +112,135 @@ func clonePeerMap(value map[string]any) map[string]any {
 	}
 	copy := make(map[string]any, len(value))
 	for key, item := range value {
-		copy[key] = item
+		copy[key] = clonePeerValue(item)
 	}
 	return copy
 }
 
+// Discovery values are JSON-like and immutable inside the locked cache.
+func clonePeerValue(value any) any {
+	switch typed := value.(type) {
+	case map[string]any:
+		return clonePeerMap(typed)
+	case []any:
+		out := make([]any, len(typed))
+		for i, v := range typed {
+			out[i] = clonePeerValue(v)
+		}
+		return out
+	case []string:
+		return append([]string(nil), typed...)
+	case map[string]string:
+		out := make(map[string]string, len(typed))
+		for k, v := range typed {
+			out[k] = v
+		}
+		return out
+	case []map[string]any:
+		out := make([]map[string]any, len(typed))
+		for i, v := range typed {
+			out[i] = clonePeerMap(v)
+		}
+		return out
+	default:
+		return value
+	}
+}
+
 func (p *PeerClient) Discover(ctx context.Context, nucleus string) (map[string]any, error) {
+	if ctx == nil {
+		return nil, errors.New("context is nil")
+	}
 	nucleus = strings.TrimSpace(nucleus)
 	if nucleus == protocol.N07 {
 		return nil, errors.New("N07 cannot discover itself through peer transport")
 	}
-	if cached, ok := p.discoveryFromCache(nucleus); ok {
+	if cached, ok := p.discoveryFromCacheContext(ctx, nucleus); ok {
 		return cached, nil
 	}
-	result, err := p.CallWithCorrelation(ctx, nucleus, "mesh.discovery", map[string]any{"from": protocol.N07}, protocol.NewTraceID())
-	if err == nil {
-		p.storeDiscovery(nucleus, result)
-		return clonePeerMap(result), nil
+	// A topology observation is not proof of an executable capability.
+	var observed map[string]any
+	var lastErr error
+	for _, capability := range []string{"mesh.discovery", "mesh.describe", "mesh.handshake"} {
+		result, err := p.CallWithCorrelation(ctx, nucleus, capability, map[string]any{"from": protocol.N07}, protocol.NewTraceID())
+		if err != nil {
+			lastErr = err
+			if ctx.Err() != nil {
+				break
+			}
+			continue
+		}
+		if observed == nil {
+			observed = result
+		}
+		if _, ok := protocol.ExecutableCapabilities(result); ok {
+			p.storeDiscovery(nucleus, result)
+			return clonePeerMap(result), nil
+		}
+		// Historical N01 direct read-only list is observational only; the
+		// coordinator applies its explicit legacy allowlist, never generic dispatch.
+		if nucleus == protocol.N01 && capability == "mesh.discovery" && !protocol.ExecutableCapabilityFieldPresent(result) {
+			direct := protocol.DirectCapabilityDescription(result)
+			if _, ok := direct["capabilities"]; ok {
+				break
+			}
+		}
 	}
-	if ctx.Err() != nil {
-		return nil, ctx.Err()
+	if observed != nil {
+		p.storeDiscovery(nucleus, observed)
+		return clonePeerMap(observed), nil
 	}
-	result, err = p.CallWithCorrelation(ctx, nucleus, "mesh.describe", map[string]any{"from": protocol.N07}, protocol.NewTraceID())
-	if err != nil {
-		return nil, err
+	if lastErr == nil {
+		lastErr = errors.New("discovery unavailable")
 	}
-	p.storeDiscovery(nucleus, result)
-	return clonePeerMap(result), nil
+	return nil, lastErr
 }
-
 func (p *PeerClient) discoveryFromCache(nucleus string) (map[string]any, bool) {
+	return p.discoveryFromCacheContext(context.Background(), nucleus)
+}
+func (p *PeerClient) discoveryFromCacheContext(ctx context.Context, nucleus string) (map[string]any, bool) {
 	p.discoveryMu.RLock()
 	entry, ok := p.discoveryCache[nucleus]
 	p.discoveryMu.RUnlock()
-	if !ok || time.Now().After(entry.expiresAt) {
-		if ok {
-			p.discoveryMu.Lock()
-			delete(p.discoveryCache, nucleus)
-			p.discoveryMu.Unlock()
-		}
+	if !ok {
 		return nil, false
 	}
-	return clonePeerMap(entry.value), true
+	now := time.Now()
+	valid := now.Before(entry.expiresAt)
+	if valid && p.mycelium != nil {
+		proof, err := p.mycelium.proof(ctx, entry.observedAt, entry.expiresAt, now)
+		// A late, stale or unconfirmed native witness never extends the TTL.
+		// Monotonic elapsed time independently bounds any wall-clock projection.
+		elapsed := time.Since(entry.observedAt)
+		valid = err == nil && proof.Freshness == "fresh" && elapsed >= 0 && elapsed < entry.expiresAt.Sub(entry.observedAt)/2 && time.Now().Before(entry.expiresAt)
+	}
+	return p.completeDiscoveryRead(nucleus, entry, valid)
 }
 
+// Generation is checked under the same lock as deletion. A concurrent refresh
+// cannot be removed by an older expiration or slow optional witness.
+func (p *PeerClient) completeDiscoveryRead(nucleus string, entry discoveryCacheEntry, valid bool) (map[string]any, bool) {
+	p.discoveryMu.Lock()
+	defer p.discoveryMu.Unlock()
+	current, exists := p.discoveryCache[nucleus]
+	if !exists || current.generation != entry.generation {
+		return nil, false
+	}
+	if !valid || !time.Now().Before(current.expiresAt) {
+		delete(p.discoveryCache, nucleus)
+		return nil, false
+	}
+	return clonePeerMap(current.value), true
+}
 func (p *PeerClient) storeDiscovery(nucleus string, value map[string]any) {
 	p.discoveryMu.Lock()
-	p.discoveryCache[nucleus] = discoveryCacheEntry{value: clonePeerMap(value), expiresAt: time.Now().Add(p.discoveryCacheTTL)}
-	p.discoveryMu.Unlock()
+	defer p.discoveryMu.Unlock()
+	if p.discoveryCache == nil {
+		p.discoveryCache = make(map[string]discoveryCacheEntry)
+	}
+	p.discoveryGeneration++
+	now := time.Now()
+	p.discoveryCache[nucleus] = discoveryCacheEntry{value: clonePeerMap(value), observedAt: now, expiresAt: now.Add(p.discoveryCacheTTL), generation: p.discoveryGeneration}
 }
 
 func (p *PeerClient) invalidateDiscovery(nucleus string) {
@@ -314,43 +400,18 @@ func (p *PeerClient) CallBest(ctx context.Context, capability string, payload ma
 
 func supportsExecutableCapability(description map[string]any, capability string) bool {
 	capability = strings.TrimSpace(capability)
-	if capability == "" || description == nil {
+	if capability == "" {
 		return false
 	}
-	raw, ok := description["executableCapabilities"]
+	items, ok := protocol.ExecutableCapabilities(description)
 	if !ok {
-		if nested, ok := description["payload"].(map[string]any); ok {
-			raw = nested["executableCapabilities"]
-		}
-	}
-	items, ok := raw.([]any)
-	if !ok {
-		if values, ok := raw.([]string); ok {
-			items = make([]any, len(values))
-			for i, value := range values {
-				items[i] = value
-			}
-		} else {
-			return false
-		}
+		return false
 	}
 	requestedName, requestedVersion := splitPeerCapabilityVersion(capability)
 	for _, item := range items {
-		switch value := item.(type) {
-		case string:
-			name, version := splitPeerCapabilityVersion(strings.TrimSpace(value))
-			if name == requestedName && (requestedVersion == "" || requestedVersion == version) {
-				return true
-			}
-		case map[string]any:
-			for _, key := range []string{"operation", "capability", "name"} {
-				if raw, ok := value[key].(string); ok {
-					name, version := splitPeerCapabilityVersion(strings.TrimSpace(raw))
-					if name == requestedName && (requestedVersion == "" || requestedVersion == version) {
-						return true
-					}
-				}
-			}
+		name, version := splitPeerCapabilityVersion(item)
+		if name == requestedName && (requestedVersion == "" || requestedVersion == version) {
+			return true
 		}
 	}
 	return false
