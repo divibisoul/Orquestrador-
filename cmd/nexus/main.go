@@ -113,6 +113,13 @@ func main() {
 	} else {
 		log.Printf("semantic memory store disabled: Supabase credentials are not configured")
 	}
+	if recuris, err := orchestrator.NewRecurisReadOnlyFromEnv(); err != nil {
+		log.Printf("Recuris read-only assessment not registered: %v", err)
+	} else if recuris != nil {
+		if err := orchestrator.RegisterRecurisReadOnlyAssessment(e, recuris); err != nil {
+			log.Fatal(err)
+		}
+	}
 	if err := orchestrator.RegisterLearningOperations(e, learningMachine, n); err != nil {
 		log.Fatal(err)
 	}

@@ -125,3 +125,7 @@
 [submodule "integrations/external/octos"]
 	path = integrations/external/octos
 	url = https://github.com/lispking/octos.git
+
+[submodule "integrations/external/recuris"]
+	path = integrations/external/recuris
+	url = https://github.com/Gen-Verse/Recuris.git
