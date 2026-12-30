@@ -75,6 +75,8 @@ type PeerClient struct {
 	routeScorer       RouteScorer
 	routeObserver     RouteOutcomeObserver
 	affinityProbes    map[string]AffinityCapabilityProbe
+	performanceMu     sync.Mutex
+	performance       map[string]peerPerfWindow
 }
 
 func NewPeerClient(client *http.Client) (*PeerClient, error) {
@@ -506,9 +508,12 @@ func (p *PeerClient) call(ctx context.Context, nucleus, capability string, paylo
 			return result, lastErr
 		}
 		if result["kind"] == "error" {
+			p.observeAuthenticatedPerformance(nucleus, time.Since(started), false)
 			p.recordSuccess(nucleus, latency)
 			return result, fmt.Errorf("peer authenticated error: %s/%s", nucleus, capability)
 		}
+		// Measure only after the envelope and HMAC were verified.
+		p.observeAuthenticatedPerformance(nucleus, time.Since(started), true)
 		p.recordSuccess(nucleus, latency)
 		return result, nil
 	}
@@ -557,6 +562,7 @@ func (p *PeerClient) recordSuccess(nucleus string, latency time.Duration) {
 }
 
 func (p *PeerClient) recordFailure(nucleus string, latency time.Duration, lastError string) {
+	p.observeAuthenticatedPerformance(nucleus, latency, false)
 	p.invalidateDiscovery(nucleus)
 	p.mu.Lock()
 	defer p.mu.Unlock()

@@ -1,0 +1,12 @@
+{
+ "identity":"N07-NATIVE-RECOVERY-FOUR-01",
+ "base_PR186":"5f1ccef895430de4c6a8eaafa7dddebf3819e71e",
+ "foundation":"Recovered compute and inference mechanisms remain owned by N07 and are related by bounded authenticated Mesh observations; a source mechanism is not an entire upstream runtime.",
+ "principle":"Consolidate native sources on the cumulative reviewed branch rather than scatter unrelated PRs, preserve all prior governance and SARA ledger constraints.",
+ "law":"Never interpret measured latency as throughput, logical microbatch as GPU replicas, shared prefix as actual KV hit, or host layout as CUDA kernel. Verify source and receipt; no new routing policy or platform authority.",
+ "rule":"Expose each independently versioned signed read-only capability, verify bounds, source pin, and native result, fail closed on absence; downstream compute requires explicit separate call.",
+ "native_sources":{"Hivemind":"4bd43b77895019b20d18d81d0d0c1a5ab9a10847","Megatron-LM":"160561d12927b36b1429ac35f86793cb2ece0ec6","SGLang":"65f759144d192671af5301568113e38686999871","CUDA-Oxide":"1ad9bfc5241322ceeccb3f9182f2a188a648bd08"},
+ "fruit":{"state":"LOCAL_ACTUAL_MESH","four_native_signed_mechanisms":"PASS","native_Megatron_rows":5,"SGLang_common_units":5,"CUDA_Oxide_matrix_values":256,"Hivemind_observations":"actual authenticated N07→N01 response latencies, not throughput","prior_continuity_records":101,"prior_pages":2,"mandatory_durability_without_attestation":"DENIED","tests":"final local Go suite passed"},
+ "limits":"No full upstream provider/model/GPU/training or production, no all-branch runtime inference.",
+ "rollback":"Disable optional mechanisms or revert this candidate; preserve previous PR186, original source pins, routes, data and authority."
+}

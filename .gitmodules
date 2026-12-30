@@ -53,3 +53,15 @@
 [submodule "integrations/external/ray"]
 	path = integrations/external/ray
 	url = https://github.com/ray-project/ray.git
+[submodule "integrations/external/megatron-lm"]
+	path = integrations/external/megatron-lm
+	url = https://github.com/NVIDIA/Megatron-LM.git
+[submodule "integrations/external/sglang"]
+	path = integrations/external/sglang
+	url = https://github.com/sgl-project/sglang.git
+[submodule "integrations/external/cuda-oxide"]
+	path = integrations/external/cuda-oxide
+	url = https://github.com/SuperInstance/cuda-oxide.git
+[submodule "integrations/external/hivemind"]
+	path = integrations/external/hivemind
+	url = https://github.com/learning-at-home/hivemind.git

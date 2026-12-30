@@ -340,6 +340,57 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				metadata["sara_cycle_id"] = v
 			}
 		}
+	} else if capability == orchestrator.CUDAOxideLayoutOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "CUDA_OXIDE_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 262144 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "CUDA_OXIDE_INPUT_BOUND"})
+			return
+		}
+		metadata["cuda_layout_json"] = string(raw)
+	} else if capability == orchestrator.SGLangPrefixOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "SGLANG_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 131072 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "SGLANG_INPUT_BOUND"})
+			return
+		}
+		metadata["sglang_prefix_json"] = string(raw)
+	} else if capability == orchestrator.MegatronBatchOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "MEGATRON_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 262144 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "MEGATRON_INPUT_BOUND"})
+			return
+		}
+		metadata["megatron_batch_json"] = string(raw)
+	} else if capability == "mesh.peer.performance.audit@1.0.0" {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "HIVEMIND_MESH_AUTH_REQUIRED"})
+			return
+		}
+		values = []float64{}
 	} else if capability == orchestrator.RayCapacityOperation {
 		exact := envelope.NestedPayload()
 		if wire.Capability != "" {
