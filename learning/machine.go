@@ -415,6 +415,8 @@ func (m *Machine) Restore(ctx context.Context, limit int) error {
 }
 
 func (m *Machine) Snapshot() Snapshot {
+	// Capture the route collection once; other counters remain observational.
+	routes := m.Routes()
 	return Snapshot{
 		Status:          "ready",
 		Experiences:     m.experiences.Load(),
@@ -422,8 +424,8 @@ func (m *Machine) Snapshot() Snapshot {
 		Feedback:        m.feedback.Load(),
 		PersistFailures: m.persistFailures.Load(),
 		Restored:        m.restored.Load(),
-		LearnedRoutes:   len(m.Routes()),
-		Routes:          m.Routes(),
+		LearnedRoutes:   len(routes),
+		Routes:          routes,
 	}
 }
 
