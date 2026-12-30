@@ -113,5 +113,8 @@ func ValidateTraceID(id string) error {
 	if _, err := hex.DecodeString(id); err != nil {
 		return errors.New("trace id must be hexadecimal")
 	}
+	if _, valid := strictHexID(id, 32); !valid {
+		return errors.New("trace id must be nonzero")
+	}
 	return nil
 }
