@@ -35,12 +35,13 @@ func RegisterOperations(engine *orchestrator.Engine, processor *Processor) error
 			name: OpDescribe,
 			handler: func(_ context.Context, message protocol.Message) (protocol.Result, error) {
 				payload := map[string]any{
-					"name":        "Octacore",
-					"type":        "system_gpu_federated_processor",
-					"silicon_gpu": false,
-					"slots":       processor.Inventory(),
-					"backends":    []string{"IN_PROCESS", "WEBASSEMBLY", "WEBGPU", "REMOTE_MESH"},
-					"authority":   "N07 scheduling; SARA regeneration",
+					"name":               "Octacore",
+					"type":               "system_gpu_federated_processor",
+					"silicon_gpu":        false,
+					"slots":              processor.Inventory(),
+					"backends":           []string{"IN_PROCESS", "WEBASSEMBLY", "WEBGPU", "REMOTE_MESH"},
+					"authority":          "N07 scheduling; SARA regeneration",
+					"planning_preflight": processor.scheduler.cfg.BijuxPreflight.Status(),
 				}
 				raw, err := json.Marshal(payload)
 				return protocolResult(message, raw, err)
@@ -85,6 +86,9 @@ func RegisterOperations(engine *orchestrator.Engine, processor *Processor) error
 				raw, marshalErr := json.Marshal(results)
 				if marshalErr != nil {
 					return protocolResult(message, nil, marshalErr)
+				}
+				if len(results) > 0 && results[0].Error != nil && (results[0].Error.Code == "BIJUX_PREFLIGHT_REJECTED" || results[0].Error.Code == "GRAPH_PREFLIGHT_REJECTED") {
+					return protocolResult(message, raw, errors.New(results[0].Error.Code))
 				}
 				return protocolResult(message, raw, nil)
 			},
