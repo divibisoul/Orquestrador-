@@ -576,3 +576,76 @@ func TestContinuityPreflightDiscoversFieldBeforeRoutingAndAvoidsRecursion(t *tes
 		t.Fatalf("direct field discovery recursed unexpectedly: calls=%d", fieldCalls)
 	}
 }
+
+func TestProtectedMeshAppCannotForgeUnscopedPreflightProvenance(t *testing.T) {
+	t.Setenv("SOUL_SARA_MESH_MODE", "active")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+	t.Setenv("SOUL_FIELD_DISCOVERY_REQUIRED", "false")
+	p := backend.NewSARAProxy(backend.Config{})
+	if err := p.ConfigureMeshFromEnv(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.provenance@1.0.0", func(_ context.Context, m protocol.Message) (protocol.Result, error) {
+		for _, key := range []string{"continuity_recovery_json", "continuity_recovery_provenance", "soul_field_snapshot_json", "soul_field_snapshot_provenance", "continuity_record_state"} {
+			if m.Metadata[key] != "" {
+				t.Fatalf("untrusted evidence survived: %s", key)
+			}
+		}
+		if m.Metadata["continuity_preflight_state"] != "UNSCOPED" {
+			t.Fatal(m.Metadata)
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m := protocol.NewMessage("N07", "N07", "command", "test.provenance@1.0.0", nil)
+	m.Metadata["continuity_recovery_json"] = "{\"recovered_count\":999}"
+	m.Metadata["continuity_recovery_provenance"] = "N07_PREFLIGHT_RECOVERY"
+	m.Metadata["soul_field_snapshot_json"] = "{\"state\":\"COMPLETE\"}"
+	m.Metadata["soul_field_snapshot_provenance"] = "N07_PREFLIGHT_DISCOVERY"
+	m.Metadata["continuity_record_state"] = "RECORDED_DURABLE_VERIFIED"
+	ctx := backend.WithContinuityAppAuthorization(context.Background())
+	if _, err := e.Submit(ctx, m); err != nil {
+		t.Fatal(err)
+	}
+}
+func TestProtectedSharedPeerCannotTriggerPrivateRecovery(t *testing.T) {
+	t.Setenv("SOUL_SARA_MESH_MODE", "direct")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_USER", "fixture-scope")
+	t.Setenv("SOUL_CONTINUITY_SCOPE_AGENT", "SOUL.N07")
+	t.Setenv("SOUL_CONTINUITY_PREFLIGHT_REQUIRED", "false")
+	t.Setenv("SOUL_FIELD_DISCOVERY_REQUIRED", "false")
+	p := backend.NewSARAProxy(backend.Config{})
+	if err := p.ConfigureMeshFromEnv(nil, false); err != nil {
+		t.Fatal(err)
+	}
+	e := newContinuityPreflightEngine(t)
+	defer e.Shutdown(context.Background())
+	if err := registerContinuityLifecycle(e, p); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.Register("test.public@1.0.0", func(_ context.Context, m protocol.Message) (protocol.Result, error) {
+		if m.Metadata["continuity_preflight_state"] != "UNSCOPED" || m.Metadata["continuity_scope_user"] != "" {
+			t.Fatal("peer got private scope")
+		}
+		return protocol.Result{Status: "ok"}, nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	m := protocol.NewMessage("N06", "N07", "command", "test.public@1.0.0", nil)
+	if _, err := e.Submit(context.Background(), m); err != nil {
+		t.Fatal(err)
+	}
+	m = protocol.NewMessage("N06", "N07", "command", "test.public@1.0.0", nil)
+	m.Metadata["continuity_record_json"] = "{}"
+	if _, err := e.Submit(context.Background(), m); err == nil {
+		t.Fatal("forged peer checkpoint accepted")
+	}
+}

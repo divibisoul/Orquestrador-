@@ -141,8 +141,22 @@ func main() {
 	} else {
 		log.Printf("Jev decision capability disabled: %v", err)
 	}
+	peerClient, err := mesh.NewPeerClient(nil)
+	if err != nil {
+		log.Fatal(err)
+	}
 	cfg := backend.DefaultConfig()
 	saraProxy := backend.NewSARAProxy(cfg)
+	meshSaraReady := false
+	for _, peer := range peerClient.ConfiguredPeers() {
+		if peer.Nucleus == protocol.N01 && len(strings.TrimSpace(os.Getenv("SOUL_MESH_HMAC_SECRET"))) >= 32 {
+			meshSaraReady = true
+		}
+	}
+	if err := saraProxy.ConfigureMeshFromEnv(peerClient.CallWithCorrelation, meshSaraReady); err != nil {
+		log.Fatal(err)
+	}
+
 	if saraProxy.Configured() {
 		if err := backend.RegisterSARAOperations(e, saraProxy); err != nil {
 			log.Fatal(err)
@@ -170,10 +184,6 @@ func main() {
 		log.Printf("external adapter registry loaded")
 	}
 
-	peerClient, err := mesh.NewPeerClient(nil)
-	if err != nil {
-		log.Fatal(err)
-	}
 	peerClient.SetRouteScorer(learningMachine)
 	peerClient.SetRouteOutcomeObserver(learningMachine)
 	peerClient.SetAffinityProbe(protocol.N07, func(context.Context, string) (map[string]any, error) {
@@ -429,7 +439,12 @@ func main() {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "operation is required"})
 			return
 		}
-		result, err := e.Execute(r.Context(), req.Operation, req.Payload, req.Metadata)
+		executeCtx := r.Context()
+		app := strings.TrimSpace(os.Getenv("N07_APP_TOKEN"))
+		if len(app) >= 32 && app != os.Getenv("SOUL_MESH_TOKEN") && app != os.Getenv("SOUL_MESH_HMAC_SECRET") && app != os.Getenv("SOUL_MESH_SECRET") && app != os.Getenv("SOUL_CONTINUITY_MESH_KEY") {
+			executeCtx = backend.WithContinuityAppAuthorization(executeCtx)
+		}
+		result, err := e.Execute(executeCtx, req.Operation, req.Payload, req.Metadata)
 		if err != nil {
 			writeJSON(w, http.StatusBadRequest, result)
 			return

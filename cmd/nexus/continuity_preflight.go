@@ -97,6 +97,23 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			message.Metadata = make(map[string]string)
 		}
 		internalSkip := continuityPreflightSkipped(ctx)
+		protected := saraProxy.ProtectedContinuityMode()
+		untrusted := protected && !backend.ContinuityAppAuthorized(ctx)
+		// Keep the stronger live gateway boundary: a shared peer may not ask
+		// for private continuity or inject checkpoint metadata at all.
+		if untrusted && !internalSkip {
+			if strings.HasPrefix(message.Operation, "sara.continuity.") {
+				return errors.New("CONTINUITY_APP_AUTH_REQUIRED")
+			}
+			for key, value := range message.Metadata {
+				if strings.HasPrefix(key, "continuity_") && strings.TrimSpace(value) != "" {
+					return errors.New("CONTINUITY_APP_AUTH_REQUIRED")
+				}
+			}
+		}
+		if protected && strings.EqualFold(message.Metadata["continuity_preflight_skip"], "true") {
+			return errors.New("CONTINUITY_PREFLIGHT_SKIP_DENIED")
+		}
 		// Remove all caller-asserted preflight outputs before deriving fresh
 		// evidence. Only this hook may repopulate these fields as verified.
 		for _, key := range []string{
@@ -116,13 +133,14 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			"continuity_recovery_provenance",
 			"soul_field_snapshot_json",
 			"soul_field_discovery_state",
+			"soul_field_discovery_error",
 			"soul_field_snapshot_provenance",
 		} {
 			delete(message.Metadata, key)
 		}
 		internalContinuityOperation := strings.HasPrefix(message.Operation, "sara.continuity.") &&
 			message.Source == protocol.N07 && message.Target == protocol.N07
-		if internalContinuityOperation || internalSkip {
+		if (internalContinuityOperation && (!protected || backend.ContinuityAppAuthorized(ctx))) || internalSkip {
 			message.Metadata["continuity_preflight_state"] = "SKIPPED_INTERNAL_CONTINUITY_OPERATION"
 			return nil
 		}
@@ -142,6 +160,28 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		fieldRequired := strings.EqualFold(message.Metadata["field_discovery_required"], "true") ||
 			strings.EqualFold(os.Getenv("SOUL_FIELD_DISCOVERY_REQUIRED"), "true")
 
+		if untrusted {
+			// Public peer operations continue without private task recovery.
+			// A configured mandatory policy is not weakened by the caller.
+			if continuityRequired {
+				return errors.New("CONTINUITY_APP_AUTH_REQUIRED")
+			}
+			scopeUser, scopeAgent = "", ""
+		}
+		if protected && !untrusted {
+			if raw := strings.TrimSpace(message.Metadata["continuity_record_json"]); raw != "" {
+				var record map[string]any
+				if err := json.Unmarshal([]byte(raw), &record); err != nil || record == nil {
+					return errors.New("CONTINUITY_RECORD_JSON_INVALID")
+				}
+				if scopeUser == "" {
+					return errors.New("CONTINUITY_SCOPE_NOT_CONFIGURED")
+				}
+				if err := backend.CheckContinuityRecordScope(record, scopeUser, scopeAgent); err != nil {
+					return err
+				}
+			}
+		}
 		if scopeUser == "" {
 			if continuityRequired {
 				return errors.New("CONTINUITY_SCOPE_REQUIRED: set SOUL_CONTINUITY_SCOPE_USER in trusted deployment configuration")
@@ -184,6 +224,14 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 			}
 			if continuityRequired && durability != "DURABLE_VERIFIED" {
 				return fmt.Errorf("CONTINUITY_DURABILITY_NOT_VERIFIED: state=%s; restart recovery and restore verification are required", durability)
+			}
+			// Never propagate an unvalidated positive durability label as
+			// evidence in the recovery document itself.
+			if durability != "DURABLE_VERIFIED" {
+				recovered["durability_state"] = durability
+				recovered["durability_proof_verification_state"] = "NOT_VERIFIED"
+			} else {
+				recovered["durability_proof_verification_state"] = "PROVIDER_RECEIPT_STRUCTURE_VERIFIED"
 			}
 			raw, err := json.Marshal(recovered)
 			if err != nil {
@@ -262,6 +310,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 	}
 
 	return engine.SetSubmitPostflight(func(ctx context.Context, message protocol.Message, result *protocol.Result, handlerErr error) error {
+		if saraProxy.ProtectedContinuityMode() && !backend.ContinuityAppAuthorized(ctx) {
+			return nil
+		}
 		rawRecord := strings.TrimSpace(message.Metadata["continuity_record_json"])
 		if rawRecord == "" || strings.HasPrefix(message.Operation, "sara.continuity.") {
 			return nil
@@ -295,6 +346,11 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 				return fmt.Errorf("CONTINUITY_RECOVERY_SNAPSHOT_INVALID: %w", err)
 			}
 		}
+		if saraProxy.ProtectedContinuityMode() {
+			if err := backend.CheckContinuityRecordScope(record, scopeUser, scopeAgent); err != nil {
+				return err
+			}
+		}
 		if err := backend.EnrichContinuityRecord(
 			record, scopeUser, scopeAgent, message.Operation, message.TraceID,
 			message.CorrelationID, message.Metadata["continuity_relation_id"],
@@ -313,6 +369,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 				return errors.New("SOUL_CONTINUITY_RECORD_REQUIRE_DURABLE_MUST_BE_BOOLEAN")
 			}
 		}
+		if saraProxy.ProtectedContinuityMode() && !requireDurable {
+			return errors.New("CONTINUITY_DURABILITY_REQUIRED")
+		}
 		recordCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		stored, err := saraProxy.ContinuityRecord(recordCtx, record, requireDurable, message.CorrelationID)
@@ -327,6 +386,9 @@ func registerContinuityLifecycle(engine *orchestrator.Engine, saraProxy *backend
 		result.Metadata["continuity_record_durability_state"] = durability
 		switch durability {
 		case "DURABLE_VERIFIED":
+			if proofErr := validateContinuityDurabilityProof(stored, scopeUser, scopeAgent); proofErr != nil {
+				return proofErr
+			}
 			result.Metadata["continuity_record_state"] = "RECORDED_DURABLE_VERIFIED"
 		case "FILE_PERSISTED_NOT_RESTART_VERIFIED":
 			result.Metadata["continuity_record_state"] = "RECORDED_NOT_RESTART_VERIFIED"

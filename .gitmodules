@@ -47,3 +47,6 @@
 [submodule "integrations/external/metagpt"]
   path = integrations/external/metagpt
   url = https://github.com/FoundationAgents/MetaGPT.git
+[submodule "integrations/external/temporal"]
+	path = integrations/external/temporal
+	url = https://github.com/temporalio/temporal.git

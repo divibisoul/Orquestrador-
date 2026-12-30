@@ -1,6 +1,8 @@
 package mesh
 
 import (
+	"context"
+	"github.com/divibisoul/Orquestrador-/protocol"
 	"strings"
 	"testing"
 	"time"
@@ -42,5 +44,18 @@ func TestFederatedParallelConstants(t *testing.T) {
 	}
 	if federatedTaskTimeout > time.Hour {
 		t.Fatal("task timeout unreasonably large")
+	}
+}
+
+func TestFederatedRouteRecognizesExactLocalVersion(t *testing.T) {
+	e := newTestGateway(t).Engine
+	if err := e.Register("sara.test@1.0.0", func(context.Context, protocol.Message) (protocol.Result, error) { return protocol.Result{}, nil }); err != nil {
+		t.Fatal(err)
+	}
+	if !isLocalOperation(e, "sara.test@1.0.0") {
+		t.Fatal("exact registered capability incorrectly delegated")
+	}
+	if isLocalOperation(e, "sara.test@2.0.0") {
+		t.Fatal("incompatible version routed")
 	}
 }

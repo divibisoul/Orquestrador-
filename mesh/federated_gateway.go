@@ -56,7 +56,7 @@ func (g *FederatedGateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.base.Handler(w, r)
 		return
 	}
-	if isLocalOperation(g.engine, capability) {
+	if strings.HasPrefix(capability, "sara.continuity.") || isLocalOperation(g.engine, capability) {
 		r.Body = ioNopCloser(bytes.NewReader(body))
 		g.base.Handler(w, r)
 		return
@@ -121,7 +121,7 @@ func isLocalOperation(engine *orchestrator.Engine, capability string) bool {
 		if i := strings.LastIndex(operation, "@"); i > 0 {
 			name = operation[:i]
 		}
-		if name == capability {
+		if operation == capability || name == capability {
 			return true
 		}
 	}
