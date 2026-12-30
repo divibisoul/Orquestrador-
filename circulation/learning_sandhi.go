@@ -184,7 +184,7 @@ func (p *LearningSandhiPublisher) Observe(o learning.SandhiObservation) {
 		p.mu.Unlock()
 		// Operational evidence: log only identifiers, status and selected owner
 		// outcomes, never raw input or the owner authentication key.
-		summary := map[string]any{"cycle_id": s.CycleID, "state": s.State}
+		summary := map[string]any{"cycle_id": s.CycleID, "state": s.State, "operation_correlation_id": o.CorrelationID}
 		if s.ReceiptAuth != nil {
 			summary["receipt_authentication"] = s.ReceiptAuth
 		}
@@ -199,6 +199,28 @@ func (p *LearningSandhiPublisher) Observe(o learning.SandhiObservation) {
 				fields["snapshot_sha256_state"] = "AUTHENTICATED_RECEIPT_FIELD"
 			} else {
 				fields["snapshot_sha256_state"] = "INVALID_OR_UNVERIFIED"
+			}
+			// The source verified the existing owner pair receipt; this is a
+			// bounded reference to SARA's registration, not a second ledger.
+			fields["identity_registration_sha256_state"] = "LACUNA"
+			seed, _ := json.Marshal([]string{"n07", s.CycleID})
+			identity, identityOK := s.Sandhi["identity_registration_sha256"].(string)
+			recordHash, recordOK := s.Sandhi["record_sha256"].(string)
+			snapshot, snapshotOK := s.Sandhi["snapshot_sha256"].(string)
+			durability, durabilityOK := s.Sandhi["durability_state"].(string)
+			if s.ReceiptAuth != nil && s.ReceiptAuth.SourceVerified &&
+				s.Sandhi["status"] == "SANDHI_COMMIT" && s.Sandhi["local_record_complete"] == true &&
+				s.Sandhi["owner_attested"] == true && s.Sandhi["external_execution_verified"] == false &&
+				s.Sandhi["canonical_promotion"] == false &&
+				s.Sandhi["fruit_id"] == "SANDHI-FRUIT:"+localHash(seed) &&
+				s.Sandhi["identity_registration_status"] == "LOCAL_IDENTITY_REGISTERED" &&
+				identityOK && learningHex.MatchString(identity) && recordOK && learningHex.MatchString(recordHash) &&
+				snapshotOK && learningHex.MatchString(snapshot) && durabilityOK &&
+				(durability == "FILE_PERSISTED_NOT_RESTART_VERIFIED" || durability == "PROCESS_LOCAL_NOT_DURABLE") {
+				fields["identity_registration_sha256"] = identity
+				fields["identity_registration_sha256_state"] = "AUTHENTICATED_RECEIPT_FIELD"
+				fields["identity_registration_status"] = "LOCAL_IDENTITY_REGISTERED"
+				fields["reference_scope"] = "SOURCE_VERIFIED_OWNER_RECEIPT_NOT_LEDGER_RECONSTRUCTION"
 			}
 			summary["sandhi"] = fields
 		}
