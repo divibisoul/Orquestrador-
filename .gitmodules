@@ -85,3 +85,19 @@
 [submodule "integrations/external/letta-v1-archive"]
  path = integrations/external/letta-v1-archive
  url = https://github.com/letta-ai/letta.git
+
+[submodule "integrations/external/agent-profiles/agency-agents"]
+ path = integrations/external/agent-profiles/agency-agents
+ url = https://github.com/msitarzewski/agency-agents.git
+
+[submodule "integrations/external/agent-profiles/agents"]
+ path = integrations/external/agent-profiles/agents
+ url = https://github.com/wshobson/agents.git
+
+[submodule "integrations/external/agent-profiles/awesome-claude-code-subagents"]
+ path = integrations/external/agent-profiles/awesome-claude-code-subagents
+ url = https://github.com/VoltAgent/awesome-claude-code-subagents.git
+
+[submodule "integrations/external/agent-profiles/ChatDev"]
+ path = integrations/external/agent-profiles/ChatDev
+ url = https://github.com/OpenBMB/ChatDev.git

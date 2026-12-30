@@ -244,6 +244,9 @@ func main() {
 		log.Fatal(err)
 	}
 	agentArsenalProxy := agentarsenal.NewFromEnv()
+	if err := orchestrator.RegisterAgentProfileOperations(e, agentArsenalProxy); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterAgentArsenalOperations(e, agentArsenalProxy); err != nil {
 		log.Fatal(err)
 	}
