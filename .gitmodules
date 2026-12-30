@@ -65,3 +65,15 @@
 [submodule "integrations/external/hivemind"]
 	path = integrations/external/hivemind
 	url = https://github.com/learning-at-home/hivemind.git
+
+[submodule "integrations/external/prime-agent"]
+ path = integrations/external/prime-agent
+ url = https://github.com/PrimeIntellect-ai/prime-agent.git
+
+[submodule "integrations/external/swarmclaw"]
+ path = integrations/external/swarmclaw
+ url = https://github.com/swarmclawai/swarmclaw.git
+
+[submodule "integrations/external/vllm"]
+ path = integrations/external/vllm
+ url = https://github.com/vllm-project/vllm.git

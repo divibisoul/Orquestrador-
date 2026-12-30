@@ -1,6 +1,7 @@
 package supergpu
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -29,4 +30,17 @@ func pinNativeBytes(path, want string, limit int64, code string) ([]byte, error)
 		return nil, errors.New(code)
 	}
 	return b, nil
+}
+
+// nativeBoundedOutput limits collected subprocess output before decoding.
+type nativeBoundedOutput struct {
+	b     bytes.Buffer
+	limit int
+}
+
+func (o *nativeBoundedOutput) Write(p []byte) (int, error) {
+	if len(p) > o.limit-o.b.Len() {
+		return 0, errors.New("NATIVE_OUTPUT_BOUND")
+	}
+	return o.b.Write(p)
 }

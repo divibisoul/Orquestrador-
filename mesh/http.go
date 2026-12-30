@@ -340,6 +340,51 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				metadata["sara_cycle_id"] = v
 			}
 		}
+	} else if capability == orchestrator.VLLMRepetitionOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "VLLM_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 65536 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "VLLM_INPUT_BOUND"})
+			return
+		}
+		metadata["vllm_repetition_json"] = string(raw)
+	} else if capability == orchestrator.SwarmReadinessOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "SWARM_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 65536 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "SWARM_INPUT_BOUND"})
+			return
+		}
+		metadata["swarm_readiness_json"] = string(raw)
+	} else if capability == orchestrator.PrimeGuardOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "PRIME_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 16384 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "PRIME_INPUT_BOUND"})
+			return
+		}
+		metadata["prime_guard_json"] = string(raw)
 	} else if capability == orchestrator.CUDAOxideLayoutOperation {
 		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
 			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "CUDA_OXIDE_MESH_AUTH_REQUIRED"})

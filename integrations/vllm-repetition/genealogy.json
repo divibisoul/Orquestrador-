@@ -1,0 +1,12 @@
+{
+ "schema":"soul.mesh.native-mechanism/1",
+ "identity":"N07 mesh.inference.repetition.audit@1.0.0",
+ "source":{"repository":"vllm-project/vllm","pin":"7dfe3338d5f15dd3ccb233326aa65fde46e427ad","native":["RepetitionDetectionParams","check_sequence_repetition","_has_repeating_pattern"],"source_sha256":{"vllm/v1/core/sched/utils.py":"b6583424b6da15000545cd926ec887ee591bae8a56e6734b8ddf8f9e8f90cc4b","vllm/sampling_params.py":"3c37c655a0a60851e3d96d946eb10d1cbb347dee6cd143f38a7fc18c6f66dd8b"}},
+ "foundation":"Repeating generated token patterns and useful recursive evolution are distinct observable relations; repetition is a signal, not proof of semantic stagnation.",
+ "principles":["CC examines tail repetitions over caller-provided tokens using exact source; RO checks bounded parameters, independent result, and honest scope.","A positive repetition finding may inform a separately authorized corrective cycle, not automatically stop or alter generation."],
+ "laws":["Pattern bounds 1..64, count 2..16, 1..4096 non-negative integer tokens; reject ambiguous, invalid or authority-bearing fields.","Native source and bridge exact hashes verified; independent Go repetition calculation must agree; bounded process time/concurrency/input/output.","The proof does not send back token IDs, perform inference, stop generation, route work or mutate model parameters."],
+ "rules":["Extract only exact native Python AST class and detection functions; never initialize the model engine.","Via authenticated N07 Mesh, return true/false and bounded parameter evidence; callers may examine fruit in subsequent CCRO cycles."],
+ "fruit":{"state":"SCOPED_NATIVE_RUNTIME_VERIFIED","repeating_tail":true,"changed_tail":false,"short_tail":false,"invalid_parameters_and_forged_stop_denied":true,"inference_executed":false},
+ "limits":"Token repetition only, no claim of semantic repetition, inference, GPU, actual stop, or system-wide improvement. Optional read-only adapter.",
+ "rollback":"Remove N07_VLLM_PYTHON, N07_VLLM_BRIDGE and N07_VLLM_SOURCE configuration; retains original operations and source pin."
+}
