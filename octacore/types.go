@@ -83,6 +83,7 @@ type Result struct {
 	Output        map[string]any `json:"output,omitempty"`
 	Error         *Error         `json:"error,omitempty"`
 	Metrics       Metrics        `json:"metrics"`
+	PlanEvidence  *PlanEvidence  `json:"plan_evidence,omitempty"`
 }
 
 type Error struct {

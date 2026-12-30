@@ -1,0 +1,9 @@
+[package]
+name = "soul-bijux-preflight"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+bijux-dag-core = { path = "../external/bijux-dag-runtime/crates/bijux-dag-core" }
+serde_json = "1.0.150"

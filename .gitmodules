@@ -101,3 +101,7 @@
 [submodule "integrations/external/agent-profiles/ChatDev"]
  path = integrations/external/agent-profiles/ChatDev
  url = https://github.com/OpenBMB/ChatDev.git
+
+[submodule "integrations/external/bijux-dag-runtime"]
+  path = integrations/external/bijux-dag-runtime
+  url = https://github.com/bijux/bijux-core.git

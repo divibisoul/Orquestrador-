@@ -161,13 +161,15 @@ func (s *Scheduler) publish(ctx context.Context, event VagusEnvelope) {
 
 func (s *Scheduler) health() map[string]any {
 	out := map[string]any{
-		"processor":      "Octacore",
-		"status":         "READY",
-		"slots":          s.inventory(),
-		"inflight":       s.inflight.Load(),
-		"queue_depth":    s.queue.Load(),
-		"throttle_level": s.throttle.Load(),
-		"supergpu":       s.superGPUHealth(),
+		"processor":                  "Octacore",
+		"status":                     "READY",
+		"slots":                      s.inventory(),
+		"inflight":                   s.inflight.Load(),
+		"queue_depth":                s.queue.Load(),
+		"throttle_level":             s.throttle.Load(),
+		"bijux_preflight_configured": s.cfg.BijuxPreflight != nil,
+		"bijux_preflight":            s.cfg.BijuxPreflight.Status(),
+		"supergpu":                   s.superGPUHealth(),
 	}
 	if s.halted.Load() {
 		out["status"] = "HALTED"
@@ -235,6 +237,10 @@ func (s *Scheduler) resume() {
 func (s *Scheduler) inflightCount() int { return int(s.inflight.Load()) }
 
 func (s *Scheduler) execute(ctx context.Context, job Job) Result {
+	return s.executeWithPlan(ctx, job, nil)
+}
+func (s *Scheduler) executeWithPlan(ctx context.Context, job Job, evidence *PlanEvidence) (result Result) {
+	defer func() { result.PlanEvidence = evidence }()
 	start := time.Now()
 	if ctx == nil {
 		ctx = context.Background()
@@ -277,7 +283,8 @@ func (s *Scheduler) execute(ctx context.Context, job Job) Result {
 	output, backendUsed, execErr := s.run(ctx, job, slot)
 	latency := time.Since(start).Milliseconds()
 
-	result := Result{
+	result = Result{
+		PlanEvidence:  evidence,
 		JobID:         job.JobID,
 		CorrelationID: job.CorrelationID,
 		OK:            execErr == nil,
@@ -299,6 +306,23 @@ func (s *Scheduler) executePlan(ctx context.Context, jobs []Job) []Result {
 	results := make([]Result, len(jobs))
 	if len(jobs) == 0 {
 		return results
+	}
+	if err := validateBatchGraph(jobs); err != nil {
+		for i, job := range jobs {
+			results[i] = failed(job, "GRAPH_PREFLIGHT_REJECTED", err, 0, 0)
+		}
+		return results
+	}
+	var planEvidence []PlanEvidence
+	if s.cfg.BijuxPreflight != nil {
+		var err error
+		planEvidence, err = s.cfg.BijuxPreflight.Plan(ctx, jobs)
+		if err != nil {
+			for i, job := range jobs {
+				results[i] = failed(job, "BIJUX_PREFLIGHT_REJECTED", err, 0, 0)
+			}
+			return results
+		}
 	}
 	pending := make(map[int]Job, len(jobs))
 	for i, job := range jobs {
@@ -331,7 +355,11 @@ func (s *Scheduler) executePlan(ctx context.Context, jobs []Job) []Result {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				results[index] = s.execute(ctx, jobs[index])
+				var evidence *PlanEvidence
+				if len(planEvidence) > 0 {
+					evidence = &planEvidence[index]
+				}
+				results[index] = s.executeWithPlan(ctx, jobs[index], evidence)
 			}()
 		}
 		wg.Wait()

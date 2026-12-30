@@ -20,6 +20,7 @@ type Config struct {
 	TokenRefillPerSecond float64
 	FailureThreshold     int
 	CircuitCooldown      time.Duration
+	BijuxPreflight       *BijuxPreflight
 }
 
 func DefaultConfig() Config {

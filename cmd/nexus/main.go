@@ -352,7 +352,12 @@ func main() {
 	if err := rgo.RegisterTrinityOperation(e, saraProxy, peerClient); err != nil {
 		log.Fatal(err)
 	}
-	octacoreProcessor, err := octacore.NewProcessor(octacore.DefaultConfig(), g, peerClient, saraProxy)
+	octacoreConfig := octacore.DefaultConfig()
+	octacoreConfig.BijuxPreflight, err = octacore.NewBijuxPreflightFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
+	octacoreProcessor, err := octacore.NewProcessor(octacoreConfig, g, peerClient, saraProxy)
 	if err != nil {
 		log.Fatal(err)
 	}
