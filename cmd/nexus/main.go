@@ -190,6 +190,11 @@ func main() {
 	if err := saraProxy.ConfigureMeshFromEnv(peerClient.CallWithCorrelation, meshSaraReady); err != nil {
 		log.Fatal(err)
 	}
+	closeVagusReceiptTransport, err := configureVagusReceiptTransport(saraProxy)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer closeVagusReceiptTransport()
 
 	if saraProxy.Configured() {
 		if err := backend.RegisterSARAOperations(e, saraProxy); err != nil {

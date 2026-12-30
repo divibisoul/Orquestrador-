@@ -26,6 +26,8 @@ type SARAProxy struct {
 	Client      *http.Client
 	Timeout     time.Duration
 	MeshRouting *SaraMeshRouting
+	// Optional receipt observer; installed before serving; never controls SARA.
+	VagusReceiptObserver func(context.Context, VagusReceipt) error
 }
 
 func NewSARAProxy(cfg Config) *SARAProxy {
@@ -216,6 +218,9 @@ func (p *SARAProxy) PublishVagus(ctx context.Context, event map[string]any, corr
 	}
 	if err := p.request(ctx, http.MethodPost, "/v1/vagus", event, correlationID, &out); err != nil {
 		return nil, err
+	}
+	if p.VagusReceiptObserver != nil {
+		out["vagus_receipt_transport"] = p.observeVagusReceipt(ctx, event, out, correlationID)
 	}
 	return out, nil
 }
