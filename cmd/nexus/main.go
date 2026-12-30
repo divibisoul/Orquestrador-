@@ -133,6 +133,15 @@ func main() {
 	if err := orchestrator.RegisterSGLangPrefix(e, supergpu.NewSGLangPrefixFromEnv()); err != nil {
 		log.Fatal(err)
 	}
+	if err := orchestrator.RegisterVLLMRepetition(e, supergpu.NewVLLMRepetitionFromEnv()); err != nil {
+		log.Fatal(err)
+	}
+	if err := orchestrator.RegisterSwarmReadiness(e, supergpu.NewSwarmReadinessFromEnv()); err != nil {
+		log.Fatal(err)
+	}
+	if err := orchestrator.RegisterPrimeGuard(e, supergpu.NewPrimeGuardFromEnv()); err != nil {
+		log.Fatal(err)
+	}
 	if err := orchestrator.RegisterCUDAOxideLayout(e, supergpu.NewCUDAOxideLayoutFromEnv()); err != nil {
 		log.Fatal(err)
 	}
