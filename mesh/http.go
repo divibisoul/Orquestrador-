@@ -340,6 +340,36 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 				metadata["sara_cycle_id"] = v
 			}
 		}
+	} else if capability == orchestrator.AgentScopeChunkOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "AGENTSCOPE_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 32768 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "AGENTSCOPE_INPUT_BOUND"})
+			return
+		}
+		metadata["agentscope_chunk_json"] = string(raw)
+	} else if capability == orchestrator.LettaArchiveOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "LETTA_ARCHIVE_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 32768 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "LETTA_ARCHIVE_INPUT_BOUND"})
+			return
+		}
+		metadata["letta_archive_json"] = string(raw)
 	} else if capability == orchestrator.VLLMRepetitionOperation {
 		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
 			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "VLLM_MESH_AUTH_REQUIRED"})
