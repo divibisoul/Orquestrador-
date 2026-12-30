@@ -13,6 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/divibisoul/Orquestrador-/learning"
 	"github.com/divibisoul/Orquestrador-/memory"
 	"github.com/divibisoul/Orquestrador-/neural"
 	"github.com/divibisoul/Orquestrador-/observability"
@@ -62,6 +63,7 @@ type Engine struct {
 	routes           map[string]routeCacheEntry
 	rates            map[string]rateState
 	neural           *neural.Network
+	learning         *learning.Machine
 	cortex           *prefrontal.Cortex
 	compute          *supergpu.Runtime
 	memory           memory.Store
@@ -664,8 +666,26 @@ func (e *Engine) registerBuiltins() error {
 		if half == 0 || half*2 != len(message.Payload) {
 			return protocol.Result{}, errors.New("learn payload must contain input and target halves")
 		}
-		err := e.neural.Learn(message.Payload[:half], message.Payload[half:])
-		return protocol.Result{TraceID: message.TraceID, CorrelationID: message.CorrelationID, Source: "N07.neural", Target: message.Source, Status: status(err), Error: errorText(err)}, err
+		e.mu.RLock()
+		machine := e.learning
+		e.mu.RUnlock()
+		var err error
+		meta := map[string]string{}
+		if machine == nil {
+			// Standalone legacy engine: no canonical learning owner registered.
+			err = e.neural.Learn(message.Payload[:half], message.Payload[half:])
+		} else {
+			err = machine.Learn(ctx, learning.Experience{ID: message.TraceID, TraceID: message.TraceID, CorrelationID: message.CorrelationID, Source: message.Source, Target: "N07", Capability: "neural.learn@1.0.0", EventType: learning.EventSupervised, Outcome: "training_observed", Reward: 0, Confidence: 1, Input: message.Payload[:half], TargetVector: message.Payload[half:], Provenance: "mesh-supervised-input", Metadata: message.Metadata})
+			if errors.Is(err, learning.ErrLearningAlreadyApplied) {
+				meta["learning_state"] = "NO_EFFECT"
+				err = nil
+			} else if errors.Is(err, learning.ErrLearningUnconfirmed) {
+				meta["learning_state"] = "UNCONFIRMED"
+			} else if err == nil {
+				meta["learning_state"] = "APPLIED"
+			}
+		}
+		return protocol.Result{TraceID: message.TraceID, CorrelationID: message.CorrelationID, Source: "N07.neural", Target: message.Source, Status: status(err), Error: errorText(err), Metadata: meta}, err
 	}); err != nil {
 		return err
 	}

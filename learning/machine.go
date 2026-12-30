@@ -3,6 +3,7 @@ package learning
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"strings"
 	"sync"
@@ -93,6 +94,7 @@ type Machine struct {
 	feedback        atomic.Uint64
 	persistFailures atomic.Uint64
 	restored        atomic.Uint64
+	sandhi          *sandhiGuard
 }
 
 func New(n *neural.Network, c *prefrontal.Cortex, store Store) (*Machine, error) {
@@ -108,6 +110,7 @@ func New(n *neural.Network, c *prefrontal.Cortex, store Store) (*Machine, error)
 		store:        store,
 		learningRate: 0.15,
 		routes:       make(map[string]RouteState),
+		sandhi:       newSandhiGuard(),
 	}, nil
 }
 
@@ -248,16 +251,27 @@ func (m *Machine) Learn(ctx context.Context, exp Experience) error {
 		return ctx.Err()
 	default:
 	}
+	finish, guardErr := m.sandhi.reserve(exp)
+	if guardErr != nil {
+		return guardErr
+	}
+	state := "uncertain"
+	defer func() { finish(state) }()
 	if err := m.neural.Learn(exp.Input, exp.TargetVector); err != nil {
+		state = "rejected"
 		return err
 	}
 	m.updateRoute(exp)
 	if _, err := m.cortex.ObserveLearningOutcome(exp.ID, exp.Capability, exp.Outcome, exp.Reward, exp.Confidence); err != nil {
-		return err
+		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
 	m.experiences.Add(1)
 	m.supervised.Add(1)
-	return m.persist(ctx, exp)
+	if err := m.persist(ctx, exp); err != nil {
+		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
+	}
+	state = "applied"
+	return nil
 }
 
 func (m *Machine) Feedback(ctx context.Context, exp Experience) error {
@@ -277,13 +291,23 @@ func (m *Machine) Feedback(ctx context.Context, exp Experience) error {
 		return ctx.Err()
 	default:
 	}
+	finish, guardErr := m.sandhi.reserve(exp)
+	if guardErr != nil {
+		return guardErr
+	}
+	state := "uncertain"
+	defer func() { finish(state) }()
 	m.updateRoute(exp)
 	if _, err := m.cortex.ObserveLearningOutcome(exp.ID, exp.Capability, exp.Outcome, exp.Reward, exp.Confidence); err != nil {
-		return err
+		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
 	m.experiences.Add(1)
 	m.feedback.Add(1)
-	return m.persist(ctx, exp)
+	if err := m.persist(ctx, exp); err != nil {
+		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
+	}
+	state = "applied"
+	return nil
 }
 
 func (m *Machine) ObserveRoute(ctx context.Context, source, target, capability, correlation string, success bool) error {

@@ -40,13 +40,23 @@ func RegisterLearningOperations(e *Engine, machine *learning.Machine, n *neural.
 			Metadata: map[string]string{"capability": exp.Capability},
 		}
 		err := machine.Feedback(ctx, exp)
+		if errors.Is(err, learning.ErrLearningAlreadyApplied) {
+			result.Status = "ok"
+			result.Metadata["learned"] = "false"
+			result.Metadata["learning_state"] = "NO_EFFECT"
+			return result, nil
+		}
 		if err != nil {
+			if errors.Is(err, learning.ErrLearningUnconfirmed) {
+				result.Metadata["learning_state"] = "UNCONFIRMED"
+			}
 			result.Status = "error"
 			result.Error = err.Error()
 			return result, err
 		}
 		result.Status = "ok"
 		result.Metadata["learned"] = "true"
+		result.Metadata["learning_state"] = "APPLIED"
 		return result, nil
 	}); err != nil {
 		return err
@@ -71,5 +81,8 @@ func RegisterLearningOperations(e *Engine, machine *learning.Machine, n *neural.
 		return err
 	}
 
+	e.mu.Lock()
+	e.learning = machine
+	e.mu.Unlock()
 	return nil
 }

@@ -73,3 +73,30 @@ func TestLearningReceiverAndNeuralParameters(t *testing.T) {
 		t.Fatalf("unexpected neural size: %#v", decoded["size"])
 	}
 }
+
+func TestCanonicalNeuralLearnRoutesThroughMachineAndSandhi(t *testing.T) {
+	n, _ := neural.New(8, .05)
+	c, _ := prefrontal.New(.1, 32)
+	e, err := New(n, c, supergpu.New(nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := learning.New(n, c, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := RegisterLearningOperations(e, m, n); err != nil {
+		t.Fatal(err)
+	}
+	msg := protocol.NewMessage("N06", "N07", "command", "neural.learn@1.0.0", make([]float64, 16))
+	msg.TraceID = "train-1"
+	msg.CorrelationID = "corr-train-1"
+	r, err := e.Submit(context.Background(), msg)
+	if err != nil || r.Metadata["learning_state"] != "APPLIED" || m.Snapshot().Supervised != 1 {
+		t.Fatal(r, err, m.Snapshot())
+	}
+	r, err = e.Submit(context.Background(), msg)
+	if err != nil || r.Metadata["learning_state"] != "NO_EFFECT" || m.Snapshot().Supervised != 1 || n.Parameters()["learning_steps"] != uint64(1) {
+		t.Fatal(r, err, m.Snapshot(), n.Parameters())
+	}
+}
