@@ -208,6 +208,9 @@ func main() {
 				log.Printf("N07 Sandhi observation BLOQUEADO: %v", observationErr)
 			} else {
 				learningMachine.SetSandhiObserver(publisher.Observe)
+				if os.Getenv("SOUL_SANDHI_LEARNING_CASE_ENABLED") == "true" {
+					learningMachine.SetLearningCaseObserver(publisher.ObserveCase)
+				}
 				matrixObserverReady = true
 				defer publisher.Close()
 			}

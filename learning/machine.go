@@ -96,6 +96,7 @@ type Machine struct {
 	restored        atomic.Uint64
 	sandhi          *sandhiGuard
 	sandhiObserver  SandhiObserver
+	caseObserver    LearningCaseObserver
 }
 
 func New(n *neural.Network, c *prefrontal.Cortex, store Store) (*Machine, error) {
@@ -253,15 +254,25 @@ func (m *Machine) Learn(ctx context.Context, exp Experience) error {
 		return ctx.Err()
 	default:
 	}
+	caseObserver := m.learningCaseObserver()
+	var before LearningCaseMeasure
+	if caseObserver != nil {
+		before = m.caseMeasure(exp)
+	}
 	finish, guardErr := m.sandhi.reserve(exp)
 	if guardErr != nil {
+		if caseObserver != nil && errors.Is(guardErr, ErrLearningAlreadyApplied) {
+			if proof := m.sandhi.takeCase(exp, before, m.caseMeasure(exp)); proof != nil {
+				emitCase(caseObserver, *proof)
+			}
+		}
 		return guardErr
 	}
 	state := "uncertain"
 	defer func() { finish(state) }()
 	observer := m.observer()
 	var observation SandhiObservation
-	if observer != nil {
+	if observer != nil || caseObserver != nil {
 		observation = prepareSandhi(exp, "neural.learn@1.0.0")
 	}
 	if err := m.neural.Learn(exp.Input, exp.TargetVector); err != nil {
@@ -278,6 +289,14 @@ func (m *Machine) Learn(ctx context.Context, exp Experience) error {
 		return fmt.Errorf("%w: %v", ErrLearningUnconfirmed, err)
 	}
 	state = "applied"
+	if caseObserver != nil {
+		after := m.caseMeasure(exp)
+		if validCaseDelta(before, after) && after.Attempts == route.Attempts && after.Weight == route.Weight {
+			finishSandhi(func(o SandhiObservation) {
+				m.sandhi.rememberCase(exp, LearningCaseObservation{CycleID: o.CycleID, CorrelationID: o.CorrelationID, EffectHash: o.EffectHash, AppliedBefore: before, AppliedAfter: after, StoreConfigured: o.StoreConfigured})
+			}, observation, route, m.store != nil)
+		}
+	}
 	finishSandhi(observer, observation, route, m.store != nil)
 	return nil
 }
