@@ -77,7 +77,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: divibisoul/campo-da-compreensao-regra-de-ouro
-          ref: 0e2ab313fad0595224ecb93c75484ba13ea64999
+          ref: edfb330660d59cb889e7d9502ac50c856e478c2a
           path: .matrix-loopback/ccro
           submodules: false
           persist-credentials: false

@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="0e2ab313fad0595224ecb93c75484ba13ea64999"
+assert head(ccro)=="edfb330660d59cb889e7d9502ac50c856e478c2a"
 assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
 assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
 
@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as td:
             # Preserve the original proof after the existing client verifies both signatures.
             import base64
             sys.path[:0] = [str(ccro/"src"), str(ccro/"tests")]
-            from ccro_cycle.matrix_learning_return import prepare_review, register_return, reopen, withdraw
+            from ccro_cycle.matrix_learning_return import prepare_review, register_return, reopen, withdraw, describe_observed_return_attributes
             from test_matrix_learning_pair_review import MatrixLearningPairTests as Pair
             class Capture(mod.LogicalGatewayClient):
                 def _request(self, target, capability, correlation, payload):
@@ -131,6 +131,17 @@ with tempfile.TemporaryDirectory() as td:
             assert record["hash_factual_imutavel"] == digest(receipt)
             assert restored["facts"][:-2] == case.state["facts"]
             assert record["herdada"] is False and record["training_authorized"] is False
+            projection = describe_observed_return_attributes(restored, **inputs)
+            assert projection["source_record_id"] == record["id"]
+            assert projection["source_record_sha256"] == restored["facts"][-1]["sha256"]
+            assert projection["projection_sha256"] == digest({k:v for k,v in projection.items() if k!="projection_sha256"})
+            assert len(projection["observed_attributes"]) == 3
+            assert len(projection["planned_phase_fplr_bindings"]) == 3 and len(projection["planned_direction_fplr_bindings"]) == 2
+            assert projection["canonical_attributes_added"] is False and projection["training_authorized"] is False
+            assert projection["joint_native_effect"] == "NOT_EXECUTED"
+            assert "consumerProof" not in json.dumps(projection)
+            assert pair_key not in json.dumps(projection)
+            print(json.dumps({"scope":"MATRIX_OBSERVED_ATTRIBUTE_PROJECTION","projection":projection},sort_keys=True,ensure_ascii=True))
             retired = withdraw(restored, reason="isolated CI compensation", **inputs)
             assert retired["facts"][:-1] == restored["facts"]
             try:
@@ -139,6 +150,12 @@ with tempfile.TemporaryDirectory() as td:
                 assert str(exc) == "RETURN_MISSING_OR_WITHDRAWN"
             else:
                 raise AssertionError("withdrawn review accepted")
+            try:
+                describe_observed_return_attributes(retired, **inputs)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError("withdrawn attributes accepted")
             print(json.dumps({"scope":"MATRIX_VERIFIED_RETURN_REOPEN_WITHDRAW",
                               "owner_fact_sha256":record["hash_factual_imutavel"],
                               "review_id":record["id"],"prefix_preserved":True,
