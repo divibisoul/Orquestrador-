@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="edfb330660d59cb889e7d9502ac50c856e478c2a"
+assert head(ccro)=="e4026f0a6b889d8fe777197b18911216bafa7537"
 assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
 assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
 
@@ -142,6 +142,30 @@ with tempfile.TemporaryDirectory() as td:
             assert "consumerProof" not in json.dumps(projection)
             assert pair_key not in json.dumps(projection)
             print(json.dumps({"scope":"MATRIX_OBSERVED_ATTRIBUTE_PROJECTION","projection":projection},sort_keys=True,ensure_ascii=True))
+            from ccro_cycle.matrix_ancestral_attributes import inherit_pair_attributes, verify_pair_attributes
+            inherited = inherit_pair_attributes(restored, n07_root=n07, **inputs)
+            ancestry_file = temp / "matrix-machine-ancestry.json"
+            ancestry_file.write_bytes(encode(inherited))
+            checked = verify_pair_attributes(restored, json.loads(ancestry_file.read_bytes()),
+                                             n07_root=n07, **inputs)
+            sources = checked["source_registration"]["proofs"]
+            assert set(sources) == {"neural.Network", "SOUL.SuperAGIFabric"}
+            assert checked["correlation_id"] == p["correlationId"]
+            assert checked["prior_projection_sha256"] == projection["projection_sha256"]
+            assert checked["neural_steps"] == [review["learning_steps_before"], review["learning_steps_after"]]
+            assert len(checked["subjects"]) == 2
+            assert not checked["herdada"] and not checked["training_authorized"]
+            for subject in checked["subjects"]:
+                assert {r["from"] for r in subject["inherited"]} == set(sources)
+                for ref in subject["inherited"]:
+                    assert ref["fruit_id"] == sources[ref["from"]]["fruit_id"]
+                    assert set(ref["fplr_refs"]) == set("FPLR")
+                    assert ref["to"] == subject["identity"]
+            print(json.dumps({"scope": "PAIRED_OPERATIONAL_SOURCE_INHERITANCE",
+                              "sources": sources, "subjects": checked["subjects"],
+                              "inheritance_sha256": checked["inheritance_sha256"],
+                              "prior_projection_sha256": projection["projection_sha256"],
+                              "reopened": True, "herdada": False}, sort_keys=True))
             retired = withdraw(restored, reason="isolated CI compensation", **inputs)
             assert retired["facts"][:-1] == restored["facts"]
             try:

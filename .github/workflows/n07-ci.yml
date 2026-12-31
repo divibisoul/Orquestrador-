@@ -52,6 +52,8 @@ jobs:
           cache: false
       - name: Existing receiver and real Machine read-only context review
         run: |
+          go test ./neural -run '^TestNetwork' -count=1 -v
+          go test ./orchestrator -run '^TestSuperAGIFabric(DescribeDeclaresCompositionWithoutAGIOverclaim|FailClosedWithoutAgentProvider|RejectsIncompleteRequestedCompute|SkipsOptionalComputeStage)$' -count=1 -v
           go test ./circulation -count=1 -v
           go test ./orchestrator -run '^TestMatrixLearningReadbackDoesNotApplyEffect$' -count=1 -v
           go test ./mesh -run '^TestHTTPGateway(PingAndDescribe|HMACAuthentication|RejectsHeaderReplay)$' -count=1 -v
@@ -77,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: divibisoul/campo-da-compreensao-regra-de-ouro
-          ref: edfb330660d59cb889e7d9502ac50c856e478c2a
+          ref: e4026f0a6b889d8fe777197b18911216bafa7537
           path: .matrix-loopback/ccro
           submodules: false
           persist-credentials: false
