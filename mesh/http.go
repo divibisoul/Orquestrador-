@@ -355,6 +355,21 @@ func (g *HTTPGateway) Handler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		metadata["agent_profile_json"] = string(raw)
+	} else if capability == orchestrator.LocalCrewReceiptAuditOperation {
+		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
+			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "CREW_RECEIPT_MESH_AUTH_REQUIRED"})
+			return
+		}
+		exact := envelope.NestedPayload()
+		if wire.Capability != "" {
+			exact = wire.Payload
+		}
+		raw, err := json.Marshal(exact)
+		if err != nil || len(raw) > 1024 {
+			g.respond(w, http.StatusBadRequest, envelope, "ERROR", map[string]any{"error": "CREW_RECEIPT_INPUT_BOUND"})
+			return
+		}
+		metadata["crew_receipt_json"] = string(raw)
 	} else if capability == orchestrator.LocalAgentFruitOperation {
 		if len(g.Secret) < 32 || canonicalKind(wire) != "request" || envelope.Target != "N07" {
 			g.respond(w, http.StatusForbidden, envelope, "ERROR", map[string]any{"error": "LOCAL_AGENT_MESH_AUTH_REQUIRED"})

@@ -52,6 +52,7 @@ type localAgentRecord struct {
 }
 type localAgentFruitService struct {
 	run          func(context.Context, string, int, int) (localAgentReceipt, error)
+	audit        func(context.Context, []crewReceiptInput) (crewAuditReceipt, error)
 	now          func() time.Time
 	slots        chan struct{}
 	records      map[string]localAgentRecord
@@ -180,5 +181,15 @@ func RegisterLocalAgentFruit(e *Engine) error {
 		}
 		return receipt, nil
 	}
-	return e.Register(LocalAgentFruitOperation, newLocalAgentFruit(run).handle)
+	s := newLocalAgentFruit(run)
+	if err := configureNativeCrewAudit(s, python); err != nil {
+		return err
+	}
+	if err := e.Register(LocalAgentFruitOperation, s.handle); err != nil {
+		return err
+	}
+	if s.audit != nil {
+		return e.Register(LocalCrewReceiptAuditOperation, s.handleAudit)
+	}
+	return nil
 }
