@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="e4026f0a6b889d8fe777197b18911216bafa7537"
+assert head(ccro)=="99a521d0076ce7a763b93d77c339526cd2020c6e"
 assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
 assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
 
@@ -42,6 +42,17 @@ for line in run.stdout.splitlines():
 assert len(rows)==1
 source=rows[0];context=source["learning_context"]
 assert source["learning_context_sha256"]==digest(context) and source["pair_repair_plan_sha256"]==context["pair_repair_plan_sha256"] and source["native_effect_state"]=="LACUNA"
+abs_run=subprocess.run([sys.executable,"-m","pytest","tests/test_matrix_learning_absorption.py","-q","-s"],cwd=ccro,env={**base,"PYTHONDONTWRITEBYTECODE":"1"},capture_output=True,text=True,timeout=180,check=True)
+abs_rows=[]
+for line in abs_run.stdout.splitlines():
+    try:j=json.loads(line)
+    except ValueError:continue
+    if isinstance(j,dict) and set(j)=={"data","relation_plan","data_sha256","role_scope","training_authorized","canonical_promotion"}:abs_rows.append(j)
+assert len(abs_rows)==1
+absorption=abs_rows[0];abs_data=absorption["data"]
+assert digest(abs_data)==absorption["data_sha256"] and digest(abs_data["source_context"])==abs_data["source_context_sha256"]
+assert digest(absorption["relation_plan"])==abs_data["relation_plan_sha256"]
+assert len(encode(abs_data))<=4096 and absorption["training_authorized"] is False
 transport=sara/"src/sara/infra/logical_circulation_source.py"
 raw_transport=transport.read_bytes()
 assert hashlib.sha1(b"blob "+str(len(raw_transport)).encode()+b"\0"+raw_transport).hexdigest()=="85bdbb170be983452c2e1ae243a8b0d87683bd5a"
@@ -59,6 +70,7 @@ mesh_key,logical_key,pair_key=[secrets.token_hex(32) for _ in range(3)]
 common={**base,"SOUL_MESH_HMAC_SECRET":mesh_key,"SOUL_MESH_SECRET":mesh_key,"SOUL_N01_CIRCULATION_ENABLED":"true","SOUL_ORIGIN_CIRCULATION_V3_ENABLED":"true","NO_PROXY":"127.0.0.1"}
 env1={**common,"SOUL_MESH_N01_HOST":"127.0.0.1","SOUL_MESH_N01_PORT":str(a),"SOUL_MESH_N07_URL":f"http://127.0.0.1:{b}","SOUL_LOGICAL_CCRO_GATEWAY_KEY":logical_key}
 env7={**common,"N07_HTTP_ADDR":f"127.0.0.1:{b}","SOUL_CIRCULATION_CCRO_N07_KEY":pair_key,"SOUL_MATRIX_LEARNING_CONTEXT_REVIEW_ENABLED":"true","SOUL_MATRIX_CONTEXT_CCRO_PIN":context["matrix_source_pin"],"SOUL_MATRIX_CONTEXT_IDENTITY_REVIEW_SHA256":context["matrix_identity_review_sha256"]}
+env7.update({"SOUL_MATRIX_FOUNDATIONAL_ORDER_REVIEW_ENABLED":"true","SOUL_MATRIX_FOUNDATIONAL_ORDER_SHA256":abs_data["order_sha256"],"SOUL_MATRIX_ABSORPTION_SOURCE_SHA256":abs_data["source_context_sha256"],"SOUL_MATRIX_ABSORPTION_PLAN_SHA256":abs_data["relation_plan_sha256"]})
 def wait(url,p):
     for _ in range(80):
         assert p.poll() is None,"process exited"
@@ -196,6 +208,34 @@ with tempfile.TemporaryDirectory() as td:
                               "owner_fact_sha256":record["hash_factual_imutavel"],
                               "review_id":record["id"],"prefix_preserved":True,
                               "reopened":True,"withdrawal_enforced":True,"sara_persisted":False}))
+            def order_event(data):
+                nonce=secrets.token_hex(16)
+                return {"origin":"CCRO","target":"N07","type":"soul.observation","eventId":"order-review-"+nonce,
+                        "correlationId":"order-"+nonce,"data":data}
+            order_packet=order_event(abs_data)
+            result_order=client.dispatch(mod.EVENT,order_packet)
+            order_receipt=result_order["evidence"]["matrix_context_review"]
+            assert result_order["state"]=="CONSUMED" and order_receipt["status"]=="ROOT_ORDER_AND_SOURCE_CONTEXT_REVIEWED"
+            assert order_receipt["request_body_sha256"]==digest(order_packet)
+            assert order_receipt["receipt_sha256"]==digest({k:v for k,v in order_receipt.items() if k!="receipt_sha256"})
+            assert order_receipt["root_pair_ref"]==abs_data["source"] and order_receipt["order_sha256"]==abs_data["order_sha256"]
+            assert order_receipt["source_context_sha256"]==abs_data["source_context_sha256"]
+            assert order_receipt["relation_plan_sha256"]==abs_data["relation_plan_sha256"]
+            assert order_receipt["machine_before_sha256"]==order_receipt["machine_after_sha256"]
+            assert order_receipt["learning_steps_before"]==order_receipt["learning_steps_after"]==0
+            assert order_receipt["herdada"] is False and order_receipt["training_authorized"] is False
+            negative=[]
+            bad_cases=[({**abs_data,"source":"SARA"},"MATRIX_ORDER_ROLE_INVALID"),
+                       ({**abs_data,"machine_identity":"N07"},"MATRIX_ORDER_ROLE_INVALID"),
+                       ({**abs_data,"source_context":{**abs_data["source_context"],"source_fruits":abs_data["source_context"]["source_fruits"][:1]}},"MATRIX_ABSORPTION_DUAL_REQUIRED")]
+            for data,code in bad_cases:
+                try:client.dispatch(mod.EVENT,order_event(data))
+                except RuntimeError as ex:assert "502:"+code in str(ex),str(ex);negative.append(code)
+                else:raise AssertionError("invalid root absorption accepted")
+            print(json.dumps({"scope":"ACTUAL_FOUNDATIONAL_ABSORPTION_REVIEW","source_data":abs_data,
+                              "relation_plan":absorption["relation_plan"],"native_owner_receipt":order_receipt,
+                              "negative_cases":negative,"native_learning_effect":"NOT_EXECUTED",
+                              "heads":{"CCRO":head(ccro),"N01":head(n01),"N07":head(n07)}},sort_keys=True,ensure_ascii=True))
             after=wait(f"http://127.0.0.1:{b}/health",p7)
             assert before["neural"]["learning_steps"]==after["neural"]["learning_steps"]==review["learning_steps_after"]
             print(json.dumps({"scope":"ACTUAL_LOOPBACK_CCRO_N01_N07_CONTEXT_REVIEW_NO_TRAINING","heads":{"CCRO":head(ccro),"N01":head(n01),"SARA_transport_source_only":head(sara),"N07":head(n07)},"matrix_source":source,"authenticated_owner_receipt":receipt,"pair_replay_rejected":True,"wrong_pair_rejected":True,"learning_steps_before":before["neural"]["learning_steps"],"learning_steps_after":after["neural"]["learning_steps"],"native_effect":"NOT_EXECUTED","SARA_service_used":False},sort_keys=True,ensure_ascii=True))

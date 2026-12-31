@@ -21,7 +21,7 @@ type MatrixLearningReadback func()(any,uint64,error)
 
 func matrixContextSHA(b []byte) string { h:=sha256.Sum256(b); return hex.EncodeToString(h[:]) }
 func matrixContextDigest(v any)(string,error){ b,e:=json.Marshal(v); if e!=nil||len(b)>1<<20{return "",errc("MATRIX_CONTEXT_READBACK_BOUND")}; return matrixContextSHA(b),nil }
-func isMatrixContext(p map[string]any) bool { d,ok:=p["data"].(map[string]any); return ok&&d["kind"]==MatrixContextKind }
+func isMatrixContext(p map[string]any) bool { d,ok:=p["data"].(map[string]any); return ok&&(d["kind"]==MatrixContextKind||d["kind"]==MatrixFoundationalOrderKind) }
 func NewMatrixContextReviewer(pin,identityReview string,readback MatrixLearningReadback)(MatrixContextReviewer,error){
  if !matrixContextGit.MatchString(pin)||!matrixContextHash.MatchString(identityReview)||readback==nil{return nil,errc("MATRIX_CONTEXT_CONFIG_INVALID")}
  return func(ctx context.Context,event,corr,bodySHA string,data map[string]any)(map[string]any,error){
