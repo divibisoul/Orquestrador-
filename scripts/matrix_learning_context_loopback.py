@@ -166,6 +166,18 @@ with tempfile.TemporaryDirectory() as td:
                               "inheritance_sha256": checked["inheritance_sha256"],
                               "prior_projection_sha256": projection["projection_sha256"],
                               "reopened": True, "herdada": False}, sort_keys=True))
+            from ccro_cycle.matrix_return_continuation import run_matrix_return_continuation
+            continuation = run_matrix_return_continuation(restored, **inputs)
+            assert continuation["executed_positions"] == [13,14,15]
+            assert continuation["return_relation"]["source_observation_id"] == record["id"]
+            assert continuation["return_relation"]["projection_sha256"] == projection["projection_sha256"]
+            p13,p14,p15 = continuation["position_receipts"]
+            assert p14["proof"]["redistilled_missing_fact_rejected"] and not p14["proof"]["raw_pruned"]
+            assert p15["proof"]["finite_read_comparison"]["matched"] == len(restored["facts"])+1
+            assert len(p15["proof"]["defective_candidate_mismatch"]["mismatches"]) == 1
+            assert not continuation["native_manifestation_verified"] and not continuation["new_sandhi_registered"]
+            assert pair_key not in json.dumps(continuation)
+            print(json.dumps({"scope":"ACTUAL_RETURN_BOUND_MATRIX_CONTINUATION","continuation":continuation},sort_keys=True,ensure_ascii=True))
             retired = withdraw(restored, reason="isolated CI compensation", **inputs)
             assert retired["facts"][:-1] == restored["facts"]
             try:
