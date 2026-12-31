@@ -210,8 +210,10 @@ with tempfile.TemporaryDirectory() as td:
                               "reopened":True,"withdrawal_enforced":True,"sara_persisted":False}))
             def order_event(data):
                 nonce=secrets.token_hex(16)
-                return {"origin":"CCRO","target":"N07","type":"soul.observation","eventId":"order-review-"+nonce,
-                        "correlationId":"order-"+nonce,"data":data}
+                # LogicalGatewayClient preserves insertion order; canonicalize the
+                # complete envelope before its existing HMAC signing step.
+                return json.loads(encode({"origin":"CCRO","target":"N07","type":"soul.observation","eventId":"order-review-"+nonce,
+                        "correlationId":"order-"+nonce,"data":data}))
             order_packet=order_event(abs_data)
             result_order=client.dispatch(mod.EVENT,order_packet)
             order_receipt=result_order["evidence"]["matrix_context_review"]
