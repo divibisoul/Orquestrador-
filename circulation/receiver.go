@@ -212,10 +212,13 @@ func (r *Receiver) run() {
 			}
 			var rec map[string]any
 			if t.cap == Event {
+				causal, err := validateCausalObservation(t.p["data"].(map[string]any), t.id, r.origin, "N07", now)
+				if err != nil { t.result <- result{err:err}; continue }
 				if used >= limit {
 					t.result <- result{err: errc("CIRCULATION_RATE_LIMIT")}
 					continue
 				}
+				if err := n07CausalLedger.admit(causal,now);err != nil {t.result <- result{err:err};continue}
 				used++
 				// This worker is the owner-local event subscriber: consume the input, record its digest.
 				b, _ := json.Marshal(t.p["data"])
