@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="41a09108f79b9b34d77f183de5f35cb92003a1a1"
+assert head(ccro)=="99b24fe37da663e392df7ab0798d33474f91fd47"
 assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
 assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
 
@@ -190,6 +190,65 @@ with tempfile.TemporaryDirectory() as td:
             assert not continuation["native_manifestation_verified"] and not continuation["new_sandhi_registered"]
             assert pair_key not in json.dumps(continuation)
             print(json.dumps({"scope":"ACTUAL_RETURN_BOUND_MATRIX_CONTINUATION","continuation":continuation},sort_keys=True,ensure_ascii=True))
+            from ccro_cycle.sandhi_birth import record_protected_cycle, apply_protected_cycle
+            protected = record_protected_cycle(restored, n07_root=n07, **inputs)
+            summary = protected["summary"]
+            assert protected["state"]["facts"][:-4] == restored["facts"]
+            assert summary["parent"] == context["prior_local_fruit_id"]
+            assert summary["binding_count"] == 24 and not summary["herdada"]
+            assert summary["trial"]["single_omissions_recovered"] == len(restored["facts"])
+            assert summary["trial"]["mutant_policy_rejected"] and summary["trial"]["healthy_unchanged"]
+            assert protected["positions"][0]["proof"]["previous_receipt_sha256"] == p15["position_receipt_sha256"]
+            assert protected["positions"][1]["proof"]["inheritance_sha256"] == checked["inheritance_sha256"]
+            protected_path = temp / "protected-cycle.json"
+            protected_path.write_bytes(encode(protected["state"]))
+            damaged = {f["id"]:f["sha256"] for f in restored["facts"]}
+            omitted = restored["facts"][-2]["id"]
+            assert damaged.pop(omitted) == record["hash_factual_imutavel"]
+            repaired = apply_protected_cycle(json.loads(protected_path.read_bytes()), damaged,
+                                             n07_root=n07, **inputs)
+            assert repaired["status"] == "RECOVERED" and repaired["restored_ref"] == omitted
+            assert repaired["index"][omitted] == digest(receipt)
+            assert omitted not in damaged
+
+            from ccro_cycle.matrix_third_local_cycle import record_third_local_cycle
+            from ccro_cycle.mission_affinity import assess_affinity_view, load_affinity_view
+            from ccro_cycle.matrix_next_cycle_review import (
+                prepare_next_review, register_next_review, reopen_next_review)
+            ids = assess_affinity_view(load_affinity_view())["source_ids"]
+            chain = dict(inputs, n07_root=n07, source_ids=ids)
+            saved = json.loads(protected_path.read_bytes())
+            third = record_third_local_cycle(saved, **chain)
+            final = third["summary"]
+            assert final["parent"] == summary["fruit"] and final["grandparent"] == summary["parent"]
+            assert final["local_positions"] == list(range(1,28))
+            assert third["state"]["facts"][:-4] == saved["facts"]
+            # Fresh nonce, same two poles. Bind this return to the exact third record.
+            wire = dict(chain, wire_key=pair_key.encode(), wire_nonce=secrets.token_hex(16))
+            expected = prepare_next_review(third["state"], **wire)
+            following = json.loads(encode(expected["body"]))
+            assert following["data"]["prior_record_sha256"] == final["record_sha256"]
+            assert following["correlationId"] != p["correlationId"]
+            follow_result = client.dispatch(mod.EVENT, following)
+            assert follow_result["state"] == "CONSUMED"
+            follow_review = follow_result["evidence"]["matrix_context_review"]
+            assert follow_review["context"] == following["data"]
+            returned = register_next_review(third["state"], outer=client.original_reply, **wire)
+            assert returned["facts"][:-2] == third["state"]["facts"]
+            next_path = temp / "next-cycle.json"
+            next_path.write_bytes(encode(returned))
+            opened = reopen_next_review(json.loads(next_path.read_bytes()), **wire)
+            assert opened["reopened"] and opened["prior_fruit_id"] == final["fruit_id"]
+            assert opened["owner_receipt_sha256"] == follow_review["receipt_sha256"]
+            assert opened["learning_steps"] == checked["neural_steps"]
+            assert not any(opened[k] for k in ("herdada","training_authorized","new_sandhi_registered"))
+            print(json.dumps({"scope":"PROTECTED_MATRIX_LIVE_RETURN", "ccro":head(ccro),
+                              "n07":head(n07), "local_positions":final["local_positions"],
+                              "source_count":len(ids), "recovered_owner_digest":digest(receipt),
+                              "bindings":summary["binding_count"], "trial":summary["trial"],
+                              "lineage":[final["grandparent"],final["parent"],final["fruit_id"]],
+                              "record_hashes":[summary["record_sha256"],final["record_sha256"]],
+                              "next_review":opened}, sort_keys=True))
             retired = withdraw(restored, reason="isolated CI compensation", **inputs)
             assert retired["facts"][:-1] == restored["facts"]
             try:
