@@ -82,7 +82,11 @@ func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 				}
 			}
 			if unique {
-				g.OriginCirculation[origin] = circulation.NewOriginReceiver(k, origin, time.Now)
+				var reviewer circulation.MatrixContextReviewer
+				if origin == "CCRO" && engine != nil && os.Getenv("SOUL_MATRIX_LEARNING_CONTEXT_REVIEW_ENABLED") == "true" {
+					reviewer, _ = circulation.NewMatrixContextReviewer(os.Getenv("SOUL_MATRIX_CONTEXT_CCRO_PIN"), os.Getenv("SOUL_MATRIX_CONTEXT_IDENTITY_REVIEW_SHA256"), engine.MatrixLearningReadback)
+				}
+				g.OriginCirculation[origin] = circulation.NewOriginReceiverWithMatrixReview(k, origin, time.Now, reviewer)
 			}
 		}
 	}
