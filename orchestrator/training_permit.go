@@ -23,7 +23,12 @@ import (
 )
 
 const TrainingPermitOperation = "neural.training.permit@1.0.0"
-const trainingPin = "1970edd66bace521fd2124730ea642ad53af5b5b"
+
+// Independent, explicit fixture configurations; no fallback between releases.
+const historicalTrainingPin = "1970edd66bace521fd2124730ea642ad53af5b5b"
+const trainingPin = "cb07e57e14d0b6d9bfda76025a8c4284bfb3fe57"
+
+func knownTrainingPin(pin string) bool { return pin == trainingPin || pin == historicalTrainingPin }
 
 var trainingRef = regexp.MustCompile("^[A-Za-z0-9_.:@-]{1,128}$")
 var trainingHex = regexp.MustCompile("^[a-f0-9]{64}$")
@@ -42,8 +47,8 @@ type TrainingAction struct {
 	CCROPin       string `json:"ccro_pin"`
 }
 
-func (a TrainingAction) valid() bool {
-	return a.Schema == "soul.training.action/1" && a.Origin == "N06" && a.Target == "N07" && a.Operation == "neural.learn@1.0.0" && a.CCROPin == trainingPin && a.Dimension >= 1 && a.Dimension <= 4096 && trainingRef.MatchString(a.CorrelationID) && trainingRef.MatchString(a.Purpose) && trainingHex.MatchString(a.VectorSHA) && trainingHex.MatchString(a.ModelSHA) && trainingHex.MatchString(a.MatrixSHA)
+func (a TrainingAction) valid(pin string) bool {
+	return a.Schema == "soul.training.action/1" && a.Origin == "N06" && a.Target == "N07" && a.Operation == "neural.learn@1.0.0" && knownTrainingPin(pin) && a.CCROPin == pin && a.Dimension >= 1 && a.Dimension <= 4096 && trainingRef.MatchString(a.CorrelationID) && trainingRef.MatchString(a.Purpose) && trainingHex.MatchString(a.VectorSHA) && trainingHex.MatchString(a.ModelSHA) && trainingHex.MatchString(a.MatrixSHA)
 }
 func (a TrainingAction) SHA() string {
 	s := strings.Join([]string{a.Schema, a.Origin, a.Target, a.Operation, a.CorrelationID, a.Purpose, a.VectorSHA, fmt.Sprint(a.Dimension), a.ModelSHA, a.MatrixSHA, a.CCROPin}, "\n")
@@ -133,9 +138,9 @@ type TrainingPermit struct {
 	MaxEffects int            `json:"max_effects"`
 }
 
-func newTrainingPermit(c *prefrontal.Cortex, review TrainingReview, key, raw string) (*TrainingPermitService, error) {
+func newTrainingPermit(c *prefrontal.Cortex, review TrainingReview, key, raw, selectedPin string) (*TrainingPermitService, error) {
 	var p trainingPolicy
-	if strictTrainingJSON(raw, &p) != nil || !p.Action.valid() || !trainingRef.MatchString(p.PolicyID) || p.MaxEffects != 1 || p.Cost == nil || p.Risk == nil || p.Utility == nil || len(key) < 32 || review == nil || c == nil {
+	if strictTrainingJSON(raw, &p) != nil || !p.Action.valid(selectedPin) || !trainingRef.MatchString(p.PolicyID) || p.MaxEffects != 1 || p.Cost == nil || p.Risk == nil || p.Utility == nil || len(key) < 32 || review == nil || c == nil {
 		return nil, errors.New("TRAINING_POLICY_INVALID")
 	}
 	for _, v := range []float64{*p.Cost, *p.Risk, *p.Utility} {
@@ -238,7 +243,7 @@ func RegisterTrainingPermit(e *Engine, reviewer TrainingReview, eligible bool) e
 	if !eligible || os.Getenv("SOUL_TRAINING_PERMIT_FIXTURE_ONLY") != "true" || host != "127.0.0.1" || len(mesh) < 32 || len(sara) < 32 || key == mesh || key == sara || key == os.Getenv("SOUL_MESH_TOKEN") {
 		return errors.New("TRAINING_REQUIRES_EXPLICIT_ISOLATED_POLICY")
 	}
-	s, err := newTrainingPermit(e.cortex, reviewer, key, raw)
+	s, err := newTrainingPermit(e.cortex, reviewer, key, raw, os.Getenv("SOUL_TRAINING_CCRO_PIN"))
 	if err != nil {
 		return err
 	}

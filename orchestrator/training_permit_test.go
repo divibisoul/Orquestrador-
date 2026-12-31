@@ -63,7 +63,7 @@ func TestTrainingPermitExactActionAndAtomicConsume(t *testing.T) {
 		r["review_sha256"] = hex.EncodeToString(h[:])
 		return r, nil
 	}
-	s, err := newTrainingPermit(c, reviewer, key, string(raw))
+	s, err := newTrainingPermit(c, reviewer, key, string(raw), trainingPin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestTrainingPermitExactActionAndAtomicConsume(t *testing.T) {
 		t.Fatal("permit not one-use")
 	}
 	// Separate service; a structurally valid fixture review expires before consume.
-	s, err = newTrainingPermit(c, reviewer, key, string(raw))
+	s, err = newTrainingPermit(c, reviewer, key, string(raw), trainingPin)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,5 +124,42 @@ func TestTrainingPermitExactActionAndAtomicConsume(t *testing.T) {
 	s.now = func() time.Time { return now.Add(11 * time.Second) }
 	if s.Consume(msg) == nil {
 		t.Fatal("expired permit")
+	}
+}
+
+func TestTrainingPermitExactCurrentPinAndRejectHistorical(t *testing.T) {
+	c, _ := prefrontal.New(.1, 32)
+	n := time.Now()
+	sha, _ := TrainingVectorSHA(make([]float64, 16))
+	a := TrainingAction{"soul.training.action/1", "N06", "N07", "neural.learn@1.0.0", "fresh-pin68-fixture", "fixture", sha, 8, strings.Repeat("a", 64), strings.Repeat("b", 64), "cb07e57e14d0b6d9bfda76025a8c4284bfb3fe57"}
+	cost, risk, utility := .01, .01, .9
+	reviewer := func(context.Context, TrainingAction) (map[string]any, error) {
+		t.Fatal("no review should be called during config")
+		return nil, nil
+	}
+	cfg := func(a TrainingAction) string {
+		b, _ := json.Marshal(trainingPolicy{"pin68", a, n.Add(time.Minute).UnixMilli(), 1, &cost, &risk, &utility})
+		return string(b)
+	}
+	if _, err := newTrainingPermit(c, reviewer, strings.Repeat("x", 32), cfg(a), trainingPin); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := newTrainingPermit(c, reviewer, strings.Repeat("x", 32), cfg(a), ""); err == nil {
+		t.Fatal("missing explicit selection")
+	}
+	for _, pin := range []string{"1970edd66bace521fd2124730ea642ad53af5b5b", "9332801b938b80df4cc4a4646b57d8b679d88ea0", strings.Repeat("0", 40)} {
+		other := a
+		other.CCROPin = pin
+		if other.SHA() == a.SHA() {
+			t.Fatal("cross-pin action digest")
+		}
+		if pin == historicalTrainingPin {
+			if _, err := newTrainingPermit(c, reviewer, strings.Repeat("x", 32), cfg(other), historicalTrainingPin); err != nil {
+				t.Fatal("independent historic config: ", err)
+			}
+		}
+		if _, err := newTrainingPermit(c, reviewer, strings.Repeat("x", 32), cfg(other), trainingPin); err == nil {
+			t.Fatal("old or unknown pin configured")
+		}
 	}
 }
