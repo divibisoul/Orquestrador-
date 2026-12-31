@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="92f3cf07e81cac1dba0071fd3401242903265c39"
+assert head(ccro)=="0e2ab313fad0595224ecb93c75484ba13ea64999"
 assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
 assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
 
@@ -86,8 +86,28 @@ with tempfile.TemporaryDirectory() as td:
             p1=subprocess.Popen(["node","--experimental-transform-types","--loader","./scripts/n01-ts-extension-loader.mjs","scripts/soul-mesh-server.mjs"],cwd=n01,env=env1,stdout=log1,stderr=subprocess.STDOUT);procs.append(p1)
             wait(f"http://127.0.0.1:{a}/mesh/health",p1)
             os.environ["SOUL_CIRCULATION_CCRO_N07_KEY"]=pair_key
-            client=mod.LogicalGatewayClient("CCRO",f"http://127.0.0.1:{a}",logical_key)
-            p=json.loads(encode({"origin":"CCRO","target":"N07","eventId":"matrix-"+secrets.token_hex(12),"correlationId":"pair-"+secrets.token_hex(12),"type":"soul.observation","data":context}))
+            # Preserve the original proof after the existing client verifies both signatures.
+            import base64
+            sys.path[:0] = [str(ccro/"src"), str(ccro/"tests")]
+            from ccro_cycle.matrix_learning_return import prepare_review, register_return, reopen, withdraw
+            from test_matrix_learning_pair_review import MatrixLearningPairTests as Pair
+            class Capture(mod.LogicalGatewayClient):
+                def _request(self, target, capability, correlation, payload):
+                    if correlation == expected["correlation"]:
+                        assert payload == expected["packet"]
+                    response = super()._request(target, capability, correlation, payload)
+                    self.original_reply = response
+                    return response
+
+            Pair.setUpClass()
+            case = Pair()
+            inputs = dict(fact_refs=case.refs, continuation_receipt=case.prior,
+                          prior_fruit_id=case.fruit_id, expected_recorded_snapshot_sha256=case.snapshot,
+                          request=case.proposal(), key=pair_key.encode(), nonce=secrets.token_hex(16))
+            expected = prepare_review(case.state, **inputs)
+            p = json.loads(base64.b64decode(expected["packet"]["body_b64"], validate=True))
+            assert p["data"] == context
+            client=Capture("CCRO",f"http://127.0.0.1:{a}",logical_key)
             bodyhash=hashlib.sha256(mod.encode(p)).hexdigest()
             result=client.dispatch(mod.EVENT,p);receipt=result["evidence"];review=receipt["matrix_context_review"]
             assert result["state"]=="CONSUMED" and receipt["eventId"]==p["eventId"] and receipt["bodySha256"]==bodyhash
@@ -95,6 +115,7 @@ with tempfile.TemporaryDirectory() as td:
             assert review["receipt_sha256"]==digest({k:v for k,v in review.items() if k!="receipt_sha256"})
             assert review["status"]=="SOURCE_ATTESTED_CONTEXT_REVIEWED" and review["native_effect"]=="NOT_EXECUTED" and review["training_authorized"] is False and review["canonical_promotion"] is False and review["causal_generation_verified"] is False
             assert review["machine_before_sha256"]==review["machine_after_sha256"] and review["learning_steps_before"]==review["learning_steps_after"]
+            original_reply = client.original_reply
             try:client.dispatch(mod.EVENT,p)
             except RuntimeError as ex:assert "409:CIRCULATION_DUPLICATE" in str(ex),str(ex)
             else:raise AssertionError("duplicate accepted")
@@ -102,6 +123,26 @@ with tempfile.TemporaryDirectory() as td:
             try:client.dispatch(mod.EVENT,wrong)
             except RuntimeError as ex:assert "502:MATRIX_CONTEXT_PAIR_INVALID" in str(ex),str(ex)  # N01 maps nonstandard owner rejection to 502 while retaining signed code
             else:raise AssertionError("wrong pair accepted")
+            observed = register_return(case.state, outer=original_reply, **inputs)
+            proof_path = temp/"owner-state.json"
+            proof_path.write_bytes(encode(observed))
+            restored = json.loads(proof_path.read_bytes())
+            record = reopen(restored, **inputs)
+            assert record["hash_factual_imutavel"] == digest(receipt)
+            assert restored["facts"][:-2] == case.state["facts"]
+            assert record["herdada"] is False and record["training_authorized"] is False
+            retired = withdraw(restored, reason="isolated CI compensation", **inputs)
+            assert retired["facts"][:-1] == restored["facts"]
+            try:
+                reopen(retired, **inputs)
+            except ValueError as exc:
+                assert str(exc) == "RETURN_MISSING_OR_WITHDRAWN"
+            else:
+                raise AssertionError("withdrawn review accepted")
+            print(json.dumps({"scope":"MATRIX_VERIFIED_RETURN_REOPEN_WITHDRAW",
+                              "owner_fact_sha256":record["hash_factual_imutavel"],
+                              "review_id":record["id"],"prefix_preserved":True,
+                              "reopened":True,"withdrawal_enforced":True,"sara_persisted":False}))
             after=wait(f"http://127.0.0.1:{b}/health",p7)
             assert before["neural"]["learning_steps"]==after["neural"]["learning_steps"]==review["learning_steps_after"]
             print(json.dumps({"scope":"ACTUAL_LOOPBACK_CCRO_N01_N07_CONTEXT_REVIEW_NO_TRAINING","heads":{"CCRO":head(ccro),"N01":head(n01),"SARA_transport_source_only":head(sara),"N07":head(n07)},"matrix_source":source,"authenticated_owner_receipt":receipt,"pair_replay_rejected":True,"wrong_pair_rejected":True,"learning_steps_before":before["neural"]["learning_steps"],"learning_steps_after":after["neural"]["learning_steps"],"native_effect":"NOT_EXECUTED","SARA_service_used":False},sort_keys=True,ensure_ascii=True))
