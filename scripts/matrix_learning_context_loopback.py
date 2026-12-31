@@ -100,7 +100,7 @@ with tempfile.TemporaryDirectory() as td:
             else:raise AssertionError("duplicate accepted")
             wrong=json.loads(encode({**p,"eventId":"matrix-bad-"+secrets.token_hex(8),"correlationId":"pair-bad-"+secrets.token_hex(8),"data":{**context,"pair_ref":"0"*64}}))
             try:client.dispatch(mod.EVENT,wrong)
-            except RuntimeError as ex:assert "422:MATRIX_CONTEXT_PAIR_INVALID" in str(ex),str(ex)
+            except RuntimeError as ex:assert "502:MATRIX_CONTEXT_PAIR_INVALID" in str(ex),str(ex)  # N01 maps nonstandard owner rejection to 502 while retaining signed code
             else:raise AssertionError("wrong pair accepted")
             after=wait(f"http://127.0.0.1:{b}/health",p7)
             assert before["neural"]["learning_steps"]==after["neural"]["learning_steps"]==review["learning_steps_after"]
