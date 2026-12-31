@@ -6,12 +6,32 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'feat/ccro-native-local-agents-langgraph-20261230'
+      - 'feat/ccro-n07-explicit-training-pin68-20261230'
+    paths:
+      - 'prefrontal/neocortex.go'
+      - 'prefrontal/neocortex_sandhi_test.go'
+      - '.github/workflows/n07-ci.yml'
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  prefrontal-sandhi-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test existing prefrontal neural signal boundary
+        run: go test ./prefrontal ./neural -count=1 -v
+
   normalize-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]'
     permissions:
@@ -45,6 +65,7 @@ jobs:
           git push origin HEAD:main
 
   integrity:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
