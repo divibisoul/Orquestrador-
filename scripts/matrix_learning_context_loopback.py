@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="99a521d0076ce7a763b93d77c339526cd2020c6e"
+assert head(ccro)=="41a09108f79b9b34d77f183de5f35cb92003a1a1"
 assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
 assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
 
@@ -214,7 +214,20 @@ with tempfile.TemporaryDirectory() as td:
                 # complete envelope before its existing HMAC signing step.
                 return json.loads(encode({"origin":"CCRO","target":"N07","type":"soul.observation","eventId":"order-review-"+nonce,
                         "correlationId":"order-"+nonce,"data":data}))
-            order_packet=order_event(abs_data)
+            from ccro_cycle.matrix_absorption_return import (prepare_absorption_packet,
+                register_absorption_review_fruit,reopen_absorption_review_fruit)
+            from ccro_cycle.matrix_cycles import make_fact
+            from ccro_cycle.matrix_initial_pilot import _canonical
+            from ccro_cycle.genealogy_graph import load_genealogy_graph
+            from ccro_cycle.matrix_learning_ancestry import record_ancestral_source_pilots
+            anchor=next(r for r in load_genealogy_graph()["nodes"] if r["id"]=="DF-F04")
+            origin_state={"facts":[make_fact("ancestral-source-anchor",_canonical(anchor),"HISTORICAL_SOURCE_RECORD")],
+                          "interpretations":[],"links":[],"cursor":{"position":1,"step_id":"discipline-source-local","offset":0}}
+            source_state=record_ancestral_source_pilots(origin_state)["state"]
+            first_nonce=secrets.token_hex(16)
+            prepared=prepare_absorption_packet(origin_state,source_state,key=pair_key.encode(),nonce=first_nonce)
+            order_packet=json.loads(encode(prepared["body"]))
+            assert order_packet["data"]==abs_data
             result_order=client.dispatch(mod.EVENT,order_packet)
             order_receipt=result_order["evidence"]["matrix_context_review"]
             assert result_order["state"]=="CONSUMED" and order_receipt["status"]=="ROOT_ORDER_AND_SOURCE_CONTEXT_REVIEWED"
@@ -226,18 +239,41 @@ with tempfile.TemporaryDirectory() as td:
             assert order_receipt["machine_before_sha256"]==order_receipt["machine_after_sha256"]
             assert order_receipt["learning_steps_before"]==order_receipt["learning_steps_after"]==0
             assert order_receipt["herdada"] is False and order_receipt["training_authorized"] is False
+            order_outer=client.original_reply
             negative=[]
+            negative_observations=[]
             bad_cases=[({**abs_data,"source":"SARA"},"MATRIX_ORDER_ROLE_INVALID"),
                        ({**abs_data,"machine_identity":"N07"},"MATRIX_ORDER_ROLE_INVALID"),
                        ({**abs_data,"source_context":{**abs_data["source_context"],"source_fruits":abs_data["source_context"]["source_fruits"][:1]}},"MATRIX_ABSORPTION_DUAL_REQUIRED")]
             for data,code in bad_cases:
-                try:client.dispatch(mod.EVENT,order_event(data))
-                except RuntimeError as ex:assert "502:"+code in str(ex),str(ex);negative.append(code)
+                bad=order_event(data)
+                try:client.dispatch(mod.EVENT,bad)
+                except RuntimeError as ex:
+                    assert "502:"+code in str(ex),str(ex)
+                    negative.append(code)
+                    negative_observations.append({"body":bad,"gateway_disposition":str(ex),
+                        "scope":"SOURCE_VERIFIED_GATEWAY_DISPOSITION_OBSERVATION"})
                 else:raise AssertionError("invalid root absorption accepted")
             print(json.dumps({"scope":"ACTUAL_FOUNDATIONAL_ABSORPTION_REVIEW","source_data":abs_data,
                               "relation_plan":absorption["relation_plan"],"native_owner_receipt":order_receipt,
                               "negative_cases":negative,"native_learning_effect":"NOT_EXECUTED",
                               "heads":{"CCRO":head(ccro),"N01":head(n01),"N07":head(n07)}},sort_keys=True,ensure_ascii=True))
+            next_nonce=secrets.token_hex(16)
+            next_prepared=prepare_absorption_packet(origin_state,source_state,key=pair_key.encode(),nonce=next_nonce)
+            assert next_prepared["body"]["data"]==order_packet["data"]
+            next_result=client.dispatch(mod.EVENT,json.loads(encode(next_prepared["body"])))
+            assert next_result["state"]=="CONSUMED"
+            root_fruit=register_absorption_review_fruit(source_state,origin_state,source_state,
+                key=pair_key.encode(),nonce=first_nonce,outer=order_outer,negative_cases=negative_observations,
+                after_nonce=next_nonce,after_outer=client.original_reply,evidence_scope="LIVE_LOCAL_EXECUTED_OWNER_REVIEW")
+            root_path=temp/"root-pair-absorption-review.json"
+            root_path.write_bytes(encode(root_fruit["state"]))
+            summary=reopen_absorption_review_fruit(json.loads(root_path.read_bytes()),origin_state,source_state,
+                key=pair_key.encode(),nonce=first_nonce,after_nonce=next_nonce,evidence_scope="LIVE_LOCAL_EXECUTED_OWNER_REVIEW")
+            assert summary==root_fruit["summary"] and not summary["herdada"]
+            assert pair_key not in json.dumps(summary) and "consumerProof" not in json.dumps(summary)
+            print(json.dumps({"scope":"ACTUAL_ABSORPTION_REVIEW_FRUIT","summary":summary,
+                "reopened":True,"heads":{"CCRO":head(ccro),"N01":head(n01),"N07":head(n07)}},sort_keys=True))
             after=wait(f"http://127.0.0.1:{b}/health",p7)
             assert before["neural"]["learning_steps"]==after["neural"]["learning_steps"]==review["learning_steps_after"]
             print(json.dumps({"scope":"ACTUAL_LOOPBACK_CCRO_N01_N07_CONTEXT_REVIEW_NO_TRAINING","heads":{"CCRO":head(ccro),"N01":head(n01),"SARA_transport_source_only":head(sara),"N07":head(n07)},"matrix_source":source,"authenticated_owner_receipt":receipt,"pair_replay_rejected":True,"wrong_pair_rejected":True,"learning_steps_before":before["neural"]["learning_steps"],"learning_steps_after":after["neural"]["learning_steps"],"native_effect":"NOT_EXECUTED","SARA_service_used":False},sort_keys=True,ensure_ascii=True))
