@@ -1,0 +1,119 @@
+"""Real loopback context review via existing CCRO logical transport, N01 and N07.
+
+The checked-out SARA file is only a transport client; neither SARA runtime
+nor a paid service participates. No native learning action is authorized.
+"""
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+
+ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
+
+def head(p):
+    return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
+
+assert head(ccro)=="92f3cf07e81cac1dba0071fd3401242903265c39"
+assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
+assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
+
+def encode(v):
+    return json.dumps(v,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+
+def digest(v):
+    return hashlib.sha256(encode(v)).hexdigest()
+
+base={k:os.environ[k] for k in ("PATH","HOME","LANG","TMPDIR","GOCACHE","GOPATH") if k in os.environ}
+base["PYTHONPATH"]=str(ccro/"src")
+run=subprocess.run([sys.executable,"-m","pytest","tests/test_matrix_learning_pair_review.py","-k","test_actual_both_side_read_only_plan_not_operational_approval","-q","-s"],cwd=ccro,env={**base,"PYTHONDONTWRITEBYTECODE":"1"},capture_output=True,text=True,timeout=180,check=True)
+rows=[]
+for line in run.stdout.splitlines():
+    try:j=json.loads(line)
+    except ValueError:continue
+    if isinstance(j,dict) and set(j)=={"repair_review_sha256","pair_repair_plan_sha256","learning_context_sha256","learning_context","native_effect_state"}:rows.append(j)
+assert len(rows)==1
+source=rows[0];context=source["learning_context"]
+assert source["learning_context_sha256"]==digest(context) and source["pair_repair_plan_sha256"]==context["pair_repair_plan_sha256"] and source["native_effect_state"]=="LACUNA"
+transport=sara/"src/sara/infra/logical_circulation_source.py"
+raw_transport=transport.read_bytes()
+assert hashlib.sha1(b"blob "+str(len(raw_transport)).encode()+b"\0"+raw_transport).hexdigest()=="85bdbb170be983452c2e1ae243a8b0d87683bd5a"
+spec=importlib.util.spec_from_file_location("pinned_logical_client",transport)
+mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
+
+def port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1",0))
+        return s.getsockname()[1]
+
+a,b=port(),port()
+assert a!=b
+mesh_key,logical_key,pair_key=[secrets.token_hex(32) for _ in range(3)]
+common={**base,"SOUL_MESH_HMAC_SECRET":mesh_key,"SOUL_MESH_SECRET":mesh_key,"SOUL_N01_CIRCULATION_ENABLED":"true","SOUL_ORIGIN_CIRCULATION_V3_ENABLED":"true","NO_PROXY":"127.0.0.1"}
+env1={**common,"SOUL_MESH_N01_HOST":"127.0.0.1","SOUL_MESH_N01_PORT":str(a),"SOUL_MESH_N07_URL":f"http://127.0.0.1:{b}","SOUL_LOGICAL_CCRO_GATEWAY_KEY":logical_key}
+env7={**common,"N07_HTTP_ADDR":f"127.0.0.1:{b}","SOUL_CIRCULATION_CCRO_N07_KEY":pair_key,"SOUL_MATRIX_LEARNING_CONTEXT_REVIEW_ENABLED":"true","SOUL_MATRIX_CONTEXT_CCRO_PIN":context["matrix_source_pin"],"SOUL_MATRIX_CONTEXT_IDENTITY_REVIEW_SHA256":context["matrix_identity_review_sha256"]}
+def wait(url,p):
+    for _ in range(80):
+        assert p.poll() is None,"process exited"
+        try:
+            with urllib.request.urlopen(url,timeout=1) as r:return json.load(r)
+        except Exception:time.sleep(.25)
+    raise TimeoutError(url)
+
+def clean_log(path):
+    data=path.read_text(errors="replace")[-5000:]
+    for key in (mesh_key,logical_key,pair_key):data=data.replace(key,"[REDACTED]")
+    return data
+
+for key in list(os.environ):
+    if key.lower() in ("http_proxy","https_proxy","all_proxy"):os.environ.pop(key,None)
+os.environ["NO_PROXY"]="127.0.0.1"
+with tempfile.TemporaryDirectory() as td:
+    temp=Path(td);binary=temp/"n07"
+    subprocess.run(["go","build","-trimpath","-o",str(binary),"./cmd/nexus"],cwd=n07,env={**base,"GOTOOLCHAIN":"local","GOPROXY":"off"},timeout=240,check=True)
+    procs=[]
+    with (temp/"n07.log").open("wb") as log7,(temp/"n01.log").open("wb") as log1:
+        try:
+            p7=subprocess.Popen([str(binary)],cwd=n07,env=env7,stdout=log7,stderr=subprocess.STDOUT);procs.append(p7)
+            before=wait(f"http://127.0.0.1:{b}/health",p7)
+            p1=subprocess.Popen(["node","--experimental-transform-types","--loader","./scripts/n01-ts-extension-loader.mjs","scripts/soul-mesh-server.mjs"],cwd=n01,env=env1,stdout=log1,stderr=subprocess.STDOUT);procs.append(p1)
+            wait(f"http://127.0.0.1:{a}/mesh/health",p1)
+            os.environ["SOUL_CIRCULATION_CCRO_N07_KEY"]=pair_key
+            client=mod.LogicalGatewayClient("CCRO",f"http://127.0.0.1:{a}",logical_key)
+            p=json.loads(encode({"origin":"CCRO","target":"N07","eventId":"matrix-"+secrets.token_hex(12),"correlationId":"pair-"+secrets.token_hex(12),"type":"soul.observation","data":context}))
+            bodyhash=hashlib.sha256(mod.encode(p)).hexdigest()
+            result=client.dispatch(mod.EVENT,p);receipt=result["evidence"];review=receipt["matrix_context_review"]
+            assert result["state"]=="CONSUMED" and receipt["eventId"]==p["eventId"] and receipt["bodySha256"]==bodyhash
+            assert review["context"]==context and review["request_body_sha256"]==bodyhash and review["event_id"]==p["eventId"] and review["correlation_id"]==p["correlationId"]
+            assert review["receipt_sha256"]==digest({k:v for k,v in review.items() if k!="receipt_sha256"})
+            assert review["status"]=="SOURCE_ATTESTED_CONTEXT_REVIEWED" and review["native_effect"]=="NOT_EXECUTED" and review["training_authorized"] is False and review["canonical_promotion"] is False and review["causal_generation_verified"] is False
+            assert review["machine_before_sha256"]==review["machine_after_sha256"] and review["learning_steps_before"]==review["learning_steps_after"]
+            try:client.dispatch(mod.EVENT,p)
+            except RuntimeError as ex:assert "409:CIRCULATION_DUPLICATE" in str(ex),str(ex)
+            else:raise AssertionError("duplicate accepted")
+            wrong=json.loads(encode({**p,"eventId":"matrix-bad-"+secrets.token_hex(8),"correlationId":"pair-bad-"+secrets.token_hex(8),"data":{**context,"pair_ref":"0"*64}}))
+            try:client.dispatch(mod.EVENT,wrong)
+            except RuntimeError as ex:assert "422:MATRIX_CONTEXT_PAIR_INVALID" in str(ex),str(ex)
+            else:raise AssertionError("wrong pair accepted")
+            after=wait(f"http://127.0.0.1:{b}/health",p7)
+            assert before["neural"]["learning_steps"]==after["neural"]["learning_steps"]==review["learning_steps_after"]
+            print(json.dumps({"scope":"ACTUAL_LOOPBACK_CCRO_N01_N07_CONTEXT_REVIEW_NO_TRAINING","heads":{"CCRO":head(ccro),"N01":head(n01),"SARA_transport_source_only":head(sara),"N07":head(n07)},"matrix_source":source,"authenticated_owner_receipt":receipt,"pair_replay_rejected":True,"wrong_pair_rejected":True,"learning_steps_before":before["neural"]["learning_steps"],"learning_steps_after":after["neural"]["learning_steps"],"native_effect":"NOT_EXECUTED","SARA_service_used":False},sort_keys=True,ensure_ascii=True))
+        except Exception:
+            log7.flush();log1.flush()
+            print("N07 process diagnostics:",clean_log(temp/"n07.log"),file=sys.stderr)
+            print("N01 process diagnostics:",clean_log(temp/"n01.log"),file=sys.stderr)
+            raise
+        finally:
+            os.environ.pop("SOUL_CIRCULATION_CCRO_N07_KEY",None)
+            for proc in reversed(procs):
+                if proc.poll() is None:proc.terminate()
+            for proc in reversed(procs):
+                try:proc.wait(timeout=8)
+                except subprocess.TimeoutExpired:proc.kill();proc.wait(timeout=3)
