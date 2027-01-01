@@ -82,7 +82,17 @@ func NewHTTPGateway(engine *orchestrator.Engine) *HTTPGateway {
 				}
 			}
 			if unique {
-				g.OriginCirculation[origin] = circulation.NewOriginReceiver(k, origin, time.Now)
+				var reviewer circulation.MatrixContextReviewer
+				if origin == "CCRO" && engine != nil && os.Getenv("SOUL_MATRIX_LEARNING_CONTEXT_REVIEW_ENABLED") == "true" {
+					reviewer, _ = circulation.NewMatrixContextReviewer(os.Getenv("SOUL_MATRIX_CONTEXT_CCRO_PIN"), os.Getenv("SOUL_MATRIX_CONTEXT_IDENTITY_REVIEW_SHA256"), engine.MatrixLearningReadback)
+					if os.Getenv("SOUL_MATRIX_FOUNDATIONAL_ORDER_REVIEW_ENABLED") == "true" {
+						extended, err := circulation.NewMatrixReviewerWithAbsorption(os.Getenv("SOUL_MATRIX_CONTEXT_CCRO_PIN"), os.Getenv("SOUL_MATRIX_CONTEXT_IDENTITY_REVIEW_SHA256"), os.Getenv("SOUL_MATRIX_FOUNDATIONAL_ORDER_SHA256"), os.Getenv("SOUL_MATRIX_ABSORPTION_SOURCE_SHA256"), os.Getenv("SOUL_MATRIX_ABSORPTION_PLAN_SHA256"), engine.MatrixLearningReadback)
+						if err == nil {
+							reviewer = extended
+						}
+					}
+				}
+				g.OriginCirculation[origin] = circulation.NewOriginReceiverWithMatrixReview(k, origin, time.Now, reviewer)
 			}
 		}
 	}

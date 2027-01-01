@@ -6,12 +6,171 @@ concurrency:
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - 'feat/ccro-native-local-agents-langgraph-20261230'
+      - 'feat/ccro-n07-explicit-training-pin68-20261230'
+    paths:
+      - 'prefrontal/neocortex.go'
+      - 'prefrontal/neocortex_sandhi_test.go'
+      - 'circulation/matrix_context_review*.go'
+      - 'circulation/receiver.go'
+      - 'circulation/causal_chain*.go'
+      - 'contracts/soul-causal-chain.v1.json'
+      - 'orchestrator/engine.go'
+      - 'orchestrator/matrix_learning_readback_test.go'
+      - 'mesh/http.go'
+      - 'scripts/matrix_learning_context_loopback.py'
+      - 'agentarsenal/ecc_lineage*.go'
+      - 'orchestrator/ecc*.go'
+      - 'orchestrator/recuris_readonly_ops*.go'
+      - 'mesh/mycelium*.go'
+      - 'mesh/ecc_lineage*.go'
+      - 'protocol/executable_capabilities*.go'
+      - 'cognitive/octos*.go'
+      - 'integrations/ecc-lineage/**'
+      - 'integrations/mycelium-window/**'
+      - 'scripts/*recuris-assessment*'
+      - 'scripts/test_recuris_assessment_runner.py'
+      - '.github/workflows/n07-ci.yml'
 
 permissions:
   contents: read
   actions: read
 
 jobs:
+  prefrontal-sandhi-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Test existing prefrontal neural signal boundary
+        run: go test ./prefrontal ./neural -count=1 -v
+
+  matrix-learning-reciprocal-boundary:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/ccro-n07-explicit-training-pin68-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - name: Existing receiver and real Machine read-only context review
+        run: |
+          go test ./neural -run '^TestNetwork' -count=1 -v
+          go test ./orchestrator -run '^TestSuperAGIFabric(DescribeDeclaresCompositionWithoutAGIOverclaim|FailClosedWithoutAgentProvider|RejectsIncompleteRequestedCompute|SkipsOptionalComputeStage)$' -count=1 -v
+          go test ./circulation -count=1 -v
+          go test ./orchestrator -run '^TestMatrixLearningReadbackDoesNotApplyEffect$' -count=1 -v
+          go test ./mesh -run '^TestHTTPGateway(PingAndDescribe|HMACAuthentication|RejectsHeaderReplay)$' -count=1 -v
+
+  recovered-source-regression:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/ccro-n07-explicit-training-pin68-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate historical source pins in the owner tree
+        run: |
+          test "$(git ls-tree HEAD integrations/external/everything-claude-code | awk '{print $3}')" = "ef648e01899ba3e8dc6371642deaaf64b4477775"
+          test "$(git ls-tree HEAD integrations/external/mycelium | awk '{print $3}')" = "26156b5e9f169e74c73848908ad5e3bad76cd6fa"
+          test "$(git ls-tree HEAD integrations/external/octos | awk '{print $3}')" = "26a916be14dee49bcc48fbc048947d018c7de6ba"
+          test "$(git ls-tree HEAD integrations/external/recuris | awk '{print $3}')" = "7d3745ab787b1206ccd981cb1511100476097266"
+      - uses: actions/checkout@v4
+        with:
+          repository: affaan-m/ECC
+          ref: ef648e01899ba3e8dc6371642deaaf64b4477775
+          path: integrations/external/everything-claude-code
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: mycelium-io/mycelium
+          ref: 26156b5e9f169e74c73848908ad5e3bad76cd6fa
+          path: integrations/external/mycelium
+          sparse-checkout: fastapi-backend/app/services/assignments.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Exercise source-bound read-only ECC and Mycelium mechanisms, no hooks or services
+        env:
+          SOUL_ECC_TEST_BRIDGE: ${{ github.workspace }}/integrations/ecc-lineage/verify.cjs
+          SOUL_ECC_TEST_SOURCE: ${{ github.workspace }}/integrations/external/everything-claude-code
+          SOUL_MYCELIUM_TEST_PYTHON: /usr/bin/python3
+          SOUL_MYCELIUM_TEST_BRIDGE: ${{ github.workspace }}/integrations/mycelium-window/freshness.py
+          SOUL_MYCELIUM_TEST_SOURCE: ${{ github.workspace }}/integrations/external/mycelium/fastapi-backend/app/services/assignments.py
+        run: |
+          export SOUL_ECC_TEST_NODE="$(command -v node)"
+          go test ./mesh -run '^Test(ECCLineageSignedNativeDiagnosticsDoNotTripCircuit|MyceliumGenerationGuardCannotDeleteNewerRefresh|MyceliumConcurrentCacheReadersCannotMutateStoredAuthority|MyceliumNativeWindowProofBoundaries)$' -count=1 -v
+          go test ./orchestrator -run '^TestECCLineageIsOwnedByExistingOptionalArsenal$' -count=1 -v
+          go test ./protocol -run '^TestExecutable(CapabilityEvidenceIsDirect|EvidenceRejectsUnsignedWrapperAndMalformedExplicitField)$' -count=1 -v
+      - name: Run Octos artifact rejection and Recuris parser boundaries (native artifacts not supplied)
+        run: |
+          go test ./cognitive -run '^TestOctosRejectsUnreviewedBinaryAndBoundsOutput$' -count=1 -v
+          python3 -m unittest discover -s scripts -p test_recuris_assessment_runner.py -v
+          echo "Octos exact pinned binary and Recuris captured 195-pair fixture: NOT_EXECUTED, unavailable to this job."
+
+  matrix-learning-loopback:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/feat/ccro-n07-explicit-training-pin68-20261230'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25.x'
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/checkout@v4
+        with:
+          repository: divibisoul/campo-da-compreensao-regra-de-ouro
+          ref: c42be7e9ee609526b0b8f8f8213db21e47cfe15f
+          path: .matrix-loopback/ccro
+          submodules: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: divibisoul/aeternum-core-29
+          ref: 4fbfb05c5a5fa4d0b2d897f7c8427543683d1d62
+          path: .matrix-loopback/n01
+          submodules: false
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: divibisoul/SARA
+          ref: 3380ef3cc443c823c006e104ebdf0706923363ef
+          path: .matrix-loopback/sara
+          submodules: false
+          persist-credentials: false
+      - name: Install pinned source dependencies without optional services
+        run: |
+          python -m pip install -e .matrix-loopback/ccro
+          python -m pip install "pytest>=8,<10" "jsonschema>=4.21,<5"
+          npm ci --prefix .matrix-loopback/n01 --ignore-scripts --no-audit --no-fund
+      - name: Execute real authenticated loopback with actual Matrix context
+        run: python scripts/matrix_learning_context_loopback.py .matrix-loopback/ccro .matrix-loopback/n01 .matrix-loopback/sara .
+
   normalize-main:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.actor != 'github-actions[bot]'
     permissions:
@@ -45,6 +204,7 @@ jobs:
           git push origin HEAD:main
 
   integrity:
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:

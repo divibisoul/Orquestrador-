@@ -4,6 +4,7 @@
 package circulation
 
 import (
+	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/sha256"
@@ -125,13 +126,17 @@ type Receiver struct {
 	q      chan task
 	stop   chan struct{}
 	once   sync.Once
+	matrixReview MatrixContextReviewer
 }
 
 func NewReceiver(key string, clock func() time.Time) *Receiver {
 	return NewOriginReceiver(key, "N01", clock)
 }
 func NewOriginReceiver(key, origin string, clock func() time.Time) *Receiver {
-	r := &Receiver{key: key, origin: origin, clock: clock, q: make(chan task, 3), stop: make(chan struct{})}
+	return NewOriginReceiverWithMatrixReview(key, origin, clock, nil)
+}
+func NewOriginReceiverWithMatrixReview(key, origin string, clock func() time.Time, review MatrixContextReviewer) *Receiver {
+	r := &Receiver{key: key, origin: origin, clock: clock, q: make(chan task, 3), stop: make(chan struct{}), matrixReview: review}
 	go r.run()
 	return r
 }
@@ -143,6 +148,15 @@ func (r *Receiver) Receive(ctx context.Context, cap, corr string, outer map[stri
 	}
 	response := make(chan result, 1)
 	raw, _ := base64.StdEncoding.DecodeString(outer["body_b64"].(string))
+	if cap == Event && isMatrixContext(p) {
+		if r.origin != "CCRO" || r.matrixReview == nil {
+			return nil, errc("CIRCULATION_AUTH_REQUIRED")
+		}
+		canonical, err := json.Marshal(p)
+		if err != nil || !bytes.Equal(canonical, raw) {
+			return nil, errc("CIRCULATION_PAYLOAD_INVALID")
+		}
+	}
 	digest := sha256.Sum256(raw)
 	t := task{ctx, cap, corr, id, hex.EncodeToString(digest[:]), p, response}
 	select {
@@ -198,15 +212,30 @@ func (r *Receiver) run() {
 			}
 			var rec map[string]any
 			if t.cap == Event {
+				causal, err := validateCausalObservation(t.p["data"].(map[string]any), t.id, r.origin, "N07", now)
+				if err != nil { t.result <- result{err:err}; continue }
 				if used >= limit {
 					t.result <- result{err: errc("CIRCULATION_RATE_LIMIT")}
 					continue
 				}
+				if err := n07CausalLedger.admit(causal,now);err != nil {t.result <- result{err:err};continue}
 				used++
 				// This worker is the owner-local event subscriber: consume the input, record its digest.
 				b, _ := json.Marshal(t.p["data"])
 				d := sha256.Sum256(b)
 				rec = map[string]any{"state": "CONSUMED", "consumer": "N07", "eventId": t.id, "correlationId": t.corr, "scope": "PROCESS_LOCAL_OBSERVATION_SUBSCRIBER", "dataSha256": hex.EncodeToString(d[:])}
+				if isMatrixContext(t.p) {
+					if r.origin != "CCRO" || r.matrixReview == nil {
+						t.result <- result{err: errc("CIRCULATION_AUTH_REQUIRED")}
+						continue
+					}
+					reviewed, err := r.matrixReview(t.ctx, t.id, t.corr, t.bodyHash, t.p["data"].(map[string]any))
+					if err != nil {
+						t.result <- result{err: err}
+						continue
+					}
+					rec["matrix_context_review"] = reviewed
+				}
 			} else {
 				before := limit
 				after := int(math.Floor(8 * t.p["processingRateFactor"].(float64)))

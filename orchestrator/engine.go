@@ -840,3 +840,24 @@ func errorText(err error) string {
 	}
 	return ""
 }
+
+// MatrixLearningReadback reads the existing learner and neural parameters.
+// Two observations can confirm a stable scoped baseline, not a globally atomic state.
+func (e *Engine) MatrixLearningReadback() (any, uint64, error) {
+	if e == nil {
+		return nil, 0, errors.New("MATRIX_LEARNING_UNAVAILABLE")
+	}
+	e.mu.RLock()
+	m, n := e.learning, e.neural
+	e.mu.RUnlock()
+	if m == nil || n == nil {
+		return nil, 0, errors.New("MATRIX_LEARNING_UNAVAILABLE")
+	}
+	snap := m.Snapshot()
+	parameters := n.Parameters()
+	steps, ok := parameters["learning_steps"].(uint64)
+	if !ok {
+		return nil, 0, errors.New("MATRIX_STEPS_UNAVAILABLE")
+	}
+	return map[string]any{"machine": snap, "parameters": parameters}, steps, nil
+}
