@@ -21,9 +21,9 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="99b24fe37da663e392df7ab0798d33474f91fd47"
-assert head(n01)=="0adc333fc2768930104024f51505507447337ab8"
-assert head(sara)=="9c251a5b177b7e7babd90a38a4dcba8a56e6e22b"
+assert head(ccro)=="d6a3468e7578dbb92d5edef777aa50a0d60dfcc7"
+assert head(n01)=="4fbfb05c5a5fa4d0b2d897f7c8427543683d1d62"
+assert head(sara)=="3380ef3cc443c823c006e104ebdf0706923363ef"
 
 def encode(v):
     return json.dumps(v,ensure_ascii=True,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
@@ -242,6 +242,43 @@ with tempfile.TemporaryDirectory() as td:
             assert opened["owner_receipt_sha256"] == follow_review["receipt_sha256"]
             assert opened["learning_steps"] == checked["neural_steps"]
             assert not any(opened[k] for k in ("herdada","training_authorized","new_sandhi_registered"))
+            # The new rule has to work on the new receipt, not just on its donor.
+            import jsonschema
+            from ccro_cycle.ro_ciclo_30 import promote, use_foundation, withdraw as withdraw_l1
+            from ccro_cycle.matrix_cycles import snapshot_digest
+            origin = snapshot_digest(returned)
+            promotion = promote(returned, anchor=origin, **wire)
+            entry = promotion["entry"]
+            jsonschema.validate(entry, json.loads((ccro/"schemas/ro-ciclo-30.schema.json").read_bytes()))
+            assert promotion["state"]["facts"][:-1] == returned["facts"]
+            assert entry["review_id"] == opened["id"] and entry["hash_factual"] == origin
+            assert entry["cycle"] == opened["new_cycle_id"]
+            assert entry["source_rule_receipt"] == protected["positions"][1]["position_receipt_sha256"]
+            assert [r["fruit_id"] for r in entry["degrau_jaco_e_retorno"]["descent"]] == [
+                final["fruit_id"], final["parent"], final["grandparent"]]
+            path_l1 = temp / "local-fundamental-return.json"
+            path_l1.write_bytes(encode(promotion["state"]))
+            persisted = json.loads(path_l1.read_bytes())
+            view = {r["id"]:r["sha256"] for r in returned["facts"]}
+            lost = returned["facts"][-2]["id"]
+            assert view.pop(lost) == opened["raw_receipt_sha256"]
+            recovery = use_foundation(persisted, view, anchor=promotion["anchor"], **wire)
+            assert recovery["status"] == "RECOVERED" and lost not in view
+            assert recovery["index"][lost] == opened["raw_receipt_sha256"]
+            off = withdraw_l1(persisted, anchor=promotion["anchor"], reason="loopback compensation")
+            assert off["facts"][:-1] == persisted["facts"]
+            try:
+                use_foundation(off, view, anchor=snapshot_digest(off), **wire)
+            except ValueError as exc:
+                assert str(exc) == "RO30_INACTIVE"
+            else:
+                raise AssertionError("withdrawn L1 used")
+            assert snapshot_digest(returned) == origin
+            assert pair_key not in json.dumps(entry) and "consumerProof" not in json.dumps(entry)
+            print(json.dumps({"scope":"RO30_SIGNED_LOCAL_FOUNDATION", "entry":entry,
+                              "anchor":promotion["anchor"],"compensated":snapshot_digest(off),
+                              "restored_receipt":recovery["index"][lost], "inactive_after_withdrawal":True,
+                              "heads":[head(ccro),head(n01),head(n07),head(sara)]},sort_keys=True))
             print(json.dumps({"scope":"PROTECTED_MATRIX_LIVE_RETURN", "ccro":head(ccro),
                               "n07":head(n07), "local_positions":final["local_positions"],
                               "source_count":len(ids), "recovered_owner_digest":digest(receipt),
