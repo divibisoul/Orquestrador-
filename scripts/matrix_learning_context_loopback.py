@@ -21,7 +21,7 @@ ccro,n01,sara,n07=map(lambda p:Path(p).resolve(),sys.argv[1:5])
 def head(p):
     return subprocess.check_output(["git","rev-parse","HEAD"],cwd=p,text=True).strip()
 
-assert head(ccro)=="d6a3468e7578dbb92d5edef777aa50a0d60dfcc7"
+assert head(ccro)=="c42be7e9ee609526b0b8f8f8213db21e47cfe15f"
 assert head(n01)=="4fbfb05c5a5fa4d0b2d897f7c8427543683d1d62"
 assert head(sara)=="3380ef3cc443c823c006e104ebdf0706923363ef"
 
@@ -249,7 +249,22 @@ with tempfile.TemporaryDirectory() as td:
             origin = snapshot_digest(returned)
             promotion = promote(returned, anchor=origin, **wire)
             entry = promotion["entry"]
-            jsonschema.validate(entry, json.loads((ccro/"schemas/ro-ciclo-30.schema.json").read_bytes()))
+            schema_v2 = json.loads((ccro/"schemas/ro-ciclo-30.v2.schema.json").read_bytes())
+            jsonschema.validate(entry, schema_v2)
+            matrix = entry["matriz_3x1"]
+            assert len(matrix["matriz_1"]) == 18 and len(matrix["matriz_2"]) == 9
+            assert matrix["matriz_3"]["coverage"]["cost"] == [27,21,15,9,6,3,0]
+            assert matrix["registro_sandhi"]["8_promocao_fundamento_L1"] == entry["promovido_a_fundamento"]
+            # Removing any state must invalidate a stored record, even if the totals remain.
+            validator = jsonschema.Draft202012Validator(schema_v2)
+            refused = 0
+            for group in ("matriz_1","matriz_2"):
+                for node in matrix[group]:
+                    partial = json.loads(encode(entry))
+                    del partial["matriz_3x1"][group][node]
+                    assert not validator.is_valid(partial)
+                    refused += 1
+            assert refused == 27
             assert promotion["state"]["facts"][:-1] == returned["facts"]
             assert entry["review_id"] == opened["id"] and entry["hash_factual"] == origin
             assert entry["cycle"] == opened["new_cycle_id"]
@@ -265,6 +280,17 @@ with tempfile.TemporaryDirectory() as td:
             recovery = use_foundation(persisted, view, anchor=promotion["anchor"], **wire)
             assert recovery["status"] == "RECOVERED" and lost not in view
             assert recovery["index"][lost] == opened["raw_receipt_sha256"]
+            from ccro_cycle.matrix_initial_pilot import _canonical
+            from ccro_cycle.matrix_cycles import make_fact
+            from ccro_cycle.ro_ciclo_30 import SCHEMA as previous_version
+            old = {k:v for k,v in entry.items() if k != "matriz_3x1"}
+            old["schema"] = previous_version
+            jsonschema.validate(old, json.loads((ccro/"schemas/ro-ciclo-30.schema.json").read_bytes()))
+            legacy = json.loads(encode(returned))
+            legacy["facts"].append(make_fact(old["promovido_a_fundamento"],_canonical(old),previous_version))
+            assert use_foundation(legacy, view, anchor=snapshot_digest(legacy), **wire) == recovery
+            print(json.dumps({"scope":"MATRIX_3X1_SIGNED_REPLAY","rejected_omissions":refused,
+                              "legacy_same_recovery":True,"coverage":matrix["matriz_3"]["coverage"]}))
             off = withdraw_l1(persisted, anchor=promotion["anchor"], reason="loopback compensation")
             assert off["facts"][:-1] == persisted["facts"]
             try:
